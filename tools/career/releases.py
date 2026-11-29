@@ -31,7 +31,13 @@ def git(root, *args):
 def attach(game, version, runtime):
     html = game / 'index.html'
     config = json.dumps({'version': version, 'legacy': LEGACY})
-    html.write_text(html.read_text() + '\n<script>window.BM_RELEASE=' + config
+    page = html.read_text()
+    # Keep the sidebar scroll hint static in pinned careers as well.
+    page = page.replace(
+        'pointer-events:none;transition:opacity .2s}\n.snav-more.on',
+        'pointer-events:none}\n.snav-more.on',
+    ).replace('.snav-more svg{animation:snavb 1.6s ease-in-out infinite}\n', '')
+    html.write_text(page + '\n<script>window.BM_RELEASE=' + config
                     + ';</script>\n<script>' + runtime + '</script>\n')
 
 
