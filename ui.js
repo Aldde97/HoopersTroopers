@@ -512,6 +512,7 @@ function sqShowSelection(id){
   if(!panel||!G.players[id]||![...buttons].some(button=>+button.dataset.pid===id))return false;
   panel.innerHTML=sqPanel(G.players[id],sqPlan());
   buttons.forEach(button=>button.classList.toggle('on',+button.dataset.pid===id));
+  sqUpdateBar(squad);
   return true;
 }
 function sqPlan(){const t=G.teams[G.user],k=isNBA(t)||t.dom==='GL'?1.2:1,all=t.order.map(i=>G.players[i]).filter(p=>p&&p.inj<=0&&!p.rest),ord=forDress(all,t,kindRule(t,'reg')),o={};ord.forEach((p,i)=>o[p.id]=Math.round(minTgt(p,i,G.user,k)/60));return o;}
@@ -1740,8 +1741,19 @@ const ACT={
     if(UI.match&&UI.match.m.done){ACT.matchdone(t);return;}UI.view='main';UI.tab=t;UI.modal=null;render();window.scrollTo(0,0);},
   prof(id){id=+id;const p=G.players[id];if(!p)return;if(p.tid===G.user){UI.sel=id;ACT.tab('squad');}else{const back=UI.modal&&UI.modal.kind==='club'?UI.modal.tid:null;UI.modal={kind:'player',pid:id,back};render();}},
   club(id){id=+id;if(!G.teams[id])return;if(id===G.user){UI.modal=null;ACT.tab('squad');return;}UI.modal={kind:'club',tid:id};render();},
-  sel(id){if(UI.sqSwap!=null&&UI.sqSwap!==+id){sqSwapIds(UI.sqSwap,+id);UI.sqSwap=null;UI.sel=+id;save();render();return;}UI.sel=+id;if(!sqShowSelection(UI.sel))render();},
-  sqswap(id){UI.sqSwap=id?+id:null;render();},sqtab(k){UI.sqTab=k;render();},sqres(){UI.sqRes=UI.sqRes===false;render();},
+  sel(id){
+    id=+id;
+    if(UI.sqSwap!=null&&UI.sqSwap!==id){
+      sqSwapIds(UI.sqSwap,id);UI.sqSwap=null;UI.sqBar=0;UI.sel=id;save();render();toast('Swapped');return;
+    }
+    UI.sel=id;UI.sqBar=1;
+    if(!sqShowSelection(id))render();
+  },
+  sqswap(id){UI.sqSwap=id?+id:null;render();},sqtab(k){
+    UI.sqTab=k;
+    if(!sqShowSelection(UI.sel))render();
+    else document.querySelector('#app .sq-d [data-act="sqtab:'+k+'"]')?.focus({preventScroll:true});
+  },sqres(){UI.sqRes=UI.sqRes===false;render();},
   sqauto(id){const p=G.players[+id];if(p)delete p.mt;save();render();},
   mv(id,d){const t=G.teams[G.user],i=t.order.indexOf(+id),j=i+(+d);if(j<0||j>=t.order.length)return;[t.order[i],t.order[j]]=[t.order[j],t.order[i]];UI.sel=+id;save();render();},
   autolineup(){const t=G.teams[G.user];t.order=autoOrder(t.order);save();render();toast('Rotation set by position and rating');},
@@ -2951,10 +2963,16 @@ function sqBarHTML(){if(!sqNarrow()||!G)return '';
 {const _sq=squadHTML;squadHTML=function(){let h=_sq.apply(this,arguments);
   h=h.replace('<p>Drag a player onto another to swap them. Changes save by themselves.</p>','<p><span class="sq-hd">Drag a player onto another to swap them.</span><span class="sq-hm">Tap a player, then <b>Swap</b>, then tap who takes his place.</span> Changes save by themselves.</p>');
   return h+sqBarHTML();};}
-{const _sel=ACT.sel;ACT.sel=function(id){const swapping=UI.sqSwap!=null;const r=_sel.apply(this,arguments);if(!swapping){UI.sqBar=1;render();}else{UI.sqBar=0;toast('Swapped');render();}return r;};}
+function sqUpdateBar(squad=document.querySelector('#app .main .sq')){
+  if(!squad)return;
+  const bar=squad.parentElement.querySelector('.sqb');
+  if(bar)bar.remove();
+  const html=sqBarHTML();
+  if(html)squad.parentElement.insertAdjacentHTML('beforeend',html);
+}
 Object.assign(ACT,{
-  sqbarx(){UI.sqBar=0;render();},
-  sqdet(){UI.sqBar=0;render();const d=document.querySelector('.sq-d');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});}});
+  sqbarx(){UI.sqBar=0;sqUpdateBar();},
+  sqdet(){UI.sqBar=0;sqUpdateBar();const d=document.querySelector('.sq-d');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});}});
 (function(){const st=document.createElement('style');st.textContent=`
 .sq-hm{display:none}
 @media (max-width:760px){.sq-hd{display:none}.sq-hm{display:inline}.sq-swap{display:none}}
