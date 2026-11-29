@@ -23,10 +23,12 @@ for f in sorted(files):
 if os.environ.get('CF_PAGES_BRANCH') == 'main' and os.environ.get('BM_ARCHIVE_ONLY') != '1':
     with open(ROOT + 'cloud/analytics.js', encoding='utf-8') as source:
         analytics = source.read()
+    with open(ROOT + 'cloud/clarity.js', encoding='utf-8') as source:
+        clarity = source.read()
     for page, surface in ((OUT + 'index.html', 'landing'), (P + 'index.html', 'game')):
         with open(page, encoding='utf-8') as source:
             html = source.read()
-        script = f'<script data-analytics-surface="{surface}">\n{analytics}</script>'
+        script = f'<script data-analytics-surface="{surface}">\n{analytics}</script>\n<script>\n{clarity}</script>'
         with open(page, 'w', encoding='utf-8') as output:
             output.write(html.replace('<title>', script + '\n<title>', 1))
 
