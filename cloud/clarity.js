@@ -1,4 +1,5 @@
 (() => {
+  const landing = document.currentScript.dataset.claritySurface === 'landing';
   const project = 'zlfonmgojl';
   const key = 'bm-clarity-consent';
   const maxAge = 180 * 24 * 60 * 60 * 1000;
@@ -13,7 +14,7 @@
     }
   }
 
-  function start() {
+  function start(analyticsStorage) {
     if (active) return;
     active = true;
     // Mask page text, including account details and user-entered names.
@@ -21,7 +22,7 @@
     window.clarity = window.clarity || function () {
       (window.clarity.q = window.clarity.q || []).push(arguments);
     };
-    window.clarity('consentv2', { analytics_Storage: 'granted', ad_Storage: 'denied' });
+    window.clarity('consentv2', { analytics_Storage: analyticsStorage, ad_Storage: 'denied' });
     const script = document.createElement('script');
     script.async = true;
     script.src = 'https://www.clarity.ms/tag/' + project;
@@ -44,6 +45,11 @@
     const callback = ['access_token', 'refresh_token', 'token', 'token_hash', 'code', 'error', 'reset']
       .some(name => parameters.has(name));
 
+    if (landing) {
+      if (!callback) start('denied');
+      return;
+    }
+
     const panel = document.createElement('details');
     panel.className = 'bm-analytics-settings';
     panel.innerHTML = '<summary>Analytics settings</summary><div><p>Microsoft Clarity uses optional cookies, heatmaps and session recordings to help us improve Basketball Manager. You can turn it off here at any time. <a href="/privacy/">Privacy policy</a></p><div class="bm-analytics-actions"><button type="button" value="denied">Decline</button><button type="button" value="granted">I’m 18+ and allow analytics</button></div></div>';
@@ -64,14 +70,14 @@
         }
         panel.open = false;
         panel.querySelector('summary').focus();
-        if (choice === 'granted' && !callback) start();
+        if (choice === 'granted' && !callback) start('granted');
         if (choice === 'denied') stop();
       });
     });
     window.addEventListener('storage', event => {
       if ((event.key === key || event.key === null) && preference() !== 'granted') stop();
     });
-    if (preference() === 'granted' && !callback) start();
+    if (preference() === 'granted' && !callback) start('granted');
   }
 
   document.addEventListener('DOMContentLoaded', init, { once: true });

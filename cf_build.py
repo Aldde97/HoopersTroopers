@@ -29,8 +29,7 @@ if os.environ.get('CF_PAGES_BRANCH') == 'main' and os.environ.get('BM_ARCHIVE_ON
         with open(page, encoding='utf-8') as source:
             html = source.read()
         script = f'<script data-analytics-surface="{surface}">\n{analytics}</script>'
-        if surface == 'game':
-            script += f'\n<script>\n{clarity}</script>'
+        script += f'\n<script data-clarity-surface="{surface}">\n{clarity}</script>'
         with open(page, 'w', encoding='utf-8') as output:
             output.write(html.replace('<title>', script + '\n<title>', 1))
 
