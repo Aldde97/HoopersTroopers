@@ -51,27 +51,77 @@
     if (!game || !switchForCareer(game, 'single')) originalLoad();
   };
 
+  const request = new URLSearchParams(location.search);
+  const careerIntentKey = 'bm-newcareer';
   const originalStart = ACT.startgame;
-  ACT.startgame = async function (...args) {
+  let starting = false;
+  ACT.startgame = async function (club = UI.csSel, manager) {
+    if (starting) return;
+    const input = document.getElementById('mgrName');
+    const mgr = (manager ?? input?.value ?? UI.mgr ?? '').trim();
+    if (!mgr) {
+      if (typeof mgrNeed === 'function') mgrNeed();
+      else toast('Enter your manager name to start');
+      return;
+    }
+    if (!(UI.cc || []).some(team => team.short === club)) {
+      toast('Choose your club again to start your career.');
+      return;
+    }
+
+    starting = true;
     try {
       const response = await fetch('/play/release.json', {cache: 'no-store'});
-      if (!response.ok) throw Error();
+      if (!response.ok) throw Error('Release lookup failed.');
       const latest = (await response.json()).version;
       if (latest !== version) {
+        sessionStorage.setItem(careerIntentKey, JSON.stringify({club, mgr, t: Date.now()}));
         location.assign('/play/?new=1');
         return;
       }
-      originalStart.apply(this, args);
-    } catch {
-      toast('Could not check the latest game version. Please try again.');
+
+      // Older UI releases still read the selected club and name from the screen.
+      UI.csSel = club;
+      UI.mgr = mgr;
+      const currentInput = document.getElementById('mgrName');
+      if (currentInput) currentInput.value = mgr;
+      originalStart.call(this, club);
+    } catch (error) {
+      console.error('Could not start career', error);
+      toast('Could not start your career. Please try again.');
+    } finally {
+      starting = false;
     }
   };
 
-  const request = new URLSearchParams(location.search);
+  if (request.has('new')) {
+    window.BM_RESUME_NEW_CAREER = () => {
+      delete window.BM_RESUME_NEW_CAREER;
+      let intent;
+      try {
+        intent = JSON.parse(sessionStorage.getItem(careerIntentKey));
+        sessionStorage.removeItem(careerIntentKey);
+      } catch (error) {
+        console.error('Could not restore career selection', error);
+      }
+      if (UI.view !== 'start') return;
+      if (!intent || typeof intent.club !== 'string' || typeof intent.mgr !== 'string' ||
+          !Number.isFinite(intent.t) || Date.now() - intent.t > 600000) {
+        toast('Choose your club again to start your career.');
+        return;
+      }
+      if (typeof csData === 'function') csData();
+      return ACT.startgame(intent.club, intent.mgr);
+    };
+  }
+
   if (request.has('resume') || request.has('new')) SAVE_READY.then(async () => {
     history.replaceState(null, '', location.pathname + location.hash);
     splashHide();
-    if (request.has('new')) return;
+    if (request.has('new')) {
+      if (!window.BM_CLOUD) await window.BM_RESUME_NEW_CAREER?.();
+      return;
+    }
     const slot = request.get('resume');
     if (slot === 'single' && !IDB_OK) ACT.load();
     else await slDoLoad(slot === 'single' ? SLOT_ID : slot);

@@ -117,14 +117,9 @@ def package(root, game):
             script = target / name
             if hashlib.sha256(script.read_bytes()).hexdigest() == before:
                 script.write_bytes(after)
-        adapter = target / 'career-runtime.js'
-        if adapter.exists():
-            pinned_runtime = adapter.read_text()
-        else:
-            pinned_runtime = git(root, 'show', changes[0] + ':tools/career/runtime.js') if changes else runtime
         if cloud_config:
             isolate_account(root, target, cloud_config)
-        attach(target, version, pinned_runtime)
+        attach(target, version, runtime)
         share_assets(game, target)
     # Keep the public entry URL and its old asset paths usable by already-open tabs.
     # Run every new session from an immutable directory, including the latest one.

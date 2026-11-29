@@ -1610,7 +1610,7 @@ function startHTML(){const slH=slStartHTML(),saved=slH?null:loadSave(),D=csData(
       <div class="cs-box cs-best"><small>Best players</small>${best}</div>
     </div>
   </div>
-  <div class="cs-foot"><label class="cs-name"><span>Manager</span><input id="mgrName" value="${esc(UI.mgr)}" placeholder="Your name" maxlength="32" autocomplete="off"></label>${IDB_OK&&!gamePaid()&&SVL.length===1?`<span class="cs-warn">Free version: one save slot. Starting a new career replaces ${esc(SVL[0].name||'your saved career')}.</span>`:IDB_OK&&SVL.length>=slotMax()?`<span class="cs-warn">${slotFullMsg()} Delete a career first.</span>`:!IDB_OK&&saved?'<span class="cs-warn">Starting a new career replaces your saved game.</span>':''}<button class="cs-go" data-act="startgame">Start career</button></div>
+  <div class="cs-foot"><label class="cs-name"><span>Manager</span><input id="mgrName" value="${esc(UI.mgr)}" placeholder="Your name" maxlength="32" autocomplete="off"></label>${IDB_OK&&!gamePaid()&&SVL.length===1?`<span class="cs-warn">Free version: one save slot. Starting a new career replaces ${esc(SVL[0].name||'your saved career')}.</span>`:IDB_OK&&SVL.length>=slotMax()?`<span class="cs-warn">${slotFullMsg()} Delete a career first.</span>`:!IDB_OK&&saved?'<span class="cs-warn">Starting a new career replaces your saved game.</span>':''}<button class="cs-go" data-act="startgame:${esc(sel.short)}">Start career</button></div>
   </div></div>`;}
 // keep the selected crest in view
 // a club logo that blends into the colour behind it (a red logo on a red card): share of the logo's pixels close to that colour
@@ -1946,7 +1946,7 @@ const ACT={
   startlg(k){const inp=document.getElementById('mgrName');if(inp)UI.mgr=inp.value;UI.startLg=k;render();},
   pickc(sh){UI.pickS=sh;UI.pick=null;const inp=document.getElementById('mgrName');if(inp)UI.mgr=inp.value;render();},
   pick(i){UI.pick=+i;UI.pickS=null;const inp=document.getElementById('mgrName');if(inp)UI.mgr=inp.value;render();},
-  startgame(){const inp=document.getElementById('mgrName');if(inp)UI.mgr=inp.value.trim()||'Head Coach';const c=(UI.cc||[]).find(x=>x.short===UI.csSel);if(!c)return;if(IDB_OK&&!gamePaid()&&SVL.length===1){const old=SVL[0].id;SVL=[];slotDelete(old);}else if(IDB_OK&&SVL.length>=slotMax()){slOpen({t:slotFullMsg()+' Delete a career first, then start the new one.',bad:1});return;}slotDetach();if(c.lg==='EL')newGame(c.id,UI.mgr);else startCareerAt(c.short,UI.mgr);UI.cc=null;save();UI.view='main';UI.tab='home';render();window.scrollTo(0,0);window.BM_ANALYTICS?.('career_started');},
+  startgame(club=UI.csSel){const inp=document.getElementById('mgrName');if(inp)UI.mgr=inp.value.trim()||'Head Coach';const c=(UI.cc||[]).find(x=>x.short===club);if(!c)return;if(IDB_OK&&!gamePaid()&&SVL.length===1){const old=SVL[0].id;SVL=[];slotDelete(old);}else if(IDB_OK&&SVL.length>=slotMax()){slOpen({t:slotFullMsg()+' Delete a career first, then start the new one.',bad:1});return;}slotDetach();if(c.lg==='EL')newGame(c.id,UI.mgr);else startCareerAt(c.short,UI.mgr);UI.cc=null;save();UI.view='main';UI.tab='home';render();window.scrollTo(0,0);window.BM_ANALYTICS?.('career_started');},
   load(){const s=loadSave();if(!s){toast('No saved game found');return;}G=s;ensureStaff();ensureFinance();ensureSponsors();ensureDomestic();UI.view='main';UI.tab='home';render();},
   course(k){const e=startCourse(k);toast(e||'Course booked');render();},
   jobsopen(){UI.modal={kind:'jobs'};render();},
