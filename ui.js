@@ -503,6 +503,17 @@ function squadHTML(){const ps=roster(G.user),T=G.teams[G.user];if(!ps.length)ret
   <div class="sq-bh"><b>Bench</b><span class="${tot>want+40||tot<want?'y':''}">Planned ${tot} min · a game has ${want}</span></div><div class="sq-bg">${ps.slice(5,10).map(bc).join('')}</div>
   <div class="sq-act"><button class="sq-btn" data-act="autolineup">Auto-pick rotation</button><p>Drag a player onto another to swap them. Changes save by themselves.</p></div></section>
   <section class="sq-c sq-d">${sqPanel(sel,plan)}</section></div>${loanCard()}${exCard()}`;}
+// Selecting a player only changes the detail panel and selection highlights.
+function sqShowSelection(id){
+  if(UI.view!=='main'||UI.tab!=='squad'||UI.modal)return false;
+  const squad=document.querySelector('#app .main .sq');
+  const panel=squad&&squad.querySelector('.sq-d');
+  const buttons=squad&&squad.querySelectorAll('button[data-act^="sel:"]');
+  if(!panel||!G.players[id]||![...buttons].some(button=>+button.dataset.pid===id))return false;
+  panel.innerHTML=sqPanel(G.players[id],sqPlan());
+  buttons.forEach(button=>button.classList.toggle('on',+button.dataset.pid===id));
+  return true;
+}
 function sqPlan(){const t=G.teams[G.user],k=isNBA(t)||t.dom==='GL'?1.2:1,all=t.order.map(i=>G.players[i]).filter(p=>p&&p.inj<=0&&!p.rest),ord=forDress(all,t,kindRule(t,'reg')),o={};ord.forEach((p,i)=>o[p.id]=Math.round(minTgt(p,i,G.user,k)/60));return o;}
 function sqPanel(p,plan){const tab=UI.sqTab||'over',s=mst(p),mine=p.tid===G.user;
   const bar=k=>{const v=p.a[k];return `<div class="sq-a"><span>${ATTRN[k]}</span><i><u style="width:${v}%;background:${v>=80?'#3ecb7c':v>=65?'var(--or)':'#e0a400'}"></u></i><b>${v}</b></div>`;};
@@ -1729,7 +1740,7 @@ const ACT={
     if(UI.match&&UI.match.m.done){ACT.matchdone(t);return;}UI.view='main';UI.tab=t;UI.modal=null;render();window.scrollTo(0,0);},
   prof(id){id=+id;const p=G.players[id];if(!p)return;if(p.tid===G.user){UI.sel=id;ACT.tab('squad');}else{const back=UI.modal&&UI.modal.kind==='club'?UI.modal.tid:null;UI.modal={kind:'player',pid:id,back};render();}},
   club(id){id=+id;if(!G.teams[id])return;if(id===G.user){UI.modal=null;ACT.tab('squad');return;}UI.modal={kind:'club',tid:id};render();},
-  sel(id){if(UI.sqSwap!=null&&UI.sqSwap!==+id){sqSwapIds(UI.sqSwap,+id);UI.sqSwap=null;UI.sel=+id;save();render();return;}UI.sel=+id;render();},
+  sel(id){if(UI.sqSwap!=null&&UI.sqSwap!==+id){sqSwapIds(UI.sqSwap,+id);UI.sqSwap=null;UI.sel=+id;save();render();return;}UI.sel=+id;if(!sqShowSelection(UI.sel))render();},
   sqswap(id){UI.sqSwap=id?+id:null;render();},sqtab(k){UI.sqTab=k;render();},sqres(){UI.sqRes=UI.sqRes===false;render();},
   sqauto(id){const p=G.players[+id];if(p)delete p.mt;save();render();},
   mv(id,d){const t=G.teams[G.user],i=t.order.indexOf(+id),j=i+(+d);if(j<0||j>=t.order.length)return;[t.order[i],t.order[j]]=[t.order[j],t.order[i]];UI.sel=+id;save();render();},
