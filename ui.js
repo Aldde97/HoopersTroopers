@@ -1035,12 +1035,7 @@ function nlHTML(L){const C=NLCFG[L.code],sub=UI.gcomp||'table';if(UI.nlLast!==L.
       cols.push(col('Sweet 16',[...Array(8).keys()].map(i=>box('s16',i,`${NCREG[i>>1]} \u00b7 ${sg}`)).join('')));
       cols.push(col('Elite Eight',[...Array(4).keys()].map(i=>box('e8',i,`${NCREG[i]} Regional final`)).join('')));
       cols.push(col(ncFFSite()?`Final Four \u00b7 ${ncFFSite().split(' \u00b7 ')[0]}`:'Final Four',`${box('f4',0,'East v South')}${box('f4',1,'Midwest v West')}${box('fin',0,'National Championship')}${L.champ!=null?`<div class="tag" style="text-align:center">National champions: ${esc(G.teams[L.champ].name)}</div>`:''}`));}
-    else if(L.code==='NBA'){const bo7='best of 7';
-      cols.push(col('Play-In',`${box('pi1',0,'East 7 v 8')}${box('pi1',1,'East 9 v 10')}${box('pi2',0,'East \u00b7 for the 8th seed')}${box('pi1',2,'West 7 v 8')}${box('pi1',3,'West 9 v 10')}${box('pi2',1,'West \u00b7 for the 8th seed')}`));
-      cols.push(col('First Round',['East 1 v 8','East 4 v 5','East 3 v 6','East 2 v 7','West 1 v 8','West 4 v 5','West 3 v 6','West 2 v 7'].map((l,i)=>box('r16',i,`${l} \u00b7 ${bo7}`)).join('')));
-      cols.push(col('Conference Semifinals',['East','East','West','West'].map((l,i)=>box('qf',i,`${l} \u00b7 ${bo7}`)).join('')));
-      cols.push(col('Conference Finals',`${box('sf',0,`East \u00b7 ${bo7}`)}${box('sf',1,`West \u00b7 ${bo7}`)}`));
-      cols.push(col('NBA Finals',`${box('fin',0,`Finals \u00b7 ${bo7}`)}${L.champ!=null?`<div class="tag" style="text-align:center">NBA champions: ${esc(G.teams[L.champ].name)}</div>`:''}`));}
+    else if(L.code==='NBA'){cols.push(nbaBrHTML(ser,L));}
     else{
     if(L.code==='TBL')cols.push(col('Play-In',`${box('pi1',0,'8th v 9th \u00b7 winner is 8th seed')}${box('pi1',1,'10th v 11th')}${box('pi2',0,'Decider \u00b7 winner is 9th seed')}`));
     if(L.code==='SBN'){cols.push(col('Play-In',['A 9 v 12','A 10 v 11','B 9 v 12','B 10 v 11'].map((l,i)=>box('pi1',i,l)).join('')+['A 7th seed','A 8th seed','B 7th seed','B 8th seed'].map((l,i)=>box('pi2',i,l)).join('')));cols.push(col('Quarter-finals',['1A v 8B','4B v 5A','2B v 7A','3A v 6B','1B v 8A','4A v 5B','2A v 7B','3B v 6A'].map((l,i)=>box('qf',i,`${l} \u00b7 best of 5`)).join('')));cols.push(col('Semi-finals',[0,1,2,3].map(i=>box('sf',i,`Bracket ${i<2?1:2} \u00b7 best of 5`)).join('')));cols.push(col('Finals',`${box('fin',0,'Bracket 1 \u00b7 best of 5')}${box('fin',1,'Bracket 2 \u00b7 best of 5')}${L.up.map(i=>`<div class="tag" style="text-align:center">Promoted: ${esc(G.teams[i].name)}</div>`).join('')}`));}
@@ -3356,6 +3351,55 @@ ACT.scprof=function(k){UI.scProf=k;render();};
 @media (max-width:620px){.sc-row{grid-template-columns:minmax(0,1fr) auto;row-gap:8px;padding:10px 14px}.sc-kn{grid-column:1}.sc-money,.sc-left,.sc-date{grid-column:2;grid-row:2}
   .sc-rt{grid-column:2;grid-row:1;align-items:flex-end}.sc-acts{grid-column:1/-1}.sc-acts .sc-b{flex:1}.sc-tiles b{font-size:22px}
   .sc-side .sc-row{grid-template-columns:minmax(0,1fr) auto}}`;document.head.appendChild(st);})();
+/* ===== NBA playoff bracket (v491): West on the left, NBA Finals in the middle, East on the right (desktop); on phones tabs West / East / Finals
+   with the rounds listed from top to bottom. Every series shows seeds, logos, series wins, the winner in bold and the user's team in orange. ===== */
+function nbaBrHTML(ser,L){const S=(st,i)=>{const s=ser(st);return s&&s[i]||null;},SP=[[1,8],[4,5],[3,6],[2,7]],seed={};
+  for(let i=0;i<8;i++){const x=S('r16',i);if(x){if(x.hi!=null)seed[x.hi]=SP[i%4][0];if(x.lo!=null&&seed[x.lo]==null)seed[x.lo]=SP[i%4][1];}}
+  for(let i=0;i<4;i++){const x=S('pi1',i),p=i%2?[9,10]:[7,8];if(x){if(x.hi!=null&&seed[x.hi]==null)seed[x.hi]=p[0];if(x.lo!=null&&seed[x.lo]==null)seed[x.lo]=p[1];}}
+  const nick=T=>{const w=String(T.name).split(' ');return /Blazers$/.test(T.name)?'Trail Blazers':w[w.length-1];};
+  const row=(t,w,x,sd)=>{if(t==null)return `<div class="nbb-t tbd"><i></i><u></u><span>TBD</span><b></b></div>`;const T=G.teams[t],won=x&&x.win===t,lost=x&&x.win!=null&&x.win!==t;
+    return `<div class="nbb-t${won?' w':''}${lost?' l':''}${t===G.user?' me':''}" data-act="club:${t}"><i>${sd!==undefined?sd:(seed[t]||'')}</i>${mini(T)}<span><em class="nbb-full">${esc(T.name)}</em><em class="nbb-sh">${esc(nick(T))}</em></span><b>${w}</b></div>`;};
+  const card=(x,lbl,fin,sp)=>{const bo=x&&x.need>1,wh=x?(bo?x.wh:(x.win!=null?(x.win===x.hi?'W':'L'):'')):'',wl=x?(bo?x.wl:(x.win!=null?(x.win===x.lo?'W':'L'):'')):'';
+    const st=x&&x.win!=null?`<small class="nbb-st">${esc(G.teams[x.win].short)} win ${bo?Math.max(x.wh,x.wl)+'–'+Math.min(x.wh,x.wl):''}</small>`:x&&bo&&(x.wh||x.wl)?`<small class="nbb-st go">${x.wh===x.wl?`Tied ${x.wh}–${x.wl}`:`${esc(G.teams[x.wh>x.wl?x.hi:x.lo].short)} lead ${Math.max(x.wh,x.wl)}–${Math.min(x.wh,x.wl)}`}</small>`:'';
+    return `<div class="nbb-m${fin?' fin':''}${x&&(x.hi===G.user||x.lo===G.user)?' mine':''}"><small class="nbb-l">${lbl}</small>${row(x&&x.hi,wh,x,sp&&sp[0])}${row(x&&x.lo,wl,x,sp&&sp[1])}${st}</div>`;};
+  const conf=c=>{const o=c==='East'?0:1;return {pi:[card(S('pi1',o*2),'7 v 8 · winner is 7th',false,[7,8]),card(S('pi1',o*2+1),'9 v 10',false,[9,10]),card(S('pi2',o),'For the 8th seed',false,['',''])],
+    r1:[0,1,2,3].map(k=>card(S('r16',o*4+k),`${SP[k][0]} v ${SP[k][1]}`)),r2:[0,1].map(k=>card(S('qf',o*2+k),'Semifinal')),r3:[card(S('sf',o),'Conference final')]};};
+  const E=conf('East'),W=conf('West'),F=card(S('fin',0),'NBA Finals · best of 7',true),champ=L.champ!=null?`<div class="nbb-ch">🏆 NBA champions: <b>${esc(G.teams[L.champ].name)}</b></div>`:'';
+  let my=null;for(let i=0;i<8&&my==null;i++){const x=S('r16',i);if(x&&(x.hi===G.user||x.lo===G.user))my=i<4?'East':'West';}
+  if(!my){const g=String(G.teams[G.user].grp||'');my=/east/i.test(g)?'East':'West';}
+  const tab=UI.nbbTab||my,colm=(t,xs,cls)=>`<div class="nbb-c ${cls||''}"><h5>${t}</h5><div class="nbb-cc">${xs.join('')}</div></div>`;
+  const desk=`<div class="nbb-d"><div class="nbb-pis"><div><h5>West Play-In</h5><div class="nbb-pi">${W.pi.join('')}</div></div><div><h5>East Play-In</h5><div class="nbb-pi">${E.pi.join('')}</div></div></div>
+    <div class="nbb-tree">${colm('First round',W.r1)}${colm('Semifinals',W.r2)}${colm('West final',W.r3)}${colm('NBA Finals',[F+champ],'nbb-f')}${colm('East final',E.r3)}${colm('Semifinals',E.r2)}${colm('First round',E.r1)}</div></div>`;
+  const C=tab==='East'?E:W,ph=tab==='Finals'?`<div class="nbb-ps">${F}${champ}</div>`:`<div class="nbb-ps"><h5>${tab} Play-In</h5>${C.pi.join('')}<h5>First round</h5>${C.r1.join('')}<h5>Conference semifinals</h5>${C.r2.join('')}<h5>${tab} final</h5>${C.r3.join('')}</div>`;
+  const mob=`<div class="nbb-p"><div class="seg nbb-tabs">${['West','East','Finals'].map(k=>`<button class="${tab===k?'on':''}" data-act="nbbtab:${k}">${k}</button>`).join('')}</div>${ph}</div>`;
+  return `<div class="nbb">${desk}${mob}</div>`;}
+ACT.nbbtab=function(k){UI.nbbTab=k;render();};
+(function(){const st=document.createElement('style');st.textContent=`
+.brk:has(> .nbb){display:block;min-width:0;width:auto}.tw:has(.nbb){overflow:visible}
+.nbb-t u{width:22px}
+.nbb h5{font:800 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+.nbb-m{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;min-width:0}
+.nbb-m.mine{border-color:var(--or);box-shadow:0 0 0 1px var(--or)}
+.nbb-l{display:block;font:700 10.5px var(--fd);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--ink3);padding:4px 8px}
+.nbb-m.fin .nbb-l{background:var(--or)}
+.nbb-t{display:grid;grid-template-columns:18px 22px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid var(--line);cursor:pointer;font-size:13.5px}
+.nbb-t:first-of-type{border-top:0}.nbb-t i{font:800 11px var(--fd);color:var(--mut);font-style:normal;text-align:center}
+.nbb-t .mini{width:22px;height:22px}.nbb-t span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nbb-t em{font-style:normal}
+.nbb-t b{font:800 16px var(--fd);min-width:14px;text-align:right}.nbb-t.w{font-weight:700}.nbb-t.w b{color:var(--g)}.nbb-t.l{opacity:.45}
+.nbb-t.me{background:var(--orS)}.nbb-t.me span{color:var(--or);font-weight:700}.nbb-t.tbd{color:var(--mut);cursor:default}
+.nbb-st{display:block;font:700 10.5px var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--g);padding:3px 8px 5px}.nbb-st.go{color:var(--or)}
+.nbb-sh{display:none}.nbb-p .nbb-full{display:inline}.nbb-p .nbb-sh{display:none}
+.nbb-ch{margin-top:10px;text-align:center;font:700 14px var(--fd);text-transform:uppercase;letter-spacing:.06em}
+.nbb-pis{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:22px}.nbb-pi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nbb-tree{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.nbb-c{display:flex;flex-direction:column;min-width:0}.nbb-c h5{text-align:center}
+.nbb-cc{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.nbb-f .nbb-cc{justify-content:center}
+.nbb-p{display:none}
+.nbb-tree .nbb-full,.nbb-pi .nbb-full{display:none}.nbb-tree .nbb-sh,.nbb-pi .nbb-sh{display:inline}
+@media (max-width:860px){.nbb-d{display:none}.nbb-p{display:block}
+  .nbb-tabs{margin-bottom:12px}.nbb-tabs button{flex:1}.nbb-ps{display:grid;gap:8px}.nbb-ps h5{margin-top:10px}
+  .nbb-t{padding:8px 10px;font-size:14.5px}.nbb-t .mini{width:24px;height:24px}}`;document.head.appendChild(st);})();
 /* ===================== Boot ===================== */
 function boot(data){if(/^#nt-/.test(location.hash))setTimeout(()=>{try{if(window.__ldDone)__ldDone();splashHide();}catch(e){}},0);if(location.hash==='#nt-eb'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the EuroBasket demo\u2026</div>';setTimeout(()=>{try{ntDemo('eb');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-og'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the Olympic summer demo\u2026</div>';setTimeout(()=>{try{ntDemo('og');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-tour'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the World Cup demo\u2026</div>';setTimeout(()=>{try{ntDemo('tour');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-window'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the international window demo\u2026</div>';setTimeout(()=>{try{ntDemo('win');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-demo'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the Bosnia national team demo\u2026</div>';setTimeout(()=>{try{ntDemo();UI.view='main';UI.tab='comp';UI.comp='nt';UI.ntSub='m';}catch(e){console.error(e);}render();},60);return;}if(data&&data.G){G=data.G;ensureStaff();ensureFinance();ensureSponsors();ensureDomestic();normSquads();Object.assign(UI,data.UI||{});UI.match=null;UI.modal=null;if(UI.view==='match')UI.view='main';}render();try{splashReady();}catch(e){splashHide();}}
 try{window.claude?.hot?.snapshot?.(()=>({G,UI:{...UI,match:null,modal:null}}));}catch(e){}
