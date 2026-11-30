@@ -162,8 +162,13 @@
     if(!S.user || switching)return;
     const id=S.user.id;
     if(typeof openAccountStorage!=='function' || !openAccountStorage(id)){
-      viewLoading('Please reopen the game from /play/ to load secure account storage.');return;
+      // this tab already holds another account's storage (for example after signing in with another account in a second tab):
+      // reload once or twice so the page starts clean for the current account, instead of a dead end
+      let n=0;try{n=+sessionStorage.getItem('bm-acct-reload')||0;}catch(e){}
+      if(n<2){try{sessionStorage.setItem('bm-acct-reload',String(n+1));}catch(e){}switching=true;S.user=null;viewLoading('Switching account…');location.replace('/play/'+location.hash);return;}
+      viewLoading('Please reload the page to continue.');return;
     }
+    try{sessionStorage.removeItem('bm-acct-reload');}catch(e){}
     boundUser=id;markSeen();
     try{await syncPaid();}catch(e){console.error('purchase check',e);}
     try{await pull();}catch(e){console.error('cloud pull',e);}
