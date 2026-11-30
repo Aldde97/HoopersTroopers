@@ -292,6 +292,8 @@
   // ---------- paywall safety net for older game versions ----------
   // Careers stay on the game release they started with. Releases from before the paywall (ui.js v458) have no paywallHTML,
   // so this installs the same paywall (copied from ui.js) into them; newer releases keep their own.
+  // v497: paywall text brighter, also for older game versions
+  try{const st=document.createElement('style');st.textContent=`.pw-p,.pw-safe,.pw-pr small{color:#f0f2f5!important}.pw-f span,.pw-pt span{color:#d6dbe1!important}.pw-pay{color:#cdd3da!important}.pw-mut{color:#e2e6ea!important}.pw-x{color:#e2e6ea!important}`;document.head.appendChild(st);}catch(e){}
   function installPaywallFallback(){if(typeof window.paywallHTML==='function'||typeof seasonHTML!=='function'||typeof modalHTML!=='function'||typeof ACT!=='object'||typeof gamePaid!=='function')return;
 /* ===== Paywall after the free season (v458) · design: "Basketball Manager Paywall" artifact (Locked, Main, PhoneReview, PhonePaywall) =====
    The free version plays one season. "Start next season" opens the unlock screen until gamePaid() is true.
