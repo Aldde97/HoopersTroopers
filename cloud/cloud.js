@@ -316,7 +316,7 @@ const pwNext=()=>`${G.season+1}/${String(G.season+2).slice(2)}`;
 function pwSeasonFacts(){const h=(G.history||[])[0]||{},T=G.teams[G.user];
   const champ=h.dom?h.dom.champ===G.user:h.champ===G.user;const fin=(h.dom&&h.dom.finish)||h.finish||'';
   return {h,T,champ,fin,season:h.season||seasonStr()};}
-function pwStats(){let clubs=0;for(const t of G.teams)if(t&&!t.nt)clubs++;const leagues=Object.keys(typeof NLCFG==='object'?NLCFG:{}).length+1;   // national leagues + the EuroLeague (matches the landing page)
+function pwStats(){let clubs=0;for(const t of G.teams)if(t&&!t.nt)clubs++;let leagues=Object.keys(typeof NLCFG==='object'?NLCFG:{}).length+1;try{if(typeof compList==='function')leagues=compList().filter(x=>!['ec','bcl','fec','pok','nt'].includes(x.k)).length;}catch(e){}   // national leagues + the EuroLeague (matches the landing page)
   return {clubs:clubs>=100?Math.floor(clubs/50)*50+'+':String(clubs),leagues};}
 /* season review: the locked next-season card (design 1 and 3) */
 function pwLockCard(){const F=pwSeasonFacts(),nx=pwNext();
