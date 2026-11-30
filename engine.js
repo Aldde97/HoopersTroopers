@@ -1804,7 +1804,7 @@ const NSFOUL=.14;
 const minTgt=(p,i,tid,k,kind)=>tid===G.user&&p.mt!=null?Math.round(p.mt*60*k):Math.round(((kind&&/po$|^f4$|^fin$/.test(kind))?(i<5?1800:i<8?1020:i<10?480:0):(i<3?1680:i<5?1560:i<7?1020:i<8?840:i<10?480:i<12?240:0))*k*(tid===G.user&&i<5&&pRole(p)==='star'?1.06:1));
 // v487 minutes: regular season spreads over 12 players (NBA about 34/31/20/17/10/5 min), playoffs keep the tight 10-man rotation; star bonus 6%
 // box-score profiles per league: p = seconds added to an average possession, t = share of threes, f = foul rate (real league averages)
-const LGBOX={"_":{"p":-1,"t":0.06,"f":1,"e":0},"EL":{"p":-0.9,"t":0.06,"f":1,"e":0},"NBA":{"p":-2.8,"t":-0.02,"f":0.72,"e":0.03},"GL":{"p":-3.6,"t":0.04,"f":0.75,"e":0.015},"NCAA":{"p":1.8,"t":0.04,"f":0.95,"e":0},"CBA":{"p":-3.2,"t":0.07,"f":1,"e":0},"AUS":{"p":-1.6,"t":0.07,"f":1,"e":0},"NZL":{"p":-1.5,"t":0.06,"f":1,"e":0},"PBA":{"p":-2.3,"t":0.05,"f":0.9,"e":0},"JPN":{"p":-1.5,"t":0.06,"f":1,"e":0}};
+const LGBOX={"_":{"p":-1,"t":0.06,"f":1,"e":0},"EL":{"p":-0.9,"t":0.06,"f":1,"e":0},"NBA":{"p":-2.1,"t":0.01,"f":0.8,"e":0.03,"k":0.65,"pk":0.45},"GL":{"p":-3.6,"t":0.04,"f":0.75,"e":0.015},"NCAA":{"p":1.8,"t":0.04,"f":0.95,"e":0},"CBA":{"p":-3.2,"t":0.07,"f":1,"e":0},"AUS":{"p":-1.6,"t":0.07,"f":1,"e":0},"NZL":{"p":-1.5,"t":0.06,"f":1,"e":0},"PBA":{"p":-2.3,"t":0.05,"f":0.9,"e":0},"JPN":{"p":-1.5,"t":0.06,"f":1,"e":0}};
 class Match{
   constructor(h,a,o={}){
     this.ntU=o.ntU;this.kind=o.kind||'reg';this.log=!!o.log;this.neutral=!!o.neutral;this.ql=(isNBA(G.teams[h])||G.teams[h].dom==='GL')&&(isNBA(G.teams[a])||G.teams[a].dom==='GL')||G.teams[h].dom==='PBA'&&G.teams[a].dom==='PBA'?720:600;
@@ -1860,7 +1860,7 @@ class Match{
     const before=[this.s[0].pts,this.s[1].pts],fl=this.foulDue(oi),lead=o.pts-d.pts,late=this.q>=4&&this.clock<=60;let pl=fl?null:this.play[oi];this.pa[oi]=false;
     if(pl&&this.log&&LIVEPLAY[pl])this.add(oi,'period',`Play call: ${LIVEPLAY[pl].n}`);
     if(!pl&&!fl&&!late&&this.pb&&Math.random()<PB_RATE){pl=pbAuto(this,oi);if(pl)this.pa[oi]=true;}
-    let dur=clamp(Math.round(rf(11,21)+this.bx.p+PACE[o.tac.pace]+PACE[d.tac.pace]*.4+GPD(this.gp[oi],1)+GPD(this.gp[1-oi],.5)),4,24);
+    let dur=clamp(Math.round(rf(11,21)+this.bx.p+(PACE[o.tac.pace]+PACE[d.tac.pace]*.4)*(this.bx.pk||1)+GPD(this.gp[oi],1)+GPD(this.gp[1-oi],.5)),4,24);
     this.nsf=!fl&&!(pl&&!this.pa[oi])&&!late&&Math.random()<0.15*this.bx.f;
     if(fl)dur=rnd(2,5);else if(this.nsf)dur=rnd(2,6);else if(pl==='hold')dur=rnd(20,24);else if(pl==='quick')dur=rnd(4,7);else if(this.q>=4&&this.clock<=24&&lead<0&&oi===this.manual)dur=rnd(4,8);else if(late&&oi!==this.manual)dur=lead>0?(this.clock<=24?this.clock:rnd(16,24)):lead<0?rnd(5,11):dur;
     if(dur>this.clock)dur=this.clock;
@@ -1908,8 +1908,8 @@ class Match{
     }
     const tpr=clamp(({PG:.42,SG:.45,SF:.38,PF:.24,C:.08})[sh.pos]+this.bx.t+(sh.a.sht-70)*.006+({perimeter:.12,balanced:0,inside:-.12})[o.tac.focus]+(this.gp[oi]==='paint'?-.12:this.gp[oi]==='three'?.1:0)+(d.tac.def==='zone'?.06:0),.02,.75);
     const pmd=pl&&PBM[pl]?PBM[pl].mode:null,three=pmd==='3'||(pmd!=='2'&&Math.random()<tpr),en=(sh.energy-85)*.001-(sh.unhappy?.02:0)-(sh.fragile?.015:0)+((sh.mood==null?60:sh.mood)-60)*.0004+(this.chem[sh.tid]||0)-Math.min(.05,Math.max(0,(o.fat[sh.id]||0)-480)*.00007),val=three?3:2;
-    let pm=three?.3413+(sh.a.sht-72)*.0019-(dDef-72)*.0017+(d.tac.def==='zone'?.012:0)
-               :.4948+(sh.a.ins-72)*.0029-(dDef-72)*.0026-(d.tac.def==='zone'?.03:0)+(d.tac.def==='press'?.02:0)+(o.tac.focus==='inside'?.01:0);
+    const kS=this.bx.k||1;let pm=three?.3413+((sh.a.sht-72)*.0019-(dDef-72)*.0017)*kS+(d.tac.def==='zone'?.012:0)
+               :.4948+((sh.a.ins-72)*.0029-(dDef-72)*.0026)*kS-(d.tac.def==='zone'?.03:0)+(d.tac.def==='press'?.02:0)+(o.tac.focus==='inside'?.01:0);
     pm+=bonus+en+(this.bx.e||0)+(pl?pbBonus(this,oi,pl,sh,d):0)-(read?.035:0)-(pl?pbOveruse(this,oi,pl):0)+(dblP?(sh===dblP?-.09:dblOpen(dblP)):0)+this.gpAdj(o,d,oi,sh,three);
     const fouled=Math.random()<(three?.03:pl==='post'?.2:0.145*(this.gp[oi]==='paint'?1.22:1))*this.bx.f,made=Math.random()<pm*(fouled?.45:1);if(fouled)this.charge(d,this.defPick(d),1-oi);
     if(fouled&&!made){
