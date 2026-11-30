@@ -339,13 +339,13 @@ function paywallHTML(){const F=pwSeasonFacts(),S=pwStats(),pay=window.BM_PAY;
       <span class="pw-k">Season ${esc(F.season)} complete</span>
       <div class="pw-hd"><div class="pw-tr">${pwI('trophy',46,'#ffcf5a',1.8)}</div><h1>Your career is just getting started</h1></div>
       <p class="pw-p">${esc(F.T.name)} ${what}. Keep the squad, the staff and your save, and play on with everything below.</p>
-      <div class="pw-fs">${tile('loop','Unlimited','seasons')}${tile('cup',S.leagues,'leagues')}${tile('shield',S.clubs,'playable clubs')}${tile('flag','National teams','EuroBasket and World Cup')}${tile('globe','NBA and NCAA','draft, cap, NIL')}${tile('save','3 save slots','plus export')}</div>
-      <div class="pw-safe">${pwI('ok',26,'#5fe08f',2)}<span>Your free career stays saved. Come back any time.</span></div>
+      <div class="pw-fs">${tile('loop','Unlimited','seasons')}${tile('cup',S.leagues,'leagues')}${tile('shield',S.clubs,'playable clubs')}${tile('flag','National teams','EuroBasket and World Cup')}${tile('globe','NBA and NCAA','draft, cap, NIL')}${tile('save','3 careers','at the same time')}</div>
+      <div class="pw-safe">${pwI('ok',26,'#5fe08f',2)}<span>Unlocking keeps this career and all your progress. Your free career stays saved either way.</span></div>
     </div>
     <div class="pw-r">
       <h2>Unlock the full game</h2>
-      <div class="pw-price"><div class="pw-pr"><b>${PW_PRICE}</b><span><em>One-time</em><small>No subscription. Yours for good.</small></span></div>
-        <div class="pw-pt"><div><b>Every season</b><span>no limit</span></div><div><b>Every league</b><span>incl. new ones</span></div><div><b>Every update</b><span>free</span></div></div></div>
+      <div class="pw-price"><div class="pw-pr"><b>${PW_PRICE}</b><span><em>One-time</em><small>No subscription, no ads. Yours for good.</small></span></div>
+        <div class="pw-pt"><div><b>Every season</b><span>no limit</span></div><div><b>3 careers</b><span>at the same time</span></div><div><b>Every update</b><span>included</span></div></div></div>
       <div class="pw-buy"><button class="pw-cta pw-big" data-act="pwbuy"${UI.pwBusy?' disabled':''}>${UI.pwBusy?'Opening payment…':`Unlock full game · ${PW_PRICE}`}${pwI('chev',20,'currentColor',3)}</button>
         <p class="pw-pay">${pwI('lock',14,'currentColor',2.4)}${pay?esc(pay.label||'Secure payment'):'Test mode: payment is not connected yet, the button unlocks for free'}</p>
         <div class="pw-ft">${pay&&pay.restore?'<button class="pw-lnk" data-act="pwrestore">Restore purchase</button>':'<span></span>'}<button class="pw-lnk pw-mut" data-act="pwclose">Not now, back to the season review</button></div></div>
