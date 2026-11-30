@@ -3291,6 +3291,71 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 /* v488: Competitions opens the user's own competitions (European cup first, else the league), not the EuroLeague by default */
 function compMineKeys(){try{return compList().filter(x=>x.me&&x.k!=='nt').map(x=>x.k);}catch(e){return [];}}
 {const _tab=ACT.tab;ACT.tab=function(t){if(t==='comp'&&UI.comp==null&&G&&!ntMode()){const M=compMineKeys();UI.comp=myLeagueKey()||M[0]||'table';}return _tab.apply(this,arguments);};}
+/* ===== Scouting (v489): its own area instead of the transfer list on the Watchlist tab. Department (scouts, assignments),
+   players on assignment with days left, the scouts' talent finds, targets for the weakest position (Ready now / Young talent / Bargain)
+   with how well we know each player, and the watchlist. Transfers stays the market for buying. ===== */
+const SC_POS=['PG','SG','SF','PF','C'];
+function scKnow(p){const k=know(p);return k>=95?['Scouted','g',k]:k>=75?['Known','b',k]:k>=45?['Partly known','y',k]:['Rough estimate','r',k];}
+function scNeed(){const R=roster(G.user);let best=null;for(const ps of SC_POS){const L=R.filter(p=>p.pos===ps&&p.inj<=3).sort((a,b)=>b.o-a.o);const v=L.length?L[0].o+(L[1]?L[1].o*.25:0):0;if(!best||v<best.v)best={ps,v};}return best?best.ps:'SF';}
+function scQueue(){const now=faAbs();return (G.scq||[]).map(x=>({p:G.players[x.pid],left:Math.max(0,x.done-now)})).filter(x=>x.p);}
+function scPool(){const key=[G.season,G.day,G.user,UI.scPos,UI.scProf,G.fin.bal].join('|');if(UI.scPoolK===key&&UI.scPoolV)return UI.scPoolV;
+  const me=G.teams[G.user],lvl=teamLevel(me),fa=new Set(G.fa||[]),room=G.fin.wageBudget-wageBill(G.user),bal=G.fin.bal,pos=UI.scPos||scNeed(),prof=UI.scProf||'ready';
+  const L=Object.values(G.players).filter(p=>p&&p.tid!==G.user&&!p.prospect&&p.age>=18&&p.age<=34&&p.pos===pos&&(p.tid!=null?(G.teams[p.tid]&&G.teams[p.tid].dom!=='GONE'):fa.has(p.id))&&!nbaLocked(p)&&!(typeof colLock==='function'&&colLock(p))&&!(typeof justJoined==='function'&&justJoined(p)));
+  const fee=p=>p.tid==null?0:askPrice(p),ok=p=>fee(p)<=bal&&demand(p)<=room;
+  let X=prof==='young'?L.filter(p=>p.age<=23&&potEst(p)>=lvl+2&&ovrEst(p)<=lvl+12).sort((a,b)=>(ok(b)-ok(a))||potEst(b)-potEst(a)):prof==='bargain'?L.filter(p=>ok(p)&&ovrEst(p)>=lvl-4).sort((a,b)=>ovrEst(b)-ovrEst(a)||fee(a)-fee(b)):L.filter(p=>ovrEst(p)>=lvl-1&&ovrEst(p)<=lvl+12&&p.age<=31).sort((a,b)=>(ok(b)-ok(a))||ovrEst(b)-ovrEst(a));
+  X=X.slice(0,12).map(p=>({p,fee:fee(p),wage:demand(p),ok:ok(p)}));UI.scPoolK=key;UI.scPoolV={X,pos,prof,lvl};return UI.scPoolV;}
+function scRow(p,extra){const t=p.tid!=null?G.teams[p.tid]:null,[kl,kc,kv]=scKnow(p),q=(G.scq||[]).some(x=>x.pid===p.id),w=!!(G.watch&&G.watch[p.id]),known=know(p)>=95;
+  return `<div class="sc-row"><button class="sc-who" data-act="prof:${p.id}"><span class="avatar ph sc-av">${avatarIn(p,p.no)}</span><span class="sc-nm"><b>${esc(pname(p))}</b><small>${p.pos} · ${p.age} · ${t?esc(t.short):'Free agent'}</small></span></button>
+    <span class="sc-rt"><span class="ovr ${ovc(ovrEst(p))}">${ovrTxt(p)}</span><small>POT ${potTxt(p)}</small></span>
+    <span class="sc-kn" title="${kl}: ${kv}%"><i class="${kc}" style="width:${kv}%"></i><small>${kl}</small></span>${extra||''}
+    <span class="sc-acts"><button class="sc-b${known||q?' dis':''}" data-act="scassign:${p.id}" ${known||q?'disabled':''}>${known?'Scouted':q?'On it':'Send scout'}</button><button class="sc-b${w?' on':''}" data-act="scwatch:${p.id}">${w?'Watching':'Watch'}</button></span></div>`;}
+function scoutingHTML(){const S=staffOf(G.user,'SC'),cap=scoutCap(),Q=scQueue(),C=knowCtx(),reps=G.inbox.filter(m=>m.type==='scoutrep'&&m.act&&G.players[m.act.pid]).slice(0,6);
+  const W=Object.keys(G.watch||{}).map(i=>G.players[i]).filter(Boolean),P=scPool(),need=scNeed(),lvl=P.lvl;
+  const dept=S.length?`<div class="sc-dept"><div class="sc-scouts">${S.map(x=>`<div class="sc-scout"><span class="sc-in">${esc((x.f||'?')[0]+(x.l||'?')[0])}</span><span><b>${esc(x.f+' '+x.l)}</b><small>Scout · ${x.nat||''} · rating ${x.r.scout||50}</small><span class="sc-bar"><i style="width:${x.r.scout||50}%"></i></span></span></div>`).join('')}</div>
+      <div class="sc-tiles"><div><b>${Q.length}<small>/${cap}</small></b><span>Assignments in use</span></div><div><b>${Math.round(C.base)}<small>%</small></b><span>Basic knowledge of unknown players</span></div><div><b>${reps.length}</b><span>Talent tips received</span></div></div></div>`
+    :`<div class="sc-empty"><b>No scout on your staff</b><p>Without a scout you only see rough estimates of players outside your leagues, and nobody finds talents for you. A scout watches two players at a time and sends you talent tips.</p><button class="btn p" data-act="tab:staff">Hire a scout</button></div>`;
+  const asg=Q.length?Q.map(x=>scRow(x.p,`<span class="sc-left"><b>${x.left}</b><small>days left</small></span>`)).join(''):`<p class="sc-none">${S.length?'No player on assignment. Use <b>Send scout</b> on a target: after two to four weeks you know him exactly.':'Hire a scout to send him to watch players.'}</p>`;
+  const finds=reps.length?reps.map(m=>scRow(G.players[m.act.pid],`<span class="sc-date">${esc(m.date||'')}</span>`)).join(''):`<p class="sc-none">${S.length?'Your scout reports a young talent about every six weeks. His finds appear here.':'No talent tips without a scout.'}</p>`;
+  const posB=SC_POS.map(ps=>`<button class="${P.pos===ps?'on':''}" data-act="scpos:${ps}">${ps}${ps===need?' <em>need</em>':''}</button>`).join('');
+  const profB=[['ready','Ready now'],['young','Young talent'],['bargain','Bargain']].map(([k,l])=>`<button class="${P.prof===k?'on':''}" data-act="scprof:${k}">${l}</button>`).join('');
+  const tg=P.X.length?P.X.map(x=>scRow(x.p,`<span class="sc-money"><b class="${x.ok?'':'neg'}">${x.p.tid==null?'Free':eur(x.fee)}</b><small>${eur(x.wage)} wage</small></span>`)).join(''):`<p class="sc-none">No ${POSN[P.pos].toLowerCase()} fits this profile right now. Try another profile or position.</p>`;
+  const wl=W.length?W.map(p=>scRow(p)).join(''):`<p class="sc-none">Use <b>Watch</b> to follow a player. You get a message when he changes club or becomes a free agent.</p>`;
+  return `<div class="sc">${card('Scouting',dept)}
+    <div class="sc-g"><div class="sc-main">${card(`Targets for your squad · ${POSN[P.pos]}`,`<div class="sc-fil"><div class="seg">${posB}</div><div class="seg">${profB}</div><p class="sc-hint">Your team level is about ${lvl}. <b>${need}</b> is your thinnest position. Numbers with ~ are estimates: the less you know a player, the further off they can be.</p></div><div class="sc-list">${tg}</div>`)}</div>
+    <div class="sc-side">${card(`On assignment · ${Q.length}/${cap}`,`<div class="sc-list">${asg}</div>`)}${card('Scout finds',`<div class="sc-list">${finds}</div>`)}${card(`Watchlist · ${W.length}`,`<div class="sc-list">${wl}</div>`)}</div></div></div>`;}
+{const _tr=transfersHTML;transfersHTML=function(){if(UI.trScouting&&G&&!isCol(G.teams[G.user]))return scoutingHTML();return _tr.apply(this,arguments);};}
+ACT.scassign=function(id){const e=scoutAssign(+id);toast(e||'Scout sent. His report arrives in two to four weeks.');render();};
+ACT.scwatch=function(id){watchToggle(+id);render();};
+ACT.scpos=function(k){UI.scPos=k;render();};
+ACT.scprof=function(k){UI.scProf=k;render();};
+(function(){const st=document.createElement('style');st.textContent=`
+.sc-dept{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;padding:16px 18px}
+.sc-scouts{display:grid;gap:10px}.sc-scout{display:flex;gap:12px;align-items:center}
+.sc-in{width:44px;height:44px;border-radius:50%;background:var(--ink3);color:#fff;display:grid;place-items:center;font:800 16px var(--fd);flex:none}
+.sc-scout b{display:block;font:800 16px var(--fd);text-transform:uppercase;letter-spacing:.03em}.sc-scout small{color:var(--mut);font-size:12.5px}
+.sc-bar{display:block;height:5px;background:var(--soft);border-radius:3px;margin-top:5px;width:180px;max-width:100%}.sc-bar i{display:block;height:100%;background:var(--or);border-radius:3px}
+.sc-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sc-tiles>div{background:var(--soft);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.sc-tiles b{font:800 28px/1 var(--fd)}.sc-tiles b small{font-size:15px;color:var(--mut)}.sc-tiles span{font-size:12px;color:var(--mut);line-height:1.3}
+.sc-empty{padding:18px;display:grid;gap:8px;justify-items:start}.sc-empty b{font:800 18px var(--fd);text-transform:uppercase}.sc-empty p{margin:0;color:var(--mut);max-width:60ch}
+.sc-g{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}.sc-side{display:grid;gap:20px}
+.sc-fil{padding:12px 18px;display:grid;gap:10px;border-bottom:1px solid var(--line)}.sc-fil .seg{flex-wrap:wrap}.sc-fil em{font-style:normal;font-size:10px;background:var(--or);color:#fff;border-radius:3px;padding:1px 4px;margin-left:3px;vertical-align:2px}
+.sc-hint{margin:0;font-size:12.5px;color:var(--mut)}
+.sc-row{display:grid;grid-template-columns:minmax(0,1fr) 72px 96px auto auto;gap:10px;align-items:center;padding:9px 18px;border-bottom:1px solid var(--line)}
+.sc-side .sc-row{grid-template-columns:minmax(0,1fr) 64px auto;}.sc-side .sc-kn,.sc-side .sc-acts .sc-b:last-child{display:none}
+.sc-who{display:flex;gap:10px;align-items:center;min-width:0;text-align:left}.sc-av{width:40px;height:40px;flex:none}
+.sc-nm{min-width:0}.sc-nm b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-nm small{color:var(--mut);font-size:12.5px}
+.sc-rt{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.sc-rt small{font-size:11px;color:var(--mut);white-space:nowrap}
+.sc-kn{display:flex;flex-direction:column;gap:3px}.sc-kn i{display:block;height:5px;border-radius:3px;max-width:100%}.sc-kn i.g{background:var(--g)}.sc-kn i.b{background:var(--b)}.sc-kn i.y{background:var(--y)}.sc-kn i.r{background:var(--r)}
+.sc-kn small{font-size:11px;color:var(--mut);white-space:nowrap}
+.sc-money,.sc-left,.sc-date{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}.sc-money b,.sc-left b{font:800 16px var(--fd)}.sc-money small,.sc-left small{font-size:11px;color:var(--mut)}.sc-date{font-size:11.5px;color:var(--mut)}
+.sc-money b.neg{color:var(--r)}
+.sc-acts{display:flex;gap:6px}.sc-b{font:700 12px var(--fd);letter-spacing:.06em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:3px;padding:7px 9px;white-space:nowrap;min-height:34px}
+.sc-b.on{background:var(--ink);color:#fff}.sc-b.dis{opacity:.45;border-color:var(--line)}
+.sc-none{padding:14px 18px;margin:0;color:var(--mut);font-size:13.5px}
+@media (max-width:980px){.sc-g{grid-template-columns:minmax(0,1fr)}.sc-dept{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.sc-row{grid-template-columns:minmax(0,1fr) auto;row-gap:8px;padding:10px 14px}.sc-kn{grid-column:1}.sc-money,.sc-left,.sc-date{grid-column:2;grid-row:2}
+  .sc-rt{grid-column:2;grid-row:1;align-items:flex-end}.sc-acts{grid-column:1/-1}.sc-acts .sc-b{flex:1}.sc-tiles b{font-size:22px}
+  .sc-side .sc-row{grid-template-columns:minmax(0,1fr) auto}}`;document.head.appendChild(st);})();
 /* ===================== Boot ===================== */
 function boot(data){if(/^#nt-/.test(location.hash))setTimeout(()=>{try{if(window.__ldDone)__ldDone();splashHide();}catch(e){}},0);if(location.hash==='#nt-eb'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the EuroBasket demo\u2026</div>';setTimeout(()=>{try{ntDemo('eb');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-og'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the Olympic summer demo\u2026</div>';setTimeout(()=>{try{ntDemo('og');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-tour'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the World Cup demo\u2026</div>';setTimeout(()=>{try{ntDemo('tour');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-window'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the international window demo\u2026</div>';setTimeout(()=>{try{ntDemo('win');UI.view='main';UI.tab='home';}catch(e){console.error(e);}render();window.scrollTo(0,0);},60);return;}if(location.hash==='#nt-demo'){document.getElementById('app').innerHTML='<div style="padding:60px 20px;text-align:center;font:600 18px var(--fb)">Preparing the Bosnia national team demo\u2026</div>';setTimeout(()=>{try{ntDemo();UI.view='main';UI.tab='comp';UI.comp='nt';UI.ntSub='m';}catch(e){console.error(e);}render();},60);return;}if(data&&data.G){G=data.G;ensureStaff();ensureFinance();ensureSponsors();ensureDomestic();normSquads();Object.assign(UI,data.UI||{});UI.match=null;UI.modal=null;if(UI.view==='match')UI.view='main';}render();try{splashReady();}catch(e){splashHide();}}
 try{window.claude?.hot?.snapshot?.(()=>({G,UI:{...UI,match:null,modal:null}}));}catch(e){}
