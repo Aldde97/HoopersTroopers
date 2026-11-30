@@ -21,11 +21,19 @@ create policy "saves: add own"    on public.saves for insert to authenticated wi
 create policy "saves: change own" on public.saves for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "saves: remove own" on public.saves for delete to authenticated using ((select auth.uid()) = user_id);
 
--- at most 10 careers per player
+-- careers per account: free 1, full game 3 (as in the game). A career that is already stored may always be saved again
+-- (uploads are upserts, so this runs on every save); only a new career above the limit is refused.
 create or replace function public.saves_limit() returns trigger language plpgsql set search_path = '' as $$
+declare others int; paid boolean;
 begin
-  if (select count(*) from public.saves where user_id = new.user_id) >= 10 then
-    raise exception 'You can keep at most 10 careers in the cloud.';
+  if exists (select 1 from public.saves where user_id = new.user_id and slot_id = new.slot_id) then return new; end if;
+  select count(*) into others from public.saves where user_id = new.user_id;
+  paid := exists (select 1 from public.purchases where user_id = new.user_id);
+  if not paid and others >= 1 then
+    raise exception 'Free version: your account keeps one career.';
+  end if;
+  if paid and others >= 3 then
+    raise exception 'Your account keeps 3 careers.';
   end if;
   return new;
 end $$;

@@ -190,7 +190,7 @@
         const {error}=await sb.storage.from('saves').upload(path(id),new Blob([z],{type:'application/gzip'}),{upsert:true,contentType:'application/gzip',cacheControl:'0'});
         if(error){S.dirty[id]=meta;S.err='Cloud save failed. It will try again.';continue;}
         const m=Object.assign({},meta||{});const {error:e2}=await sb.from('saves').upsert({user_id:boundUser,slot_id:id,meta:m,size:z.byteLength||z.length,updated_at:new Date().toISOString()});
-        if(e2){S.dirty[id]=meta;S.err=/10 careers/.test(e2.message||'')?'Cloud limit: at most 10 careers.':'Cloud save failed. It will try again.';continue;}
+        if(e2){S.dirty[id]=meta;const em=e2.message||'';S.err=/one career/.test(em)?'Free version: your account keeps one career. This career is only saved in this browser.':/3 careers/.test(em)?'Your account keeps 3 careers. Delete one to save this career online.':/10 careers/.test(em)?'Cloud limit: at most 10 careers.':'Cloud save failed. It will try again.';continue;}
         S.up[id]=m.savedAt||Date.now();S.lastOk=Date.now();S.err='';}}
     finally{S.upBusy=false;}}
   // every local save marks its slot; uploads follow on a timer, on Save to cloud now, and when the tab is hidden
@@ -250,6 +250,17 @@
   // The account is the source of truth: after sign-in gamePaid() is set from the purchases table.
   async function ownsGame(){const {data,error}=await sb.from('purchases').select('product').eq('user_id',boundUser).maybeSingle();if(error)throw error;return !!data;}
   async function syncPaid(){if(!S.user||typeof gamePaid!=='function')return;gamePaid(await ownsGame());}
+  // the full-game flag belongs to the account, not the browser: another account signed in on the same browser no longer counts as paid
+  if(typeof gamePaid==='function'){const PK=()=>'bm-paid-v1:'+(boundUser||'none');
+    gamePaid=function(v){if(v!=null){try{if(v)localStorage.setItem(PK(),'1');else localStorage.removeItem(PK());}catch(e){}}try{return localStorage.getItem(PK())==='1';}catch(e){return false;}};
+    try{localStorage.removeItem('bm-paid-v1');}catch(e){}}
+  // free version: before a new career starts, and when the club list opens, the account's careers from the cloud are loaded first,
+  // so a career started on another device or tab counts and the game shows "Starting a new career replaces ..."
+  let lastPull=0;
+  const freshPull=async()=>{if(!S.user||!boundUser||switching)return;lastPull=Date.now();try{await pull();}catch(e){console.error('cloud pull',e);}};
+  if(typeof ACT==='object'&&typeof ACT.startgame==='function'){const sg0=ACT.startgame;ACT.startgame=async function(...a){if(S.user&&boundUser&&!gamePaid())await freshPull();return sg0.apply(this,a);};}
+  if(typeof render==='function'){const r0=render;render=function(){const r=r0.apply(this,arguments);
+    try{if(S.user&&boundUser&&UI.view==='start'&&Date.now()-lastPull>20000){const n=(SVL||[]).length;freshPull().then(()=>{if(UI.view==='start'&&(SVL||[]).length!==n)render();});}}catch(e){}return r;};}
   async function payReturn(){let q;try{q=new URLSearchParams(location.search);}catch(e){return;}const v=q.get('paid');if(v==null)return;
     q.delete('paid');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}
     if(v!=='1'){if(typeof toast==='function')toast('Payment cancelled. Nothing was charged.');return;}
