@@ -728,7 +728,8 @@ function tradeEval(tid,give,get,gpk,tpk){gpk=gpk||[];tpk=tpk||[];const me=G.user
   if(K1.some(k=>k.own!==me)||K2.some(k=>k.own!==tid)){out.why='One of these picks has changed hands.';return out;}
   const j=[...G1,...G2].find(p=>justJoined(p)||(p.newAt===G.season&&p.newTid===p.tid));if(j){out.why=`${pname(j)} only just joined his team and cannot be traded until next season.`;return out;}
   if(out.salIn>salLim(out.salOut,me)){out.why=`Salaries do not match: you take back ${eur(out.salIn)} but send out only ${eur(out.salOut)} (at most ${eur(salLim(out.salOut,me))}).`;return out;}
-  if(out.salOut>salLim(out.salIn,tid)){out.why=`Salaries do not match for ${t.name}: they would take back ${eur(out.salOut)} for ${eur(out.salIn)} (at most ${eur(salLim(out.salIn,tid))}).`;return out;}
+  if(out.salOut>salLim(out.salIn,tid)){let lo=out.salIn,hi=Math.max(out.salOut,out.salIn)*2;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(salLim(m,tid)>=out.salOut)hi=m;else lo=m;}const more=Math.max(0,Math.ceil((hi-out.salIn)/1e5)*1e5);
+    out.why=`Salaries do not match for ${t.name}: they would take back ${eur(out.salOut)} for ${eur(out.salIn)} (at most ${eur(salLim(out.salIn,tid))}). Take about ${eur(more)} more salary back from ${t.name}, or send less.`;out.salMore=more;return out;}
   if(nbaPayroll(me)-out.salOut+out.salIn>capv().ap2&&out.salIn>out.salOut){out.why='Above the second apron you cannot take back more salary than you send out.';return out;}
   const nMe=t0=>roster(me).length-G1.length+G2.length,nT=roster(tid).length-G2.length+G1.length;
   if(nMe()<10){out.why='You would have fewer than 10 players.';return out;}if(nMe()>20){out.why='You would have more than 20 players.';return out;}
@@ -740,11 +741,20 @@ function tradeEval(tid,give,get,gpk,tpk){gpk=gpk||[];tpk=tpk||[];const me=G.user
   out.dumpB=dumpBonus(tid,out.salIn,out.salOut);out.vGive+=out.dumpB;
   // quality over quantity: the 2nd player they receive counts 80%, the 3rd 60%, the rest 50%
   {const vs=G1.map(p=>tradeVal(p,tid)).sort((a,b)=>b-a),W=[1,.8,.6];const cut=vs.reduce((a,v,i)=>a+v*(1-(W[i]??.5)),0);out.vGive-=cut;}
+  // consolidation (v486): a clearly better player is worth more than several lesser ones. When the best player they give is 5+ points
+  // better than the best one they get, every point of that gap takes 25% off the package. A rebuilding team may still sell an old star (31+).
+  {const PL0=nbaPlanOf(tid),bestOut=G2.reduce((m,p)=>p.o>m.o?p:m,{o:0,age:0}),bestIn=G1.reduce((m,p)=>Math.max(m,p.o),0),gap=bestOut.o-bestIn;
+    if(G2.length&&gap>=5&&!(PL0&&PL0.k==='rebuild'&&bestOut.age>=31)){out.consol=Math.pow(.75,gap-4);out.vGive*=out.consol;}}
   // the core: top three by rating need a premium; a contender's star is close to untouchable and is only moved for a better player
   const RK=roster(tid).slice().sort((a,b)=>b.o-a.o),PL=nbaPlanOf(tid);let need=1.12,core=null;
   for(const p of G2){const r=RK.indexOf(p)+1;let n=r===1?1.45:r===2?1.3:r===3?1.2:1.12;if(PL&&PL.k==='contend'&&r===1&&p.o>=92)n=1.7;if(n>need){need=n;core=p;}}
+  // star for star (v486): when they get a player at least as good as their core player, no core surcharge; values within 8% are an even swap
+  if(core){const bestIn=G1.reduce((m,p)=>Math.max(m,p.o),0);if(bestIn>=core.o){need=.92;out.starSwap=1;
+    // in a star swap their extra players 8+ points below the star are salary filler: they count 60%
+    for(const p of G2)if(p!==core&&p.o<=core.o-8)out.vGet-=tradeVal(p,tid)*.4;}}
   if(core&&PL&&PL.k==='contend'&&RK.indexOf(core)<3){const bestIn=G1.reduce((m,p)=>Math.max(m,p.o),0);
     if(bestIn<core.o-1){out.why=`${t.name} are contending: they only move ${pname(core)} for a player at least as good.`;out.short=1;out.core=core.id;return out;}}
+  if(out.vGive<out.vGet*need&&out.vGive>=out.vGet*need*.9){out.why=`Almost there: ${t.name} want a little more value${core?` for ${pname(core)}`:''}. Add a pick or a young player.`;out.short=out.vGet*need-out.vGive;return out;}
   if(out.vGive<out.vGet*need){out.why=core&&RK.indexOf(core)===0?`${pname(core)} is their franchise player. They want a lot more for him.`:core?`${pname(core)} is part of their core. They want a lot more for him.`:`${t.name} want more value in return.`;out.short=out.vGet*need-out.vGive;return out;}
   out.ok=true;return out;}
 // their counteroffer: the cheapest one or two additions from the user's side (players or draft picks) that make the deal work
