@@ -11,7 +11,12 @@ const keyOf = (name: string, legacy: string) => {
 const SECRET = keyOf("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
 
 const SITE = (Deno.env.get("SITE_URL") || "https://hooperstroopers.pages.dev").replace(/\/$/, "");
-const ALLOWED = new Set([SITE, "http://localhost:8796"]);
+const ALLOWED = new Set([
+  SITE,
+  "https://basketball-manager.live",
+  "https://hooperstroopers.pages.dev",
+  "http://localhost:8796",
+]);
 const cors = (origin: string) => ({
   "Access-Control-Allow-Origin": ALLOWED.has(origin) ? origin : SITE,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
