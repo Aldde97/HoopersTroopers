@@ -1801,7 +1801,8 @@ function pbPractice(){G.pbFam=G.pbFam||{};const L=pbUser();for(const k of PB_KEY
 const dblOpen=p=>.002+Math.max(0,p.a.pas-70)*.0008;
 const NSFOUL=.14;
 // planned seconds for a player: his place in the order, or the minutes the user set for him in the squad screen
-const minTgt=(p,i,tid,k)=>tid===G.user&&p.mt!=null?Math.round(p.mt*60*k):Math.round((i<5?1800:i<8?1020:i<10?480:0)*k*(tid===G.user&&i<5&&pRole(p)==='star'?1.12:1));
+const minTgt=(p,i,tid,k,kind)=>tid===G.user&&p.mt!=null?Math.round(p.mt*60*k):Math.round(((kind&&/po$|^f4$|^fin$/.test(kind))?(i<5?1800:i<8?1020:i<10?480:0):(i<3?1680:i<5?1560:i<7?1020:i<8?840:i<10?480:i<12?240:0))*k*(tid===G.user&&i<5&&pRole(p)==='star'?1.06:1));
+// v487 minutes: regular season spreads over 12 players (NBA about 34/31/20/17/10/5 min), playoffs keep the tight 10-man rotation; star bonus 6%
 // box-score profiles per league: p = seconds added to an average possession, t = share of threes, f = foul rate (real league averages)
 const LGBOX={"_":{"p":-1,"t":0.06,"f":1,"e":0},"EL":{"p":-0.9,"t":0.06,"f":1,"e":0},"NBA":{"p":-2.8,"t":-0.02,"f":0.72,"e":0.03},"GL":{"p":-3.6,"t":0.04,"f":0.75,"e":0.015},"NCAA":{"p":1.8,"t":0.04,"f":0.95,"e":0},"CBA":{"p":-3.2,"t":0.07,"f":1,"e":0},"AUS":{"p":-1.6,"t":0.07,"f":1,"e":0},"NZL":{"p":-1.5,"t":0.06,"f":1,"e":0},"PBA":{"p":-2.3,"t":0.05,"f":0.9,"e":0},"JPN":{"p":-1.5,"t":0.06,"f":1,"e":0}};
 class Match{
@@ -1821,7 +1822,7 @@ class Match{
   side(tid,home){
     const t=G.teams[tid];let ord=forDress(t.order.map(id=>G.players[id]).filter(p=>p.inj<=0&&p.rsS!==G.season&&!(p.rest&&tid===G.user)),t,kindRule(t,this.kind));
     if(ord.length<5)ord=ord.concat(t.order.map(id=>G.players[id]).filter(p=>p.inj>0)).slice(0,Math.max(5,ord.length));
-    const box={},tgt={},k=this.ql/600;ord.forEach((p,i)=>{box[p.id]=blank();tgt[p.id]=minTgt(p,i,tid,k);});
+    const box={},tgt={},k=this.ql/600;ord.forEach((p,i)=>{box[p.id]=blank();tgt[p.id]=minTgt(p,i,tid,k,this.kind);});
     return {tid,home,ord,box,tgt,on:[],pts:0,tac:tid===this.ntU?ntTacs():tid===G.user?G.tactics:(t.tac=aiStyle(t)),to:this.ql===720?4:2,hc:hcBonus(tid)+finMalus(tid),pf:{},out:{},fat:{},tf:0,man:false};
   }
   gpAdj(o,d,oi,sh,three){if(!this.gp)return 0;const k=this.gp[oi],kd=this.gp[1-oi];let v=0;
@@ -1883,7 +1884,10 @@ class Match{
     if(last){this.add(oi,m?'score':'miss',`${G.teams[d.tid].short} foul on purpose \u2013 ${N} makes ${m} of 2`,m);return false;}
     const orb=Math.random()<.2,sd=orb?o:d,rb=wpick(sd.on,p=>p.a.reb**2.2);sd.box[rb.id].reb++;
     this.add(oi,m?'score':'miss',`${G.teams[d.tid].short} foul on purpose \u2013 ${N} makes ${m} of 2, ${orb?'offensive ':''}rebound ${sname(rb)}`,m);return orb;}
-  playPick(o,pl){const by=f=>o.on.reduce((a,b)=>f(b)>f(a)?b:a);if(pl&&PBM[pl]&&PBM[pl].pick)return PBM[pl].pick(o);return pl==='iso'?by(p=>p.o):pl==='three'?by(p=>p.a.sht):pl==='post'?by(p=>p.a.ins):pl==='pnr'?by(p=>p.a.ins+p.a.ath*.5):null;}
+  playPick(o,pl){const r=this.playPick0(o,pl);return r&&this.useK(o,r)<.7?null:r;}
+  // v487 shot share: a player above ~28% of his team's shots in this game, or above 20 shots, gets the ball less and less
+  useK(o,p){const f=o.box[p.id].fga||0,abs=f<20?1:Math.pow(.5,(f-20)/4);let n=0;for(const id in o.box)n+=o.box[id].fga||0;if(n<12)return abs;const sh=f/n;return Math.min(abs,sh<=.28?1:Math.pow(.5,(sh-.28)/.05));}
+  playPick0(o,pl){const by=f=>o.on.reduce((a,b)=>f(b)>f(a)?b:a);if(pl&&PBM[pl]&&PBM[pl].pick)return PBM[pl].pick(o);return pl==='iso'?by(p=>p.o):pl==='three'?by(p=>p.a.sht):pl==='post'?by(p=>p.a.ins):pl==='pnr'?by(p=>p.a.ins+p.a.ath*.5):null;}
   resolve(o,d,oi,pl){
     if(this.nsf){const X=this.defPick(d),n=sname(X);this.charge(d,X,1-oi);if(d.tf<5){this.add(oi,'to',`Foul on ${n}`);return true;}
       const sh=wpick(o.on,p=>Math.pow(Math.max(2,p.o-45),1.4)),B=o.box[sh.id];let m=0,last=false;for(let i=0;i<2;i++){B.fta++;last=Math.random()<ftp(sh);if(last){B.ftm++;m++;}}B.pts+=m;o.pts+=m;
@@ -1893,7 +1897,7 @@ class Match{
     const toP=.15-(oPas-65)*.0016+(avg(d.on.map(p=>p.a.def*.5+p.a.ath*.5))-65)*.0013+(d.tac.def==='press'?.035:0)+(o.tac.pace==='fast'?.01:0)+(pl&&PBM[pl]?PBM[pl].to:0)+(this.gp[oi]==='run'?.012:this.gp[oi]==='slow'?-.012:0);
     const dblId=this.dbl[1-oi],dblP=dblId!=null?o.on.find(p=>p.id===dblId):null;
     const read=pl&&!this.pa[oi]&&pl===this.lastPlay[oi];if(pl&&!this.pa[oi])this.lastPlay[oi]=pl;if(pl)this.pu[oi][pl]=(this.pu[oi][pl]||0)+1;
-    const sh=this.playPick(o,pl)||wpick(o.on,p=>Math.pow(Math.max(2,p.o-45),1.6)*(.5+p.energy/200)*(p.promise&&o.tid===G.user&&o.ord.indexOf(p)===0?1.25:1)*(p.id===dblId?.45:1)*(this.gp[1-oi]==='star'&&p.id===this.gpS[1-oi]?.72:1)*(o.tid===G.user&&pRole(p)==='star'?1.15:1)*(oi===this.manual&&this.feed&&this.feed.id===p.id?1.7:1));
+    const sh=this.playPick(o,pl)||wpick(o.on,p=>Math.pow(Math.max(2,p.o-45),1.25)*this.useK(o,p)*(.5+p.energy/200)*(p.promise&&o.tid===G.user&&o.ord.indexOf(p)===0?1.25:1)*(p.id===dblId?.45:1)*(this.gp[1-oi]==='star'&&p.id===this.gpS[1-oi]?.72:1)*(o.tid===G.user&&pRole(p)==='star'?1.15:1)*(oi===this.manual&&this.feed&&this.feed.id===p.id?1.7:1));
     if(oi===this.manual&&this.feed&&--this.feed.left<=0)this.feed=null;
     const B=o.box[sh.id],N=sname(sh);
     if(Math.random()<toP+(sh===dblP?.03:0)){
