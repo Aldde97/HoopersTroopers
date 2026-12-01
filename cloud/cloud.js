@@ -41,6 +41,7 @@
 #bmAuth button{height:52px;border-radius:8px;border:0;font:800 17px "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
 #bmAuth .bp{background:#ff6b00;color:#fff}#bmAuth .bp:disabled{opacity:.45;cursor:default}
 #bmAuth .bg{background:#fff;color:#14171c}#bmAuth .bg:disabled{opacity:.45;cursor:default}#bmAuth .bl{background:none;color:#aab2bd;height:auto;font:500 14px system-ui,sans-serif;text-transform:none;letter-spacing:0;text-decoration:underline}
+#bmAuth .bgw{position:relative;display:flex;justify-content:center;min-height:44px;transition:opacity .15s}#bmAuth .bgw.off{opacity:.45}#bmAuth .bgw.off:after{content:"";position:absolute;inset:0;cursor:default}
 #bmAuth .bor{display:flex;align-items:center;gap:12px;color:#6b7380;font-size:12px;text-transform:uppercase;letter-spacing:.12em}#bmAuth .bor:before,#bmAuth .bor:after{content:"";flex:1;height:1px;background:#2c333d}
 #bmAuth .be{color:#ff6b6b;font-size:14px}#bmAuth .bcap:empty{display:none}#bmAuth .bcap{display:flex;justify-content:center}#bmAuth #bmCapH[hidden]{display:none}#bmAuth #bmCapH.bad{color:#ff6b6b}#bmAuth .bk{padding:14px 16px;border-radius:8px;background:#151a21;border:1px solid #2c333d}
 #bmAuth .bpw{position:relative}#bmAuth .bpw input{width:100%;box-sizing:border-box;height:50px;border-radius:8px;border:1px solid #2c333d;background:#151a21;color:#fff;font:16px system-ui,sans-serif;padding:0 70px 0 14px}#bmAuth .bpw input:focus{outline:2px solid #ff6b00;border-color:transparent}
@@ -50,8 +51,30 @@
 .bmacc{display:grid;gap:6px;padding:14px 22px;border-top:1px solid var(--line,#e1e4e8)}.bmacc b{font-size:14px}.bmacc small{color:var(--mut,#6b7380);font-size:12.5px}.bmacc .btns{flex-wrap:wrap}`;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   const G_ICON='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  // Google: with C.googleClient the sign-in runs on this site (Google Identity Services button + signInWithIdToken),
+  // so Google's window names basketball-manager.live instead of the Supabase project domain. Without it, or when Google's
+  // script does not load, the redirect button (signInWithOAuth) is used.
+  const GCID=C.googleClient||'';let gisReady=null,gisDead=false,gNonce='';
+  const gOld=up=>'<button type="button" class="bg"'+(up?' id="bmGoogle" disabled':'')+' data-a="google">'+G_ICON+'Continue with Google</button>';
+  const gBtn=up=>!C.google?'':'<div class="bor">or</div>'+(GCID&&!gisDead?'<div class="bgw" id="bmGW"><div id="bmGBtn"></div></div>':gOld(up));
+  function gisLoad(){if(!gisReady)gisReady=new Promise(res=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+      const t=setTimeout(()=>{gisDead=true;res(false);},12000);sc.onload=()=>{clearTimeout(t);let n=0;const w=()=>{if(window.google&&window.google.accounts&&window.google.accounts.id)res(true);else if(++n>200){gisDead=true;res(false);}else setTimeout(w,100);};w();};
+      sc.onerror=()=>{clearTimeout(t);gisDead=true;res(false);};document.head.appendChild(sc);});return gisReady;}
+  const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  async function gisMount(){const box=gate&&gate.querySelector('#bmGBtn');if(!box)return;const v=S.view,ok=await gisLoad();
+    if(gate&&gate.querySelector('#bmGBtn')!==box)return;
+    if(!ok){const w=gate&&gate.querySelector('#bmGW');if(w)w.outerHTML=gOld(v==='up');syncBtns();return;}
+    if(!(window.crypto&&crypto.subtle)){const w=gate&&gate.querySelector('#bmGW');if(w)w.outerHTML=gOld(v==='up');syncBtns();return;}
+    gNonce=hex(crypto.getRandomValues(new Uint8Array(16)));const hashed=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(gNonce)));
+    window.google.accounts.id.initialize({client_id:GCID,nonce:hashed,callback:gisDone,ux_mode:'popup',auto_select:false,itp_support:true,context:v==='up'?'signup':'signin'});
+    window.google.accounts.id.renderButton(box,{type:'standard',theme:'filled_black',size:'large',shape:'rectangular',text:v==='up'?'signup_with':'continue_with',logo_alignment:'center',locale:'en',width:Math.min(400,Math.max(240,box.parentNode.clientWidth||360))});
+    syncBtns();}
+  async function gisDone(r){if(!r||!r.credential)return;const v=S.view;if(v==='up'&&!(gate&&(gate.querySelector('#bmOk')||{}).checked))return;
+    S.busy=true;S.err='';syncBtns();try{if(v==='up')localStorage.setItem('bm-consent-pending','1');}catch(e){}
+    const {error}=await sb.auth.signInWithIdToken({provider:'google',token:r.credential,nonce:gNonce});S.busy=false;
+    if(error){try{localStorage.removeItem('bm-consent-pending');}catch(e){}S.err='Google sign-in did not work. Try again.';v==='up'?viewSignUp():viewSignIn();}}
   let gate=null;
-  function show(html){if(!gate){gate=document.createElement('div');gate.id='bmAuth';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');gate.setAttribute('aria-label','Sign in');document.body.appendChild(gate);gate.addEventListener('click',onClick);gate.addEventListener('submit',e=>{e.preventDefault();submit(e.target.dataset.f);});gate.addEventListener('change',syncBtns);}gate.innerHTML=html;syncBtns();if(gate.querySelector('#bmCap'))capMount();}
+  function show(html){if(!gate){gate=document.createElement('div');gate.id='bmAuth';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');gate.setAttribute('aria-label','Sign in');document.body.appendChild(gate);gate.addEventListener('click',onClick);gate.addEventListener('submit',e=>{e.preventDefault();submit(e.target.dataset.f);});gate.addEventListener('change',syncBtns);}gate.innerHTML=html;syncBtns();if(gate.querySelector('#bmCap'))capMount();if(gate.querySelector('#bmGBtn'))gisMount();}
   function hide(){if(gate){gate.remove();gate=null;}}
   const legal=`<div class="bf"><a href="/terms/" target="_blank" rel="noopener">Terms</a><a href="/privacy/" target="_blank" rel="noopener">Privacy</a><a href="/legal/" target="_blank" rel="noopener">Legal notice</a><a class="bdc" href="https://discord.gg/tD46y8zyA" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.319 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.042-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .079.009c.12.099.246.198.373.292a.077.077 0 0 1-.007.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.42 0-1.332.956-2.418 2.157-2.418 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.086-2.157-2.42 0-1.332.955-2.418 2.157-2.418 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/></svg>Discord</a></div>`;
   const consentBox=`<label class="bc"><input type="checkbox" id="bmOk"><span>I am 16 or older and accept the <a href="/terms/" target="_blank" rel="noopener">terms</a> and the <a href="/privacy/" target="_blank" rel="noopener">privacy policy</a>.</span></label>`;
@@ -67,12 +90,12 @@
   function viewSignIn(){S.view='in';show(`<form class="ba" novalidate data-f="in">${brand}<h1>Sign in</h1><p>Your account keeps your careers safe in the cloud, so you can continue on any device.</p>
     ${okBox()}${emField()}${pwField('bmPw','Password','current-password')}<button type="button" class="bl br" data-a="forgot">Forgot password?</button>${capBox()}${errBox()}
     <button type="submit" class="bp" id="bmGo" disabled>${S.busy?'Signing in…':'Sign in'}</button>
-    ${C.google?'<div class="bor">or</div><button type="button" class="bg" data-a="google">'+G_ICON+'Continue with Google</button>':''}
+    ${gBtn(false)}
     <p class="bsw">New here? <button type="button" class="bl" data-a="toup">Create an account</button></p>${legal}</form>`);}
   function viewSignUp(){S.view='up';show(`<form class="ba" novalidate data-f="up">${brand}<h1>Create account</h1><p>Free. Your careers are saved in the cloud and follow you to every device.</p>
     ${emField()}${pwField('bmPw','Password (at least 8 characters)','new-password')}<div class="bhint" id="bmHint">At least 8 characters</div>${consentBox}${capBox()}${errBox()}
     <button type="submit" class="bp" id="bmGo" disabled>${S.busy?'Creating account…':'Create account'}</button>
-    ${C.google?'<div class="bor">or</div><button type="button" class="bg" id="bmGoogle" data-a="google" disabled>'+G_ICON+'Continue with Google</button>':''}
+    ${gBtn(true)}
     <p class="bsw">Already have an account? <button type="button" class="bl" data-a="toin">Sign in</button></p>${legal}</form>`);}
   function viewForgot(){S.view='fg';show(`<form class="ba" novalidate data-f="fg">${brand}<h1>Reset password</h1><p>Enter your email address and we send you a link to set a new password.</p>
     ${emField()}${capBox()}${errBox()}<button type="submit" class="bp" id="bmGo" disabled>${S.busy?'Sending…':'Send reset link'}</button><button type="button" class="bl" data-a="toin">Back to sign in</button>${legal}</form>`);}
@@ -91,7 +114,7 @@
     if(go)go.disabled=S.busy||(v==='in'?!(emailOk()&&pw.length>0):v==='up'?!(emailOk()&&pw.length>=8&&ok):v==='fg'?!emailOk():v==='np'?pw.length<8:true);
     const need=capNeeded()&&!S.cap,ch=gate.querySelector('#bmCapH');if(ch)ch.hidden=!need;
     if(go&&need&&v!=='np')go.disabled=true;const rs=gate.querySelector('[data-a="resend"]');if(rs)rs.disabled=need;
-    const g=gate.querySelector('#bmGoogle');if(g)g.disabled=S.busy||(v==='up'&&!ok);const a=gate.querySelector('#bmAgree');if(a)a.disabled=!ok||S.busy;}
+    const g=gate.querySelector('#bmGoogle');if(g)g.disabled=S.busy||(v==='up'&&!ok);const gw=gate.querySelector('#bmGW');if(gw)gw.classList.toggle('off',S.busy||(v==='up'&&!ok));const a=gate.querySelector('#bmAgree');if(a)a.disabled=!ok||S.busy;}
   document.addEventListener('input',e=>{if(e.target&&e.target.id==='bmEmail')S.email=e.target.value;if(gate&&gate.contains(e.target))syncBtns();});
   function onClick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='eye'){const i=b.previousElementSibling;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';b.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');return;}
