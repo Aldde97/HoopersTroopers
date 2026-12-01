@@ -45,6 +45,12 @@ h1{font-size:clamp(46px,6.4vw,86px);margin:16px 0 20px;text-wrap:balance}h1 em{f
 .sb .live{width:8px;height:8px;border-radius:50%;background:#ff3b30;display:inline-block;margin-right:4px;animation:pu 1.4s infinite}
 @keyframes pu{50%{opacity:.3}}
 .ac{position:absolute;right:-30px;bottom:-34px;width:min(330px,62%);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px #000c,0 0 0 1px #ffffff1a;transform:rotate(-1deg)}
+.ph{position:absolute;right:-34px;bottom:-46px;width:34%;max-width:190px;padding:7px;border-radius:30px;background:#05070a;box-shadow:0 26px 60px #000d,0 0 0 1px #ffffff26,inset 0 0 0 1.5px #2a2f38;transform:rotate(3deg)}
+.ph-s{border-radius:23px;overflow:hidden;aspect-ratio:390/700}.ph-s img{display:block;width:100%}
+.ph::before{content:"";position:absolute;top:13px;left:50%;width:30%;height:9px;border-radius:9px;background:#05070a;transform:translateX(-50%);z-index:1}
+.xd{display:flex;align-items:center;gap:14px;margin:26px 0 0;max-width:34em;color:#cfd5df;font-size:15px;line-height:1.45}.xd b{color:#fff;font-weight:600}
+.xd-i{flex:none;display:flex;align-items:center;gap:2px;padding:8px 10px;border-radius:12px;background:#ff6b001a;box-shadow:inset 0 0 0 1px #ff6b0040}
+.xd-i svg{width:22px;height:22px;fill:none;stroke:var(--or);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.xd-i svg:nth-child(2){width:16px;height:16px;stroke:var(--or2)}
 /* crest marquee */
 .clubs{padding-block:44px 30px;border-block:1px solid var(--line);background:#0e1117}
 .clubs p{text-align:center;margin:0 0 22px;font:800 clamp(24px,2.6vw,32px)/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}.clubs p span{color:var(--or)}
@@ -90,7 +96,7 @@ footer{border-top:1px solid var(--line);padding-block:26px calc(26px + env(safe-
 @media (max-width:900px){
  .nts .wrap>.ntgs{grid-template-columns:minmax(0,1fr)}
  .hero{padding-block:40px 70px}.hero .wrap,.step,.step:nth-of-type(even){grid-template-columns:minmax(0,1fr);gap:40px}.step:nth-of-type(even) .tx{order:0}
- .shot{justify-self:center;max-width:440px}.sb{left:-10px}.ac{right:-10px}
+ .shot{justify-self:center;max-width:440px}.sb{left:-10px}.ac{right:-10px}.ph{right:-2px;bottom:-34px;width:36%}
  .lgs .grid,.plans{grid-template-columns:minmax(0,1fr)}.step{margin-bottom:90px}.v3 .o{right:-8px}
 }
 @media (max-width:520px){.logo b{font-size:19px;white-space:nowrap}.hd .btn{white-space:nowrap;height:40px;padding:0 16px;font-size:16px}.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.sb{gap:10px;padding:10px 12px}.sb img{width:32px;height:32px}.sb .n{font-size:32px}.sb .clk b{font-size:18px}.facts{gap:20px}.facts div b{font-size:28px}.btn{width:100%}.hd .btn{width:auto}}
@@ -104,10 +110,12 @@ footer{border-top:1px solid var(--line);padding-block:26px calc(26px + env(safe-
   <h1 class="d">Coach any basketball club <em>in the world.</em></h1>
   <p class="lead">Pick a real club, from Real Madrid to the Lakers to Duke. Build your team, set the rotation and call the plays in live games. Win the title.</p>
   <div class="cta"><a class="btn p" href="/play/" data-play-placement="hero">Play free</a><a class="btn s" href="#how">How it works</a></div>
+  <p class="xd"><span class="xd-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><span><b>Play on desktop and smartphone.</b> Start on your phone, continue on your laptop: your careers save to your account automatically.</span></p>
   <div class="facts"><div><b>1,013</b><span>real clubs</span></div><div><b>13,900+</b><span>real players</span></div><div><b>60</b><span>leagues</span></div></div>
  </div>
  <div class="shot">
   <div class="main"><picture><source srcset="/assets/w/rotation.webp" type="image/webp"><img src="/assets/w/rotation.jpg" alt="The rotation builder: Real Madrid starters with portraits and ratings on a court" width="960" height="1328" class="" decoding="async"></picture></div>
+  <div class="ph" aria-hidden="true"><div class="ph-s"><img src="/assets/w/phone.jpg" alt="" width="600" height="1299" decoding="async"></div></div>
   <div class="sb" aria-label="Live score: Real Madrid 47, Crvena Zvezda 37, third quarter"><img src="/assets/w/crest/RMB.png" alt=""><span class="n">47</span><span class="clk"><small><span class="live"></span>Q3 LIVE</small><b>06:56</b></span><span class="n">37</span><img src="/assets/w/crest/CZV.svg" alt=""></div>
  </div>
 </div></section>
