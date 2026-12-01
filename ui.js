@@ -1569,7 +1569,9 @@ const CS_LG={EL:['EuroLeague',0],NBA:['NBA',0],GL:['NBA G League',1],NCAA:['NCAA
 const CS_NAT={BRA:'Brazil',KSA:'Saudi Arabia',IDN:'Indonesia',ARG:'Argentina',CHN:'China',USA:'USA',CAN:'Canada',MEX:'Mexico',ESP:'Spain',TUR:'Türkiye',GER:'Germany',GRE:'Greece',SRB:'Serbia',ITA:'Italy',FRA:'France',ISR:'Israel',LTU:'Lithuania',MON:'Monaco',UAE:'UAE',AND:'Andorra',CRO:'Croatia',SLO:'Slovenia',MNE:'Montenegro',BIH:'Bosnia',MKD:'N. Macedonia',LAT:'Latvia',EST:'Estonia',POL:'Poland',CZE:'Czechia',BEL:'Belgium',NED:'Netherlands',POR:'Portugal',HUN:'Hungary',ROU:'Romania',BUL:'Bulgaria',UKR:'Ukraine',GEO:'Georgia',CYP:'Cyprus',DEN:'Denmark',SWE:'Sweden',FIN:'Finland',NOR:'Norway',SUI:'Switzerland',AUT:'Austria',SVK:'Slovakia',KOS:'Kosovo',ALB:'Albania',LUX:'Luxembourg',ISL:'Iceland',GBR:'Great Britain',IRL:'Ireland',AZE:'Azerbaijan',ARM:'Armenia',BLR:'Belarus',RUS:'Russia',QAT:'Qatar',PHI:'Philippines',UGA:'Uganda',TPE:'Taiwan',PUR:'Puerto Rico',DOM:'Dominican Republic',JPN:'Japan',NZL:'New Zealand'};
 // stars: 70% the club's standing in all of Europe (reputation), 30% its place inside its own league, in half stars
 const csStarsG=r=>r>=88?5:r>=82?4.5:r>=78?4:r>=72?3.5:r>=66?3:r>=60?2.5:r>=55?2:r>=50?1.5:r>=45?1:.5;
-const csStars=c=>{const l=c.of>1?1+4*(1-(c.rank-1)/(c.of-1)):3;return clamp(Math.round((csStarsG(c.rep)*.7+l*.3)*2)/2,.5,5);};
+// a few clubs whose formula stars read wrong to fans (display only: reputation and everything else stay as they are)
+const CS_STARS_FIX={BAY:4,DUKE:4};
+const csStars=c=>{if(CS_STARS_FIX[c.short]!=null)return CS_STARS_FIX[c.short];const l=c.of>1?1+4*(1-(c.rank-1)/(c.of-1)):3;return clamp(Math.round((csStarsG(c.rep)*.7+l*.3)*2)/2,.5,5);};
 function csData(){if(!UI.cc)UI.cc=careerClubs();const C=UI.cc;
   const byLg={};for(const c of C){const k=c.lg+((c.lg==='RL'||c.lg==='PROB')&&c.grp?'|'+c.grp:'');(byLg[k]=byLg[k]||[]).push(c);}for(const k in byLg)byLg[k].sort((a,b)=>b.str-a.str).forEach((c,i,a)=>{c.rank=i+1;c.of=a.length;});
   const nats={};for(const c of C){const n=c.nat||'EUR';(nats[n]=nats[n]||{n,clubs:[],top:0}).clubs.push(c);nats[n].top=Math.max(nats[n].top,c.rep);
