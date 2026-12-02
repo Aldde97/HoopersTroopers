@@ -194,7 +194,7 @@ function render(){try{const r=render0();try{matchFocus();tblFit();homeTrim();}ca
 function render0(){
   if(G&&typeof tidFix==='function'&&!(render0.fx||(render0.fx=new WeakSet())).has(G)){render0.fx.add(G);try{tidFix();}catch(err){console.error(err);}}
   const app=document.getElementById('app');
-  if(!G||UI.view==='start'){app.innerHTML=startHTML()+`<button class="set-fab" data-act="settings" title="Settings" aria-label="Settings">${iIc('gear')}</button>`+(UI.modal&&UI.modal.kind==='settings'?settingsModal():'');csScroll();try{csCardFix();csStripFix();}catch(e){}if(window.csBgMount)csBgMount();return;}
+  if(!G||UI.view==='start'){const _rx=[...document.querySelectorAll('.cs-tabs .cs-row')].map(r=>r.scrollLeft);app.innerHTML=startHTML()+`<button class="set-fab" data-act="settings" title="Settings" aria-label="Settings">${iIc('gear')}</button>`+(UI.modal&&UI.modal.kind==='settings'?settingsModal():'');csScroll();csRowKeep(_rx);try{csCardFix();csStripFix();}catch(e){}if(window.csBgMount)csBgMount();return;}
   if(G.sacked||G.bankrupt){app.innerHTML=careerHTML()+modalHTML();return;}
   let body;
   if(UI.view==='prematch'&&userFx())body=prematchHTML();
@@ -1591,6 +1591,9 @@ function startHTML(){const slH=slStartHTML(),saved=slH?null:loadSave(),D=csData(
   const nav=(cls,act,items,cur)=>`<div class="cs-tabs ${cls}"><button class="cs-key" data-act="${act}:${items[(items.indexOf(cur)-1+items.length)%items.length]}" aria-label="Previous">‹</button><div class="cs-row">${items.map(k=>`<button class="${k===cur?'on':''}" data-act="${act}:${k}">${esc(cls==='nat'?(CS_NAT[k]||k):lgName(k))}</button>`).join('')}</div><button class="cs-key" data-act="${act}:${items[(items.indexOf(cur)+1)%items.length]}" aria-label="Next">›</button></div>`;
   const shorts=list.map(c=>c.short),i0=shorts.indexOf(sel.short);
   const strip=`<div class="cs-strip"><button class="cs-arr" data-act="cssel:${shorts[(i0-1+shorts.length)%shorts.length]}" aria-label="Previous club">‹</button><div class="cs-crests" id="csCrests">${list.map(c=>`<button class="${c.short===sel.short?'on':''}" data-act="cssel:${c.short}" title="${esc(c.name)}">${crest(c,'dk')}</button>`).join('')}</div><button class="cs-arr" data-act="cssel:${shorts[(i0+1)%shorts.length]}" aria-label="Next club">›</button></div>`;
+  // phone (v527): all clubs of the league as a logo grid instead of the one-row strip; desktop hides it
+  const miniSt=c=>{const v=csStars(c);return Array.from({length:5},(_,k)=>`<i class="${k+1<=v?'on':k+.5===v?'half':''}">★</i>`).join('');};
+  const mgrid=`<div class="cs-mgrid">${list.map(c=>`<button class="${c.short===sel.short?'on':''}" data-act="cssel:${c.short}">${crest(c,'dk')}<span>${esc(c.name)}</span><em>${miniSt(c)}</em></button>`).join('')}</div>`;
   const st=csStars(sel),stars=Array.from({length:5},(_,k)=>`<span class="cs-star${k+1<=st?' on':k+.5===st?' half':''}">★</span>`).join('');
   const posC={PG:'#2f7bf6',SG:'#2f7bf6',SF:'#19a25a',PF:'#8b5cf6',C:'#8b5cf6'};
   const ovC=o=>o>=85?'#25c26e':o>=78?'#5fd16a':o>=70?'#a6dc4a':o>=62?'#f2c94c':o>=54?'#f2994a':'#eb6b5a';
@@ -1603,7 +1606,7 @@ function startHTML(){const slH=slStartHTML(),saved=slH?null:loadSave(),D=csData(
   const cont=slH?slH:saved?`<div class="cs-cont">${crest(saved.teams[saved.user],'dk')}<div><b>${esc(saved.teams[saved.user].name)}</b><span>${esc(saved.mgr)} · ${saved.season}/${String(saved.season+1).slice(2)} · ${saved.teams[saved.user].w}–${saved.teams[saved.user].l}</span></div><button class="btn p" data-act="load">Continue career</button></div>`:'';
   return `<div class="cs"><div class="cs-bg" id="csBg" aria-hidden="true"></div><div class="cs-veil"></div><div class="cs-in">${cont}
   <div class="cs-crumb">Manager career › New career</div><h1 class="cs-h">Choose your club</h1><p class="cs-sub">Pick the club you will manage. Every club has its own budget, squad and board expectations – from the EuroLeague down to the Regionalliga.</p>
-  ${nav('nat','csnat',D.nats.map(x=>x.n),natK)}${nav('lg','cslg',lgs,lgK)}${strip}
+  ${nav('nat','csnat',D.nats.map(x=>x.n),natK)}${nav('lg','cslg',lgs,lgK)}${strip}${mgrid}
   <div class="cs-grid">
     <div class="cs-card" data-c1="${sel.c1}" data-c2="${sel.c2||''}" style="background:${sel.c1};color:${fg(sel)}">${crest(sel,'cs-big'+(tcol(sel)==='#ffffff'?' dk':''))}<h2>${esc(sel.name)}</h2><div class="cs-stars">${stars}</div>
       <div class="cs-kv"><span>Board expectation</span><b>${csExpect(sel)}</b></div>${sel.dom==='NCAA'||lgK==='NCAA'?`<div class="cs-kv"><span>NIL pool</span><b>${eur(Math.max(nilBase(sel),r10k(20.5e6*Math.pow(1.04,Math.max(0,((G&&G.season)||2026)-2025))*nilShare(sel))+nilBase(sel)*.25)).replace('€','$')} / season</b></div><div class="cs-kv"><span>Transfer fees</span><b>None in college</b></div>`:`<div class="cs-kv"><span>Transfer budget</span><b>${eur(sel.budget)}</b></div><div class="cs-kv"><span>Wage budget</span><b>${eur(sel.wages)} / season</b></div>`}</div>
@@ -1618,7 +1621,7 @@ function startHTML(){const slH=slStartHTML(),saved=slH?null:loadSave(),D=csData(
       <div class="cs-box cs-best"><small>Best players</small>${best}</div>
     </div>
   </div>
-  <div class="cs-foot"><label class="cs-name"><span>Manager</span><input id="mgrName" value="${esc(UI.mgr)}" placeholder="Your name" maxlength="32" autocomplete="off"></label>${IDB_OK&&!gamePaid()&&SVL.length===1?`<span class="cs-warn">Free version: one save slot. Starting a new career replaces ${esc(SVL[0].name||'your saved career')}.</span>`:IDB_OK&&SVL.length>=slotMax()?`<span class="cs-warn">${slotFullMsg()} Delete a career first.</span>`:!IDB_OK&&saved?'<span class="cs-warn">Starting a new career replaces your saved game.</span>':''}<button class="cs-go" data-act="startgame:${esc(sel.short)}">Start career</button></div>
+  <div class="cs-foot cs-mfoot"><div class="cs-msel">${crest(sel,'dk')}<div><b>${esc(sel.name)}</b><span>${csExpect(sel)}</span></div><em>${miniSt(sel)}</em></div><label class="cs-name"><span>Manager</span><input id="mgrName" value="${esc(UI.mgr)}" placeholder="Your name" maxlength="32" autocomplete="off"></label>${IDB_OK&&!gamePaid()&&SVL.length===1?`<span class="cs-warn">Free version: one save slot. Starting a new career replaces ${esc(SVL[0].name||'your saved career')}.</span>`:IDB_OK&&SVL.length>=slotMax()?`<span class="cs-warn">${slotFullMsg()} Delete a career first.</span>`:!IDB_OK&&saved?'<span class="cs-warn">Starting a new career replaces your saved game.</span>':''}<button class="cs-go" data-act="startgame:${esc(sel.short)}">Start career</button></div>
   </div></div>`;}
 // keep the selected crest in view
 // a club logo that blends into the colour behind it (a red logo on a red card): share of the logo's pixels close to that colour
@@ -1636,6 +1639,8 @@ function csCardFix(){const big=document.querySelector('.cs-card img.cs-big'),car
     for(const c of C){const v=blendShare(big,c);if(v<bv-.05){bv=v;best=c;}if(v<.12)break;}if(best!==c1){card.style.background=best;card.style.color=txtOn(best);}});}
 // crest strip: a dark logo that disappears on the dark tile gets a soft light glow around its own shape (no tile, no ring)
 function csStripFix(){document.querySelectorAll('.cs-crests button img.crest').forEach(im=>whenLoaded(im,()=>{if(blendShare(im,'rgb(32,35,42)')>.6)im.classList.add('glow');}));}
+// phone (v527): the country and league rows keep where they were scrolled after a tap; if the chosen one is out of view it is brought to the middle. Desktop unchanged.
+function csRowKeep(rx){try{if(!matchMedia('(max-width:700px)').matches)return;document.querySelectorAll('.cs-tabs .cs-row').forEach((r,i)=>{r.scrollLeft=rx[i]||0;const b=r.querySelector('.on');if(!b)return;const R=r.getBoundingClientRect(),B=b.getBoundingClientRect();if(B.left<R.left||B.right>R.right)r.scrollLeft+=B.left-R.left-(R.width-B.width)/2;});}catch(e){}}
 function csScroll(){const r=document.getElementById('csCrests');if(!r)return;const b=r.querySelector('.on');if(b)r.scrollLeft=b.offsetLeft-r.clientWidth/2+b.clientWidth/2;}
 
 /* ===================== Modal ===================== */

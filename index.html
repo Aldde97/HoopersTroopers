@@ -431,6 +431,38 @@ img.mini.logo{object-fit:contain;box-shadow:none;border-radius:0}
 .cs-go:hover{filter:brightness(1.07)}
 @media (max-width:1100px){.cs-grid{grid-template-columns:1fr 1fr}.cs-right{grid-column:1/-1}}
 @media (max-width:700px){.cs-grid{grid-template-columns:1fr}.cs-key{display:none}.cs-go{margin-left:0;width:100%}.cs-two{grid-template-columns:1fr 1fr}}
+/* phone club picker (v527): compact header, country chips, logo grid, selected club + start button pinned at the bottom. Desktop unchanged. */
+.cs-mgrid,.cs-msel{display:none}
+@media (max-width:700px){
+.cs{padding-block:14px 0}
+.cs-in{gap:10px}
+.cs-crumb{font-size:12px}
+.cs-h{font-size:34px}
+.cs-sub{display:none}
+.cs-tabs.nat .cs-row{gap:6px}
+.cs-tabs.nat .cs-row button{padding:6px 13px;font-size:15px;border:0;border-radius:999px;background:#ffffff14;color:#c3cad4}
+.cs-tabs.nat .cs-row button.on{background:var(--or);color:#fff}
+.cs-tabs.lg .cs-row{flex-wrap:wrap;overflow:visible;gap:6px}.cs-tabs.lg .cs-row button{font-size:14px;padding:5px 11px;border:1.5px solid #ffffff2e;border-bottom:1.5px solid #ffffff2e;border-radius:999px;color:#c3cad4}.cs-tabs.lg .cs-row button.on{border-color:var(--or);color:#fff;background:#ff7a0026}.cs-tabs.nat .cs-row{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:28px}
+.cs-strip{display:none}
+.cs-mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cs-mgrid button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 3px 6px;background:rgba(24,29,37,.86);border:2px solid transparent;color:#d6dbe2;min-width:0}
+.cs-mgrid button.on{border-color:var(--or);background:#2a323d;box-shadow:inset 0 -3px 0 var(--or)}
+.cs-mgrid .crest{width:44px;height:48px;object-fit:contain}
+.cs-mgrid span{font:600 11.5px/1.15 var(--fd);text-align:center;height:2.3em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:100%;overflow-wrap:anywhere}
+.cs-mgrid em,.cs-msel em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--or2,#ff8a1f);white-space:nowrap}
+.cs-mgrid em i,.cs-msel em i{font-style:normal;color:#4a525e}.cs-mgrid em i.on,.cs-msel em i.on{color:inherit}.cs-mgrid em i.half,.cs-msel em i.half{color:inherit;opacity:.5}
+.cs-card{padding:18px 16px 14px}.cs-card .cs-big{width:96px;height:110px}
+.cs-mfoot{position:sticky;bottom:0;z-index:5;margin-inline:-16px;gap:8px 10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#121821;border-top:2px solid var(--or);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px #0008}
+.cs-msel{display:flex;align-items:center;gap:10px;width:100%}
+.cs-msel .crest{width:40px;height:44px;object-fit:contain;flex:none}
+.cs-msel div{flex:1;min-width:0;display:flex;flex-direction:column}
+.cs-msel b{font:italic 900 19px/1.05 var(--fd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-msel span{font-size:12px;color:#9aa4b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-msel em{font-size:13px}
+.cs-mfoot .cs-name{flex:1;min-width:0;padding:3px 4px 3px 4px}.cs-mfoot .cs-name span{display:none}.cs-mfoot .cs-name input{width:100%;max-width:none;padding:9px 12px;font-size:16px}
+.cs-mfoot .cs-go{width:auto;min-width:0;flex:none;padding:11px 18px;font-size:21px;border-left-width:4px}
+.cs-mfoot .cs-warn{order:5;width:100%;font-size:11.5px}
+}
 
 .cs{position:relative;isolation:isolate}
 .cs-bg{position:fixed;inset:-30px;z-index:-2;filter:blur(8px) brightness(.6) saturate(1.15);pointer-events:none}
@@ -1625,5 +1657,5 @@ body.mfocus .main .inner{max-width:1500px}
 <script>__ld(0.9243,0.9688,"Raising the national flags")</script>
 <script src="flags.js?v=6" charset="utf-8"></script>
 <script>__ld(0.9688,1.0000,"Setting up the bench")</script>
-<script src="ui.js?v=524" charset="utf-8"></script>
+<script src="ui.js?v=529" charset="utf-8"></script>
 <script>__ld(1.0000,1.0000,"Opening the doors")</script>
