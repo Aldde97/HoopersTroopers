@@ -297,7 +297,7 @@
       await new Promise(r=>setTimeout(r,1500));}
     if(typeof toast==='function')toast('Payment received. The unlock can take a minute: reopen the game or use Restore purchase.');}
   window.BM_PAY={label:'Secure payment with Stripe · Apple Pay · Google Pay · Card',
-    async buy(){if(!S.user)return false;const {data,error}=await sb.functions.invoke('bm-checkout',{body:{}});
+    async buy(){if(!S.user){if(typeof toast==='function')toast('Your sign-in has expired. Sign in again, then tap Unlock.');viewSignIn();return 'signin';}const {data,error}=await sb.functions.invoke('bm-checkout',{body:{}});
       if(error||!data){if(typeof toast==='function')toast('The payment page could not be opened. Try again in a moment.');return false;}
       if(data.paid)return true;if(data.url){location.href=data.url;return new Promise(()=>{});}return false;},
     async restore(){try{return await ownsGame();}catch(e){return false;}}};
@@ -371,8 +371,9 @@ function paywallHTML(){const F=pwSeasonFacts(),S=pwStats(),pay=window.BM_PAY;
       <h2>Unlock the full game</h2>
       <div class="pw-price"><div class="pw-pr"><b>${PW_PRICE}</b><span><em>One-time</em><small>No subscription, no ads. Yours for good.</small></span></div>
         <div class="pw-pt"><div><b>Every season</b><span>no limit</span></div><div><b>3 careers</b><span>at the same time</span></div><div><b>Every update</b><span>included</span></div></div></div>
+      ${pay?`<div class="pw-trust"><div class="pw-tm" aria-label="Accepted payment methods"><span class="pw-m">Apple Pay</span><span class="pw-m">Google Pay</span><span class="pw-m pw-visa">VISA</span><span class="pw-m pw-mc" aria-label="Mastercard"><i></i><i></i></span></div><ul class="pw-tl"><li>${pwI('ok',16,'#5fe08f',2.4)}<span>One payment of ${PW_PRICE}. You are never charged again.</span></li><li>${pwI('ok',16,'#5fe08f',2.4)}<span>The unlock is saved to your account and works on every device.</span></li><li>${pwI('ok',16,'#5fe08f',2.4)}<span>Your card details go to Stripe, never to us.</span></li></ul></div>`:''}
       <div class="pw-buy"><button class="pw-cta pw-big" data-act="pwbuy"${UI.pwBusy?' disabled':''}>${UI.pwBusy?'Opening payment…':`Unlock full game · ${PW_PRICE}`}${pwI('chev',20,'currentColor',3)}</button>
-        <p class="pw-pay">${pwI('lock',14,'currentColor',2.4)}${pay?esc(pay.label||'Secure payment'):'Test mode: payment is not connected yet, the button unlocks for free'}</p>
+        <p class="pw-pay">${pwI('lock',14,'currentColor',2.4)}${pay?'Secure checkout by <b>Stripe</b>':'Test mode: payment is not connected yet, the button unlocks for free'}</p>
         <div class="pw-ft">${pay&&pay.restore?'<button class="pw-lnk" data-act="pwrestore">Restore purchase</button>':'<span></span>'}<button class="pw-lnk pw-mut" data-act="pwclose">Not now, back to the season review</button></div></div>
     </div></section></div>`;}
 const _modalHTMLv458=modalHTML;
@@ -384,6 +385,7 @@ Object.assign(ACT,{
   async pwbuy(){if(UI.pwBusy)return;const pay=window.BM_PAY;let ok=false;
     if(pay&&pay.buy){UI.pwBusy=1;render();try{ok=await pay.buy();}catch(e){console.error('pay',e);}UI.pwBusy=0;}
     else ok=true;
+    if(ok==='signin'){render();return;}
     if(!ok){render();toast('The payment did not go through. Nothing was charged.');return;}
     gamePaid(true);UI.modal=null;render();toast(pay?'Full game unlocked. Thank you!':'Unlocked (test mode, no payment)');},
   async pwrestore(){const pay=window.BM_PAY;if(!pay||!pay.restore)return;let ok=false;try{ok=await pay.restore();}catch(e){}
@@ -421,7 +423,7 @@ Object.assign(ACT,{
 .pw-pt b{display:block;font:800 18px/1 'Barlow Condensed',sans-serif;color:#fff}.pw-pt span{font-size:12px;color:#b9c0c8}
 .pw-buy{display:flex;flex-direction:column;gap:12px;flex:1}
 .pw-big{width:100%;height:60px;margin-top:8px;font-size:24px}
-.pw-pay{margin:0;display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;color:#9aa3ad;text-align:center}.pw-pay svg{flex:none}
+.pw-pay{margin:0;display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;color:#9aa3ad;text-align:center}.pw-pay svg{flex:none} .pw-trust{display:flex;flex-direction:column;gap:12px} .pw-tm{display:flex;flex-wrap:wrap;gap:8px} .pw-m{height:28px;padding:0 10px;border-radius:6px;background:#f4f5f7;color:#15181d;display:inline-flex;align-items:center;gap:0;font:700 12.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap} .pw-visa{font:italic 900 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1a1f71;letter-spacing:.02em} .pw-mc i{width:16px;height:16px;border-radius:50%;background:#eb001b;display:block}.pw-mc i+i{background:#f79e1b;margin-left:-6px;mix-blend-mode:multiply} .pw-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px} .pw-tl li{display:flex;align-items:flex-start;gap:9px;font-size:13.5px;line-height:1.35;color:#c4cad1}.pw-tl svg{flex:none;margin-top:1px} .pw-pay b{color:#e2e6ea;font-weight:700}
 .pw-ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px;border-top:1px solid #262b32}
 .pw-lnk{background:none;border:0;padding:0;min-height:44px;font:500 14px Barlow,system-ui,sans-serif;color:#ff8a1f;cursor:pointer;text-transform:none;letter-spacing:0}.pw-lnk:hover{color:#ffb066}.pw-mut{color:#b9c0c8}
 @media (max-width:760px){
@@ -441,7 +443,7 @@ Object.assign(ACT,{
  .pw-price{padding:16px;gap:12px}.pw-pr>b{font-size:64px}.pw-pr em{font-size:17px}.pw-pr small{font-size:13px}
  .pw-pt{gap:6px}.pw-pt>div{padding:8px 4px}.pw-pt b{font-size:15px}.pw-pt span{font-size:11px}
  .pw-buy{position:sticky;bottom:0;margin:0 calc(-1 * max(18px,env(safe-area-inset-left,0px)));padding:14px max(18px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:#15181d;border-top:1px solid #262b32;box-shadow:0 -12px 30px rgba(0,0,0,.35);gap:10px;flex:none;margin-top:auto}
- .pw-big{height:56px;font-size:21px;margin-top:0}.pw-pay{font-size:11.5px}
+ .pw-big{height:56px;font-size:21px;margin-top:0}.pw-pay{font-size:11.5px}.pw-trust{padding:4px 0 12px}.pw-tl li{font-size:13px}
  .pw-ft{padding-top:0;border-top:0;margin-top:0}
 }`;document.head.appendChild(st);})();
   window.paywallHTML=paywallHTML;}
