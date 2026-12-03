@@ -3448,3 +3448,27 @@ updMatch=(o=>function(){const r=o.apply(this,arguments);try{const M=UI.match,m=M
     matchFocus();tblFit();if(M)matchSfx(M);}catch(e){console.error(e);}return r;})(updMatch);
 
 try{setApply();}catch(e){}
+
+/* Funnel analytics (2026-12-03): counts how far players get, through window.BM_ANALYTICS (cloud/analytics.js, cookieless PostHog EU).
+   Sends no names, clubs or account data; each step is sent once per career and season (flags kept in G.anl, saved with the career). */
+(function(){
+  const send=(e,p)=>{try{if(window.BM_ANALYTICS)window.BM_ANALYTICS(e,Object.assign({paid:typeof gamePaid==='function'&&!!gamePaid()},p||{}));}catch(x){}};
+  window.bmTrack=send;
+  const live=()=>typeof G!=='undefined'&&G&&!G.demo&&!(typeof NT_DEMO!=='undefined'&&NT_DEMO);
+  const A=()=>{const a=G.anl||(G.anl={});if(a.s0==null)a.s0=G.season;return a;};
+  const sno=()=>G.season-A().s0+1;
+  const once=(k,e,p)=>{const a=A();if(a[k])return;a[k]=1;send(e,p);};
+  try{const q=new URLSearchParams(location.search);if(q.has('paid'))send('checkout_returned',{result:q.get('paid')==='1'?'paid':'cancelled'});}catch(e){}
+  const _sg=ACT.startgame;ACT.startgame=function(){const g0=typeof G!=='undefined'?G:null;const r=_sg.apply(this,arguments);
+    try{if(live()&&G!==g0)G.anl={s0:G.season};}catch(e){}return r;};  // career_started itself is sent by startgame above
+  const _pb=ACT.pwbuy;ACT.pwbuy=function(){try{const S=window.BM_CLOUD_STATE;send('buy_clicked',{season_no:live()?sno():null,signed_in:!!(S&&S.user)});}catch(e){}return _pb.apply(this,arguments);};
+  const _pc=ACT.pwclose;ACT.pwclose=function(){try{if(UI.modal&&UI.modal.kind==='paywall')send('paywall_closed',{season_no:live()?sno():null});}catch(e){}return _pc.apply(this,arguments);};
+  const _po=ACT.pwopen;if(_po)ACT.pwopen=function(){send('paywall_opened_again');return _po.apply(this,arguments);};
+  let pwSeen=false;
+  const _r=render;render=function(){const r=_r.apply(this,arguments);
+    try{if(live()){const s=G.season;
+      for(const d of [7,30,90,180])if((G.day||0)>=d)once('d'+s+'_'+d,'season_progress',{day:d,season_no:sno()});
+      if(typeof seasonOver==='function'&&seasonOver())once('end'+s,'season_finished',{season_no:sno()});
+      const pw=!!(UI.modal&&UI.modal.kind==='paywall');if(pw&&!pwSeen){send('paywall_shown',{season_no:sno(),first:!A()['pw'+s]});A()['pw'+s]=1;}pwSeen=pw;}}catch(e){}
+    return r;};
+})();
