@@ -317,6 +317,10 @@
   // so this installs the same paywall (copied from ui.js) into them; newer releases keep their own.
   // v497: paywall text brighter, also for older game versions
   try{const st=document.createElement('style');st.textContent=`.pw-p,.pw-safe,.pw-pr small{color:#f0f2f5!important}.pw-f span,.pw-pt span{color:#d6dbe1!important}.pw-pay{color:#cdd3da!important}.pw-mut{color:#e2e6ea!important}.pw-x{color:#e2e6ea!important}`;document.head.appendChild(st);}catch(e){}
+  // v498: on iPhone Safari, taps on the Unlock button did nothing. The buy bar was position:sticky inside the scrolling paywall,
+  // and iOS Safari sends taps on such bars to the content underneath. On phones the bar is now fixed to the screen instead,
+  // with room left at the end of the scrolling content so nothing is hidden behind it. All game versions load this file.
+  try{const st=document.createElement('style');st.textContent=`@media (max-width:760px){.pw-ovl .pw-buy{position:fixed!important;left:0!important;right:0!important;bottom:0!important;margin:0!important;z-index:3}.pw-ovl .pw-r{padding-bottom:calc(185px + env(safe-area-inset-bottom,0px))!important}}`;document.head.appendChild(st);}catch(e){}
   function installPaywallFallback(){if(typeof window.paywallHTML==='function'||typeof seasonHTML!=='function'||typeof modalHTML!=='function'||typeof ACT!=='object'||typeof gamePaid!=='function')return;
 /* ===== Paywall after the free season (v458) · design: "Basketball Manager Paywall" artifact (Locked, Main, PhoneReview, PhonePaywall) =====
    The free version plays one season. "Start next season" opens the unlock screen until gamePaid() is true.
