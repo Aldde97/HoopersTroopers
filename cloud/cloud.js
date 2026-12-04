@@ -325,6 +325,9 @@
   // and iOS Safari sends taps on such bars to the content underneath. On phones the bar is now fixed to the screen instead,
   // with room left at the end of the scrolling content so nothing is hidden behind it. All game versions load this file.
   try{const st=document.createElement('style');st.textContent=`@media (max-width:760px){.pw-ovl .pw-buy{position:fixed!important;left:0!important;right:0!important;bottom:0!important;margin:0!important;z-index:3}.pw-ovl .pw-r{padding-bottom:calc(185px + env(safe-area-inset-bottom,0px))!important}}`;document.head.appendChild(st);}catch(e){}
+  // v500: on phones the price and card logos were below the first screen, behind the buy bar. The price block now comes straight
+  // after the headline and the feature grid moves below it; the three boxes inside the $9 box (repeats of the grid) are hidden on phones.
+  try{const st=document.createElement('style');st.textContent=`@media (max-width:760px){.pw-ovl .pw{background:#101317;gap:14px}.pw-ovl .pw-l{display:contents}.pw-ovl .pw-l>*{margin-left:max(18px,env(safe-area-inset-left,0px));margin-right:max(18px,env(safe-area-inset-right,0px))}.pw-ovl .pw-k{order:1;margin-top:calc(18px + env(safe-area-inset-top,0px))}.pw-ovl .pw-hd,.pw-ovl .pw-p{order:1}.pw-ovl .pw .pw-r{order:2;flex:none;padding-top:0;padding-bottom:0!important}.pw-ovl .pw-pt{display:none}.pw-ovl .pw-fs{order:3}.pw-ovl .pw-safe{order:4;margin-bottom:calc(185px + env(safe-area-inset-bottom,0px))}}`;document.head.appendChild(st);}catch(e){}
   function installPaywallFallback(){if(typeof window.paywallHTML==='function'||typeof seasonHTML!=='function'||typeof modalHTML!=='function'||typeof ACT!=='object'||typeof gamePaid!=='function')return;
 /* ===== Paywall after the free season (v458) · design: "Basketball Manager Paywall" artifact (Locked, Main, PhoneReview, PhonePaywall) =====
    The free version plays one season. "Start next season" opens the unlock screen until gamePaid() is true.
