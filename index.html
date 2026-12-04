@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<style>html{background:#0b0d10}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Basketball Manager Euroleague</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -17,7 +18,8 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
-html,body{background:var(--bg);color:var(--tx)}
+/* dark until the game has drawn itself, so loading (e.g. coming back from Stripe) is not a white screen */
+html{background:#0b0d10;color:var(--tx)}html:has(#app>*){background:var(--bg)}body{background:var(--bg);color:var(--tx)}
 body{font-family:var(--fb);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--or);outline-offset:2px}

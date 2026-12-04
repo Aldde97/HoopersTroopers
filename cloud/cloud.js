@@ -291,9 +291,13 @@
     try{if(S.user&&boundUser&&UI.view==='start'&&Date.now()-lastPull>20000){const n=(SVL||[]).length;freshPull().then(()=>{if(UI.view==='start'&&(SVL||[]).length!==n)render();});}}catch(e){}return r;};}
   async function payReturn(){let q;try{q=new URLSearchParams(location.search);}catch(e){return;}const v=q.get('paid');if(v==null)return;
     q.delete('paid');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}
-    if(v!=='1'){if(typeof toast==='function')toast('Payment cancelled. Nothing was charged.');return;}
+    // v499: coming back from Stripe (paid or not) used to stop on the title screen, so the player had to find their career again.
+    // The game now presses Continue career for them as soon as the title screen offers it.
+    const resume=async()=>{for(let i=0;i<40;i++){const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))return;
+      const b=sp.querySelector('#splGo:not([hidden]) [data-act="splgo:cont"]');if(b){b.click();return;}await new Promise(r=>setTimeout(r,200));}};
+    if(v!=='1'){if(typeof toast==='function')toast('Payment cancelled. Nothing was charged.');resume();return;}
     if(typeof toast==='function')toast('Confirming your payment…');
-    for(let i=0;i<20;i++){try{if(await ownsGame()){gamePaid(true);try{UI.modal=null;}catch(e){}if(typeof render==='function')render();if(typeof toast==='function')toast('Full game unlocked. Thank you!');return;}}catch(e){}
+    for(let i=0;i<20;i++){try{if(await ownsGame()){gamePaid(true);try{UI.modal=null;}catch(e){}if(typeof render==='function')render();if(typeof toast==='function')toast('Full game unlocked. Thank you!');resume();return;}}catch(e){}
       await new Promise(r=>setTimeout(r,1500));}
     if(typeof toast==='function')toast('Payment received. The unlock can take a minute: reopen the game or use Restore purchase.');}
   window.BM_PAY={label:'Secure payment with Stripe · Apple Pay · Google Pay · Card',
