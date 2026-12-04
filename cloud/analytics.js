@@ -38,7 +38,9 @@
       lineno: +m[3], colno: +m[4], in_app: file.startsWith(location.origin) };
   }).filter(Boolean).slice(0, 30).reverse();
   const seen = new Set();
-  const report = (type, value, stack, mechanism) => {
+  // fingerprint: errors with the same fingerprint become one issue in PostHog (without one, every file that
+  // failed to load landed in the same issue, named after the first file)
+  const report = (type, value, stack, mechanism, fingerprint) => {
     value = String(value || '').slice(0, 300);
     const key = type + value;
     if (seen.has(key) || seen.size >= 10) return;
@@ -50,16 +52,25 @@
       $exception_level: 'error',
       $exception_list: [{ type: type || 'Error', value, mechanism: { handled: false, synthetic: false, type: mechanism },
         stacktrace: { type: 'raw', frames: list } }],
+      ...(fingerprint ? { $exception_fingerprint: fingerprint } : {}),
       surface, page: location.pathname
     });
   };
+  // files that fail to load (blocked by an ad blocker, a bad connection, a missing file): one issue per script or
+  // style file, and one per image folder so a few hundred club logos do not become a few hundred issues
+  const KINDS = { SCRIPT: ['ScriptLoadError', 'script'], LINK: ['StyleLoadError', 'style file'], IMG: ['ImageLoadError', 'image'] };
   window.addEventListener('error', (event) => {
     const el = event.target;
-    if (el && el !== window && el.tagName === 'SCRIPT') {
-      report('ScriptLoadError', 'Could not load ' + clean(el.src), '', 'onerror');
+    if (el && el !== window && el.tagName) {
+      const [type, what] = KINDS[el.tagName] || ['ResourceLoadError', el.tagName.toLowerCase()];
+      const url = clean(el.currentSrc || el.src || el.href);
+      if (!url) return;
+      const group = el.tagName === 'IMG' ? url.replace(/[^/]*$/, '') : url;
+      report(type, `Could not load ${what} ${url}`, '', 'onerror', `${type} ${group}`);
       return;
     }
     const err = event.error;
+    if (!err && !event.message) return;   // nothing to go on
     if (!err && /^Script error\.?$/.test(event.message || '')) return;   // cross-origin noise with no details
     report(err?.name || 'Error', err?.message || event.message,
       err?.stack || (event.filename ? `at ${event.filename}:${event.lineno}:${event.colno}` : ''), 'onerror');
