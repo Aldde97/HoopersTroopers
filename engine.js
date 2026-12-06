@@ -7257,7 +7257,8 @@ const FORRULE={CBA:{home:'CHN',cap:3,txt:'At most 3 foreign players at a time'},
   ROU:{home:'ROU',cap:6,txt:'At most 6 foreigners on the game sheet'},
   JPN:{home:'JPN',cap:4,asia:1,txt:'3 imports and one naturalized player; Asian-quota players count separately'}};
 const ASIA_NAT=new Set(['PHI','KOR','CHN','TPE','INA','THA','VIE','MAS','HKG','MGL','KAZ','IRI','JOR','LBN','SYR','IRQ','KSA','QAT','BRN','KUW','UAE','IND','SGP']);
-const isForeign=(p,R)=>R.eu?!EU_NAT.has(p.nat):R.asia?(p.nat!==R.home&&!ASIA_NAT.has(p.nat)):p.nat!==R.home;
+const forPass=(p,R)=>!R.asia&&R.home!=='PHI'&&typeof ntNatOf==='function'&&ntNatOf(p)===R.home;
+const isForeign=(p,R)=>forPass(p,R)?false:R.eu?!EU_NAT.has(p.nat):R.asia?(p.nat!==R.home&&!ASIA_NAT.has(p.nat)):p.nat!==R.home;
 function ruleOfTeam(t){if(t.dom==='KLS')return FORRULE.KLS;const L=typeof nlOf==='function'?nlOf(t.id):null;return (L&&FORRULE[L.code])||null;}
 function forSync(){if(!G||G.forV)return;G.forV=1;for(const t of G.teams)for(const p of roster(t.id))p.homeOK=t.short;}
 // who dresses: eligible old players first count, later foreigners only while there is room
