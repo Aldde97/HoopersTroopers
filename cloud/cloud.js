@@ -41,7 +41,7 @@
 #bmAuth button{height:52px;border-radius:8px;border:0;font:800 17px "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
 #bmAuth .bp{background:#ff6b00;color:#fff}#bmAuth .bp:disabled{opacity:.45;cursor:default}
 #bmAuth .bg{background:#fff;color:#14171c}#bmAuth .bg:disabled{opacity:.45;cursor:default}#bmAuth .bl{background:none;color:#aab2bd;height:auto;font:500 14px system-ui,sans-serif;text-transform:none;letter-spacing:0;text-decoration:underline}
-#bmAuth .bgw{position:relative;display:flex;justify-content:center;min-height:44px;transition:opacity .15s}#bmAuth .bgw.off{opacity:.45}#bmAuth .bgw.off:after{content:"";position:absolute;inset:0;cursor:default}
+#bmAuth .bgw{position:relative;display:flex;justify-content:center;min-height:44px;transition:opacity .15s}#bmAuth .bgw.off{opacity:.45}#bmAuth .bgw.off:after{content:"";position:absolute;inset:0;cursor:default}#bmAuth .bgh{margin:-4px 0 0;text-align:center;font-size:13px;color:#9aa3af}#bmAuth .bgh[hidden]{display:none}
 #bmAuth .bor{display:flex;align-items:center;gap:12px;color:#6b7380;font-size:12px;text-transform:uppercase;letter-spacing:.12em}#bmAuth .bor:before,#bmAuth .bor:after{content:"";flex:1;height:1px;background:#2c333d}
 #bmAuth .be{color:#ff6b6b;font-size:14px}#bmAuth .bcap:empty{display:none}#bmAuth .bcap{display:flex;justify-content:center}#bmAuth #bmCapH[hidden]{display:none}#bmAuth #bmCapH.bad{color:#ff6b6b}#bmAuth .bk{padding:14px 16px;border-radius:8px;background:#151a21;border:1px solid #2c333d}
 #bmAuth .bpw{position:relative}#bmAuth .bpw input{width:100%;box-sizing:border-box;height:50px;border-radius:8px;border:1px solid #2c333d;background:#151a21;color:#fff;font:16px system-ui,sans-serif;padding:0 70px 0 14px}#bmAuth .bpw input:focus{outline:2px solid #ff6b00;border-color:transparent}
@@ -56,7 +56,7 @@
   // script does not load, the redirect button (signInWithOAuth) is used.
   const GCID=C.googleClient||'';let gisReady=null,gisDead=false,gNonce='';
   const gOld=up=>'<button type="button" class="bg"'+(up?' id="bmGoogle" disabled':'')+' data-a="google">'+G_ICON+'Continue with Google</button>';
-  const gBtn=up=>!C.google?'':'<div class="bor">or</div>'+(GCID&&!gisDead?'<div class="bgw" id="bmGW"><div id="bmGBtn"></div></div>':gOld(up));
+  const gBtn=up=>!C.google?'':'<div class="bor">or</div>'+(GCID&&!gisDead?'<div class="bgw" id="bmGW"><div id="bmGBtn"></div></div>':gOld(up))+(up?'<p class="bgh" id="bmGHint">Tick the box above to sign up with Google.</p>':'');
   function gisLoad(){if(!gisReady)gisReady=new Promise(res=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
       const t=setTimeout(()=>{gisDead=true;res(false);},12000);sc.onload=()=>{clearTimeout(t);let n=0;const w=()=>{if(window.google&&window.google.accounts&&window.google.accounts.id)res(true);else if(++n>200){gisDead=true;res(false);}else setTimeout(w,100);};w();};
       sc.onerror=()=>{clearTimeout(t);gisDead=true;res(false);};document.head.appendChild(sc);});return gisReady;}
@@ -114,7 +114,7 @@
     if(go)go.disabled=S.busy||(v==='in'?!(emailOk()&&pw.length>0):v==='up'?!(emailOk()&&pw.length>=8&&ok):v==='fg'?!emailOk():v==='np'?pw.length<8:true);
     const need=capNeeded()&&!S.cap,ch=gate.querySelector('#bmCapH');if(ch)ch.hidden=!need;
     if(go&&need&&v!=='np')go.disabled=true;const rs=gate.querySelector('[data-a="resend"]');if(rs)rs.disabled=need;
-    const g=gate.querySelector('#bmGoogle');if(g)g.disabled=S.busy||(v==='up'&&!ok);const gw=gate.querySelector('#bmGW');if(gw)gw.classList.toggle('off',S.busy||(v==='up'&&!ok));const a=gate.querySelector('#bmAgree');if(a)a.disabled=!ok||S.busy;}
+    const g=gate.querySelector('#bmGoogle');if(g)g.disabled=S.busy||(v==='up'&&!ok);const gw=gate.querySelector('#bmGW');if(gw)gw.classList.toggle('off',S.busy||(v==='up'&&!ok));const gh=gate.querySelector('#bmGHint');if(gh)gh.hidden=ok;const a=gate.querySelector('#bmAgree');if(a)a.disabled=!ok||S.busy;}
   document.addEventListener('input',e=>{if(e.target&&e.target.id==='bmEmail')S.email=e.target.value;if(gate&&gate.contains(e.target))syncBtns();});
   function onClick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='eye'){const i=b.previousElementSibling;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';b.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');return;}
