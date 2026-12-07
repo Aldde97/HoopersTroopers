@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -3865,3 +3865,62 @@ function wlCardHTML(m){const d=wlData(m),t=G.teams[d.tid],cur=t.id===G.user;
   .wlc-q,.wlc-goal,.wlc-grid,.wlc-sq{padding-left:16px;padding-right:16px}.wlc-grid{grid-template-columns:1fr 1fr}.wlc-grid .wlc-m{grid-column:1/-1}
   .wlc-lad{gap:2px}.wlc-lad i{height:18px}.wlc-lad i.me{height:24px}.wlc-lad i.me .crest,.wlc-lad i.me img{width:14px!important;height:14px!important}
   .wlc-pls{gap:8px}.wlc-btns{width:100%}.wlc-btns .btn{flex:1}}`;document.head.appendChild(st);})();
+
+// national team appointment as a federation welcome: flag, target, group table, next games, players to call up
+const NTJC={};
+function ntjData(m){if(m.id in NTJC)return NTJC[m.id];let d=null;try{const r=/^Head coach of (.+)$/.exec(m.subj||'');if(r){const nm=r[1],J=G.nt&&G.nt.job;
+    const c=J&&ntName(J.c)===nm?J.c:[...(typeof NT_EUR!=='undefined'?NT_EUR:[]),...Object.keys(typeof NT_COACH!=='undefined'?NT_COACH:{})].find(k=>ntName(k)===nm)||null;
+    if(c){const b=m.body||'',tg=/Our target: (.+?)\. You pick/.exec(b),sal=/pays you (.+?) per year/.exec(b),pre=/You succeed (.+?)\./.exec(b);
+      d={c,target:tg?tg[1]:'',sal:sal?sal[1]:'',pre:pre?pre[1]:''};}}}catch(e){d=null;}return NTJC[m.id]=d;}
+function ntjCardHTML(m){const d=ntjData(m),c=d.c,N=ntName(c),J=G.nt&&G.nt.job,cur=!!(J&&J.c===c),C=G.nt&&G.nt.cyc;
+  const IC={target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    euro:'<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>',rank:'<path d="M6 20V13M12 20V8M18 20V4"/>',whistle:'<circle cx="9" cy="14" r="5"/><path d="M13 11l8-5M9 9V4"/>'};
+  const svg=(k,col='currentColor',z=14)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+  const fl=(x,z)=>typeof ntFlag==='function'?ntFlag(x,z):'';const tg=d.target?d.target.charAt(0).toUpperCase()+d.target.slice(1):'';
+  let tab='',games='',pls='',wl='';
+  if(cur&&C){try{const gk=Object.keys(C.groups||{}).find(k=>(C.groups[k]||[]).includes(c));
+      if(gk&&C.tab){const g=ntSort(C.groups[gk],C.tab);tab=`<div class="ntj-col"><span class="ntj-k">Group ${esc(gk)} · top 3 go through</span><div class="ntj-tab">${g.map((x,i)=>{const r=ntRec(C.tab,x)||{w:0,l:0};return `<div class="r${i<3?' q':''}${x===c?' me':''}"><span class="p">${i+1}</span>${fl(x,18)}<span class="n">${esc(ntName(x))}</span><b>${r.w}–${r.l}</b></div>`;}).join('')}</div></div>`;}}catch(e){tab='';}
+    try{const opp=w=>{const o=[];for(const dy of (w.days||[]))for(const [a,b] of dy){if(a===c)o.push([b,'H']);else if(b===c)o.push([a,'A']);}return o;};
+      const w=(C.wins||[]).find(x=>!x.done&&opp(x).length);if(w){wl=`${esc(w.lbl||'Next window')}${w.day!=null&&typeof ntDayDate==='function'?' · '+esc(ntDayDate(w.day)):''}`;
+        games=opp(w).map(([o,h])=>`<div class="ntj-g">${h==='H'?fl(c,22):fl(o,22)}<small>vs</small>${h==='H'?fl(o,22):fl(c,22)}<span>${esc(ntName(o))}<em>${h==='H'?'Home':'Away'}</em></span></div>`).join('');}}catch(e){games='';}
+    try{pls=ntPool(c).slice().sort((a,b)=>b.o-a.o).slice(0,4).map(p=>`<button class="ntj-pl" data-act="prof:${p.id}"><span class="av"><span class="avatar ph">${avatarIn(p,p.no)}</span><em>${ovrTxt(p)}</em></span><b>${esc(sname(p))}</b><small>${esc(p.pos)}</small></button>`).join('');}catch(e){pls='';}}
+  const right=games||pls?`<div class="ntj-col">${games?`<span class="ntj-k">${svg('cal')}${wl}</span>${games}`:''}${pls?`<span class="ntj-k"${games?' style="margin-top:6px"':''}>Players to call up</span><div class="ntj-pls">${pls}</div>`:''}</div>`:'';
+  let rk='';try{if(typeof NT_EUR!=='undefined'&&NT_EUR.includes(c)){const i=ntRankEur().indexOf(c);if(i>=0)rk=`<span class="ntj-chip">${svg('rank')}Europe <b>#${i+1}</b></span>`;}}catch(e){}
+  const chips=`${rk}${d.sal?`<span class="ntj-chip">${svg('euro')}<b>${esc(d.sal)}</b>/yr</span>`:''}${d.pre?`<span class="ntj-chip">${svg('whistle')}After ${esc(d.pre)}</span>`:''}`;
+  return `<div class="ntj"><div class="ntj-hero"><span class="ntj-wm">${fl(c,260)}</span><span class="ntj-flag">${fl(c,96)}</span><div class="ntj-tx"><small>${esc(m.from)} · ${esc(m.date)}</small><h2>Head coach of ${esc(N)}</h2><span>${cur?'Alongside your club':'Former job'}</span></div></div>
+   ${tg?`<div class="ntj-tgt">${svg('target','#b3261e',20)}${esc(tg)}</div>`:''}
+   ${tab||right?`<div class="ntj-grid${tab&&right?'':' one'}">${tab}${right}</div>`:''}
+   <div class="ntj-foot"><div class="ntj-chips">${chips}</div>${cur?'<button class="btn p ntj-go" data-act="ntopen">Open national teams</button>':''}</div></div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.ntj){padding:0!important}.ntj{display:flex;flex-direction:column;overflow:hidden;border-radius:inherit}
+.ntj-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#b3261e,#7d1511);color:#fff;padding:24px 22px;display:flex;align-items:center;gap:18px}
+.ntj-flag{position:relative;flex:none;border-radius:10px;overflow:hidden;box-shadow:0 8px 24px #0006;line-height:0;border:3px solid #fff}
+.ntj-wm{position:absolute;right:-30px;top:-20px;opacity:.12;transform:rotate(-8deg);line-height:0;pointer-events:none}
+.ntj-tx{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ntj-tx small{font:700 11px var(--fb);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.ntj-tx h2{margin:0;font:900 36px/.95 var(--fd);text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+.ntj-tx>span{font:600 13px var(--fb);opacity:.9}
+.ntj-tgt{display:flex;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line);font:800 17px var(--fd);text-transform:uppercase;color:var(--tx)}
+.ntj-tgt svg{flex:none}
+.ntj-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:16px 22px;border-bottom:1px solid var(--line)}.ntj-grid.one{grid-template-columns:1fr}
+.ntj-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ntj-k{display:inline-flex;align-items:center;gap:5px;font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.ntj-tab{display:flex;flex-direction:column;gap:3px}
+.ntj-tab .r{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;font:600 13px var(--fb);color:var(--tx)}
+.ntj-tab .r.q{background:#e9f7ef;color:#16191f}.ntj-tab .r.me{background:#16191f;color:#fff}
+.ntj-tab .p{width:16px;font:800 13px var(--fd);opacity:.6}.ntj-tab .n{flex:1;min-width:0}.ntj-tab b{font:800 13px var(--fd)}
+.ntj-g{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.ntj-g small{font:800 10px var(--fd);color:var(--mut);text-transform:uppercase}
+.ntj-g span{display:flex;flex-direction:column;font:700 14px var(--fb);margin-left:4px;color:var(--tx)}.ntj-g em{font:600 11px var(--fb);font-style:normal;color:var(--mut)}
+.ntj-pls{display:flex;gap:10px}.ntj-pls .ntj-pl{width:auto;flex:1;min-width:0;max-width:84px}
+.ntj-pl{display:flex;flex-direction:column;align-items:center;gap:3px;width:76px;text-align:center;background:none;border:0;padding:0;cursor:pointer;color:var(--tx)}
+.ntj-pl .av{position:relative;width:min(52px,calc(100% - 12px));aspect-ratio:1}.ntj-pl .av .avatar{display:block;width:100%!important;height:100%!important;border-radius:50%!important;overflow:hidden}
+.ntj-pl .av em{position:absolute;right:-6px;bottom:-2px;font:800 11px var(--fd);font-style:normal;background:#16191f;color:#fff;border-radius:7px;padding:1px 5px;border:2px solid #fff}
+.ntj-pl b{font:800 12px var(--fd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.ntj-pl small{font:600 11px var(--fb);color:var(--mut)}
+.ntj-foot{padding:16px 22px 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.ntj-chips{display:flex;gap:8px;flex-wrap:wrap}
+.ntj-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font:600 12.5px var(--fb);color:var(--mut)}.ntj-chip b{font:800 14px var(--fd);color:var(--tx)}
+.ntj-go{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}
+@media(max-width:640px){.ntj-hero{padding:18px 16px;gap:14px}.ntj-flag img,.ntj-flag svg{width:72px!important;height:auto!important}.ntj-tx h2{font-size:28px}
+  .ntj-tgt,.ntj-foot{padding-left:16px;padding-right:16px}.ntj-grid{grid-template-columns:1fr;padding:14px 16px}
+  .ntj-pls{gap:4px}.ntj-pl{width:auto;flex:1;min-width:0}.ntj-pl b{font-size:11px}.ntj-go{width:100%}}`;document.head.appendChild(st);})();
