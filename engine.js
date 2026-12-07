@@ -2262,7 +2262,12 @@ const finState=(bal,W)=>{const r=bal/Math.max(1,W);return r>=-.08?'ok':r>=-.2?'s
 // bank debt counts half towards the financial status: it is planned debt, not unpaid wages
 const userFinState=()=>finState(G.fin.bal-(G.fin.loan?G.fin.loan.left*.5:0),teamCosts(G.user));
 const teamFinState=tid=>tid===G.user?userFinState():(G.teams[tid].fin||G.teams[tid].dfin||{}).st||'ok';
-function news(subj,body){if(G.ndg){G.ndg.push(subj);return;}msg('EuroLeague News',subj,body,'board');try{feedWire(subj);}catch(e){}}
+function news(subj,body){if(G.ndg){G.ndg.push(subj);return;}msg('EuroLeague News',subj,body,'board');try{const n=nwSnap(subj,body);if(n)G.inbox[0].nw=n;}catch(e){}try{feedWire(subj);}catch(e){}}
+// signing news: keep who moved where, on what deal (the inbox shows it as an announcement card)
+function nwSnap(subj,body){const r=/^(.+?) (?:signs for|joins|transfers to) (.+)$/.exec(subj||'');if(!r)return null;const t=G.teams.find(x=>x&&x.name===r[2]);if(!t)return null;
+  let p=null;for(const k in G.players){const q=G.players[k];if(q&&q.f+' '+q.l===r[1]){if(q.tid===t.id){p=q;break;}if(!p)p=q;}}if(!p)return null;
+  const fr=/\(last at (.+?)\)|from (.+?)(?: for | \(|\.$)/.exec(body||'');let rk=1;for(const k in G.players){const q=G.players[k];if(q&&q.tid===t.id&&q.id!==p.id&&q.o>p.o)rk++;}
+  return {pid:p.id,tid:t.id,yrs:p.yrs||0,sal:p.sal||0,from:fr?(fr[1]||fr[2]):(p.last||''),rk};}
 // summer moves come as one round-up instead of a hundred messages
 function newsFlush(){const L=G.ndg;G.ndg=null;if(!L||!L.length)return;msg('EuroLeague News',`Summer round-up \u00b7 ${L.length} moves`,`${L.slice(0,80).join('. ')}${L.length>80?`. And ${L.length-80} more.`:'.'}`,'board');}
 function ensureFinance(){
