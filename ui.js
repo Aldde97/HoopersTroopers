@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -3798,3 +3798,70 @@ button.rmc-a{cursor:pointer}button.rmc-a:hover{border-color:var(--or)}
 .rmc-vp{align-self:flex-start}
 @media(max-width:640px){.rmc-room{padding:16px}.rmc-bub{font-size:15px}.rmc-ctx{gap:9px;padding:10px}.rmc-av .avatar{width:42px!important;height:42px!important}.rmc-cr{width:36px;height:36px}.rmc-cr .crest,.rmc-cr img{width:27px!important;height:27px!important}.rmc-ctx .nm b{font-size:15px}.rmc-ctx .mv b{font-size:19px}
   .rmc-ans{padding:14px}.rmc-a{flex-direction:column;align-items:stretch;gap:8px}.rmc-a .f{justify-content:flex-start}}`;document.head.appendChild(st);})();
+
+// welcome message as a welcome pack: club, board goal on a league ladder, budgets, key players
+const WLC={};
+function wlData(m){if(m.id in WLC)return WLC[m.id];const r=/^Welcome to (.+)$/.exec(m.subj||'');let d=null;
+  if(r&&m.from==='Club President'){const t=G.teams.find(x=>x&&x.name===r[1]);if(t){const b=m.body||'',g=/objective(?: for \S+ is clear)?: (.+?)\.(?:\s|$)/.exec(b),sn=/for (\d{4}\/\d{2})/.exec(b);
+    d={tid:t.id,goal:g?g[1].charAt(0).toUpperCase()+g[1].slice(1):'',season:sn?sn[1]:'',quote:b.replace(/\s*The board's objective[^.]*\.|\s*Our objective:[^.]*\./,'').trim()};}}
+  return WLC[m.id]=d;}
+function wlCardHTML(m){const d=wlData(m),t=G.teams[d.tid],cur=t.id===G.user;
+  const dk=c=>c&&contrast(c,'#ffffff')>=3,bg=dk(t.c1)?t.c1:dk(t.c2)?t.c2:'#16191f',ac=dk(t.c2)&&t.c2!==bg?t.c2:'#000000';
+  const IC={pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',arena:'<path d="M3 10c3-3 15-3 18 0v7c-3 3-15 3-18 0z"/><path d="M3 10c3 3 15 3 18 0"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',euro:'<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>',
+    wage:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
+    star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'};
+  const svg=(k,c='currentColor',z=14)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+  // the goal on a ladder of the league, with where the squad ranks on paper (only for the club you coach now)
+  let lad='';try{if(cur&&d.goal){const lg=(t.dom?G.teams.filter(x=>x&&x.dom===t.dom&&!x.ntTemp&&!x.bankrupt):ELT()).slice().sort((a,b)=>teamLevel(b)-teamLevel(a)),N=lg.length,me=lg.indexOf(t)+1;
+    const tn=/top (\d+)/i.exec(d.goal),gN=tn?+tn[1]:!t.dom?(/Final Four/i.test(d.goal)?4:/playoffs/i.test(d.goal)?6:/Play-In/i.test(d.goal)?10:0):0;
+    if(gN&&N>=6&&N<=40&&gN<N&&me>0)lad=`<div class="wlc-lad" style="--n:${N}">${lg.map((x,i)=>`<i class="${i<gN?'in':''}${x===t?' me':''}" title="${esc(x.name)}">${x===t?crest(t,''):''}</i>`).join('')}</div>
+      <div class="wlc-ll"><span><i class="sw"></i>Goal: top ${gN} of ${N}</span><span>${svg('star','currentColor',12)}Squad on paper: #${me}</span></div>`;}}catch(e){lad='';}
+  const tile=(i,l,v)=>`<div class="wlc-tile"><span>${svg(i)}${l}</span><b>${v}</b></div>`;
+  const ros=cur?roster(G.user).slice().sort((a,b)=>b.o-a.o).slice(0,3):[];
+  const pl=ros.map(p=>`<button class="wlc-pl" data-act="prof:${p.id}"><span class="av"><span class="avatar ph">${avatarIn(p,p.no)}</span><em>${ovrTxt(p)}</em></span><b>${esc(sname(p))}</b><small>${esc(p.pos)}</small></button>`).join('');
+  const bv=G.board==null?null:Math.round(G.board);
+  return `<div class="wlc"><div class="wlc-hero" style="--wb:${bg};--wa:${ac}"><span class="wlc-wm">${crest(t,'')}</span><button class="wlc-cr" data-act="club:${t.id}">${crest(t,'')}</button>
+    <div class="wlc-tx"><small>${esc(m.from)} · ${esc(m.date)}</small><h2>Welcome to ${esc(t.name)}</h2>
+     <div class="wlc-loc">${t.city?`<span>${svg('pin','#fff')}${esc(t.city)}</span>`:''}${t.arena?`<span>${svg('arena','#fff')}${esc(t.arena)}${t.cap?' · '+(+t.cap).toLocaleString('en')+' seats':''}</span>`:''}</div></div></div>
+   ${d.quote?`<div class="wlc-q"><b>“</b><span>${esc(d.quote)}</span></div>`:''}
+   ${d.goal?`<div class="wlc-goal"><span class="wlc-k">Board objective${d.season?' · '+esc(d.season):''}</span><span class="wlc-gh">${svg('target','var(--or)',20)}${esc(d.goal)}</span>${lad}</div>`:''}
+   ${cur?`<div class="wlc-grid">${tile('euro','Transfer budget',eur(G.fin.bal))}${tile('wage','Wage budget',eur(G.fin.wageBudget||0))}${bv!=null?`<div class="wlc-m"><div class="t"><span>${svg('shield')}Board trust</span><b>${bv}</b></div><div class="bar"><i style="width:${clamp(bv,0,100)}%"></i></div></div>`:''}</div>
+   <div class="wlc-sq">${pl?`<div><span class="wlc-k">Your key players</span><div class="wlc-pls">${pl}</div></div>`:''}<div class="wlc-btns"><button class="btn p" data-act="tab:squad">Meet the squad</button><button class="btn" data-act="tab:finances">Club & finances</button></div></div>`:''}</div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.wlc){padding:0!important}.wlc{display:flex;flex-direction:column;overflow:hidden;border-radius:inherit}
+.wlc-hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--wb) 0%,var(--wb) 60%,var(--wa) 170%);padding:24px 22px;display:flex;align-items:center;gap:20px}
+.wlc-wm{position:absolute;right:-50px;top:-50px;width:300px;height:300px;opacity:.1;filter:grayscale(1) brightness(4);pointer-events:none}.wlc-wm .crest,.wlc-wm img{width:100%!important;height:100%!important;object-fit:contain}
+.wlc-cr{position:relative;width:96px;height:96px;flex:none;background:#fff;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 24px #0006;border:0;padding:0;cursor:pointer}
+.wlc-cr .crest,.wlc-cr img{width:72px!important;height:72px!important;object-fit:contain}
+.wlc-tx{position:relative;min-width:0;display:flex;flex-direction:column;gap:8px}
+.wlc-tx small{font:700 11px var(--fb);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.wlc-tx h2{margin:0;font:900 36px/.95 var(--fd);text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+.wlc-loc{display:flex;gap:6px 14px;flex-wrap:wrap;font:600 13px var(--fb);opacity:.92}.wlc-loc span{display:inline-flex;align-items:center;gap:5px}
+.wlc-q{padding:16px 22px;border-bottom:1px solid var(--line);font:italic 15px/1.5 Georgia,serif;color:var(--tx);display:flex;gap:10px}
+.wlc-q b{font:800 34px/.7 Georgia,serif;color:var(--or)}
+.wlc-k,.wlc-tile span,.wlc-m .t span{display:inline-flex;align-items:center;gap:5px;font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.wlc-goal{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.wlc-gh{display:flex;align-items:center;gap:8px;font:800 18px var(--fd);text-transform:uppercase;color:var(--tx)}
+.wlc-lad{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px;align-items:center}
+.wlc-lad i{height:22px;border-radius:4px;background:var(--soft,#eceef1);display:grid;place-items:center}
+.wlc-lad i.in{background:#c9ecd7}.wlc-lad i.me{background:#16191f;height:30px;z-index:1}
+.wlc-lad i.me .crest,.wlc-lad i.me img{width:20px!important;height:20px!important;object-fit:contain;background:#fff;border-radius:50%}
+.wlc-ll{display:flex;justify-content:space-between;gap:10px;font:600 12px var(--fb);color:var(--mut);flex-wrap:wrap}
+.wlc-ll span{display:inline-flex;align-items:center;gap:5px}.wlc-ll .sw{width:10px;height:10px;border-radius:3px;background:#c9ecd7}
+.wlc-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line);align-items:center}
+.wlc-tile span{white-space:nowrap}.wlc-tile{min-width:0;display:flex;flex-direction:column;gap:4px;padding:12px 12px;border:1px solid var(--line);border-radius:12px}.wlc-tile b{font:800 20px var(--fd);color:var(--tx)}
+.wlc-m{display:flex;flex-direction:column;gap:6px}.wlc-m .t{display:flex;justify-content:space-between;align-items:center}.wlc-m .t b{font:800 16px var(--fd);color:var(--tx)}
+.wlc-m .bar{height:8px;border-radius:5px;background:var(--soft,#eceef1);overflow:hidden}.wlc-m .bar i{display:block;height:100%;border-radius:5px;background:#1f9d55}
+.wlc-sq{padding:16px 22px 18px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.wlc-pls{display:flex;gap:16px;margin-top:10px}
+.wlc-pl{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;text-align:center;background:none;border:0;padding:0;cursor:pointer;color:var(--tx)}
+.wlc-pl .av{position:relative;display:block;width:64px;height:64px}
+.wlc-pl .av .avatar{display:block;width:64px!important;height:64px!important;border-radius:50%!important;overflow:hidden}
+.wlc-pl .av em{position:absolute;right:-6px;bottom:-2px;font:800 12px var(--fd);font-style:normal;background:#16191f;color:#fff;border-radius:7px;padding:1px 5px;border:2px solid #fff}
+.wlc-pl b{font:800 13px var(--fd);text-transform:uppercase;line-height:1.1}.wlc-pl small{font:600 11px var(--fb);color:var(--mut)}
+.wlc-btns{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.wlc-hero{padding:18px 16px;gap:14px}.wlc-cr{width:70px;height:70px}.wlc-cr .crest,.wlc-cr img{width:52px!important;height:52px!important}.wlc-tx h2{font-size:26px}
+  .wlc-q,.wlc-goal,.wlc-grid,.wlc-sq{padding-left:16px;padding-right:16px}.wlc-grid{grid-template-columns:1fr 1fr}.wlc-grid .wlc-m{grid-column:1/-1}
+  .wlc-lad{gap:2px}.wlc-lad i{height:18px}.wlc-lad i.me{height:24px}.wlc-lad i.me .crest,.wlc-lad i.me img{width:14px!important;height:14px!important}
+  .wlc-pls{gap:8px}.wlc-btns{width:100%}.wlc-btns .btn{flex:1}}`;document.head.appendChild(st);})();
