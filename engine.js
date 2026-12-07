@@ -1938,12 +1938,14 @@ class Match{
     const lbl=this.q<4?`End of Q${this.q}`:'Tied \u2013 overtime!';
     this.q++;this.clock=this.q<=4?this.ql:300;this.poss=this.q%2?0:1;
     if(this.q===3)for(const s of this.s)s.to=this.ql===720?s.to+3:3;
+    // breather (player request): half time +20% energy, other quarter breaks and overtime +5% (energy shown = 100 - fat/12)
+    {const rec=this.q===3?240:60;for(const s of this.s)for(const p of s.ord)s.fat[p.id]=Math.max(0,(s.fat[p.id]||0)-rec);}
     if(this.q>4)for(const s of this.s)s.to+=this.ql===720?2:1;
     for(let i=0;i<2;i++){this.play[i]=null;this.foul[i]=false;this.s[i].tf=0;}
     this.add(-1,'period',lbl);
   }
   run(){while(!this.done)this.step();return this;}
-  timeout(i){const s=this.s[i];if(s.to<=0||this.done)return false;s.to--;const r=this.run_[1-i],hot=r>=6;this.mom[i]=hot?8:6;if(hot){this.mom[1-i]=0;this.run_[1-i]=0;}this.add(i,'period',`Timeout ${G.teams[s.tid].short}${hot?` \u2013 stops a ${r}-0 run`:''}`);return true;}
+  timeout(i){const s=this.s[i];if(s.to<=0||this.done)return false;s.to--;for(const t of this.s)for(const p of t.on)t.fat[p.id]=Math.max(0,(t.fat[p.id]||0)-90);const r=this.run_[1-i],hot=r>=6;this.mom[i]=hot?8:6;if(hot){this.mom[1-i]=0;this.run_[1-i]=0;}this.add(i,'period',`Timeout ${G.teams[s.tid].short}${hot?` \u2013 stops a ${r}-0 run`:''}`);return true;}
   crunch(){return !this.done&&this.q>=4&&this.clock<=180;}
 }
 
