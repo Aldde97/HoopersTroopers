@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -3597,3 +3597,95 @@ function bidCardHTML(m){const A=m.act,p=G.players[A.pid],b=G.teams[A.tid],nba=us
   .bdc-step button{width:36px;height:38px}.bdc-step b{min-width:84px;font-size:19px}
   .bdc-neg{flex-direction:column;align-items:stretch}.bdc-cta{width:100%}
   .bdc-btns button{flex:1 1 100%}}`;document.head.appendChild(st);})();
+
+/* Match report as a scoreboard (v535, design "A · Scoreboard"): crests and score, quarter table, player of the game,
+   dressing-room mood and an inline box score. New reports carry m.rep; older ones are read from the subject line. */
+function repData(m){if(m.rep&&G.teams[m.rep.h]&&G.teams[m.rep.a])return m.rep;
+  const x=/^(.*?): (.+) (\d+)–(\d+) (.+)$/.exec(m.subj||'');if(!x)return null;
+  const H=G.teams.find(t=>t&&t.name===x[2]),A=G.teams.find(t=>t&&t.name===x[5]);if(!H||!A)return null;
+  return {h:H.id,a:A.id,hs:+x[3],as:+x[4],lbl:/^(Win|Loss)$/.test(x[1])?'':x[1],pre:m.type==='match'?1:0,u:H.id===G.user?0:A.id===G.user?1:0,old:1};}
+function repCardHTML(m){const R=repData(m),H=G.teams[R.h],A=G.teams[R.a],u=R.u,me=u?R.as:R.hs,op=u?R.hs:R.as,won=me>op;
+  const lbl=R.lbl||(m.body||'').split(/[.(]/)[0]||'Match';
+  const qp=R.qp&&R.qp[0]&&R.qp[0].length?R.qp:null,ql=i=>i<4?'Q'+(i+1):'OT'+(i>4?i-3:'');
+  const row=u=>R.box&&R.box[u]?R.box[u]:[];const top=R.top!=null?G.players[R.top]:null,tb=top?row(u).find(r=>r[0]===R.top):null;
+  const lo=s=>(s?R.as<R.hs:R.hs<R.as)?' lo':'';
+  const IC={smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1.2 1.6 2.5 2.2 4 2.2s2.8-.6 4-2.2"/><path d="M9 9.5h.01M15 9.5h.01"/>',frown:'<circle cx="12" cy="12" r="9"/><path d="M8 16.2c1.2-1.6 2.5-2.2 4-2.2s2.8.6 4 2.2"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',box:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/>'};
+  const ic=(k,c)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c||'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  const mood=R.pre?['clock','Pre-season · does not count','#69717b']:won?['smile','Dressing room happy','#1f9d55']:['frown','We need a response','#d8322b'];
+  const qtab=qp?`<div class="rpc-q" style="--n:${qp[0].length}"><div class="rpc-qh"><span></span>${qp[0].map((_,i)=>`<span>${ql(i)}</span>`).join('')}<span>T</span></div>
+    ${[0,1].map(s=>{const T=s?A:H;return `<div class="rpc-qr${s===u?' me':''}"><span>${crest(T,'')}<b>${esc(T.short)}</b></span>${qp[s].map((v,i)=>`<span class="${v>qp[1-s][i]?'w':''}">${v}</span>`).join('')}<span class="t">${s?R.as:R.hs}</span></div>`;}).join('')}</div>`:'';
+  const stt=(l,v)=>`<div class="rpc-st"><b>${v}</b><small>${l}</small></div>`;
+  const potg=top&&tb?`<button class="rpc-potg" data-act="prof:${top.id}"><span class="rpc-av"><span class="avatar ph">${avatarIn(top,top.no)}</span><em>${ovrTxt(top)}</em></span><span class="rpc-pt"><small>Player of the game</small><b>${esc(pname(top))}</b><span>${esc(top.pos)} · ${tb[1]} min · PIR ${tb[5]}</span></span><span class="rpc-sts">${stt('PTS',tb[2])}${stt('REB',tb[3])}${stt('AST',tb[4])}</span></button>`:'';
+  UI.repBox=UI.repBox||{};const open=!!UI.repBox[m.id],hasBox=row(0).length&&row(1).length;
+  const btab=s=>{const T=s?A:H,rs=row(s).slice().sort((a,b)=>b[1]-a[1]);return `<div class="rpc-bt"><div class="rpc-bth">${crest(T,'')}<b>${esc(T.name)}</b></div><table><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PIR</th></tr></thead><tbody>${rs.map(r=>{const p=G.players[r[0]];return `<tr${r[0]===R.top?' class="top"':''}><td>${p?`<button class="lnk" data-act="prof:${p.id}">${esc(sname(p))}</button>`:'–'}</td><td>${r[1]}</td><td><b>${r[2]}</b></td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`;}).join('')}</tbody></table></div>`;};
+  return `<div class="rpc">
+   <div class="rpc-hero"><div class="rpc-top"><span>${esc(lbl)} · ${esc(m.date||'')}</span><span class="rpc-res" style="background:${won?'#1f9d55':'#d8322b'}">${won?'Win':'Loss'}${R.ot?' · OT':''}</span></div>
+     <div class="rpc-row"><button class="rpc-tm${lo(0)}" data-act="club:${H.id}">${crest(H,'dk')}<b>${esc(H.name)}</b></button>
+       <div class="rpc-sc"><span class="${lo(0).trim()}">${R.hs}</span><i>–</i><span class="${lo(1).trim()}">${R.as}</span></div>
+       <button class="rpc-tm${lo(1)}" data-act="club:${A.id}">${crest(A,'dk')}<b>${esc(A.name)}</b></button></div></div>
+   <div class="rpc-body">${qtab}${potg}${R.old?`<p class="rpc-txt">${esc(m.body||'')}</p>`:''}
+     <div class="rpc-foot"><span class="rpc-mood" style="color:${mood[2]};border-color:${mood[2]}55;background:${mood[2]}14">${ic(mood[0],mood[2])}${mood[1]}</span>${hasBox?`<button class="rpc-btn${open?' on':''}" data-act="repbox:${m.id}" aria-expanded="${open}">${ic('box')}${open?'Hide box score':'Box score'}</button>`:''}</div>
+     ${open&&hasBox?`<div class="rpc-box">${btab(u)}${btab(1-u)}</div>`:''}
+   </div></div>`;}
+ACT.repbox=function(id){UI.repBox=UI.repBox||{};UI.repBox[+id]=!UI.repBox[+id];render();};
+/* dark club logos that vanish on the dark scoreboard get a soft light outline, only those */
+const REPDK={};function repDark(img){const k=(img.currentSrc||img.src).slice(-80);if(REPDK[k]!=null)return REPDK[k];let v=false;
+  try{const N=40,c=document.createElement('canvas');c.width=N;c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,N,N);const d=x.getImageData(0,0,N,N).data;let op=0,lum=0,br=0;
+    for(let i=0;i<d.length;i+=4){if(d[i+3]<140)continue;op++;const L=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255;lum+=L;if(L>.55)br++;}
+    v=op>40&&lum/op<.38&&br/op<.25;}catch(e){v=false;}return REPDK[k]=v;}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{document.querySelectorAll('.rpc-hero img.crest').forEach(img=>whenLoaded(img,()=>{if(repDark(img))img.classList.add('rpc-lift');}));}catch(e){}return r;};}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.rpc){padding:0!important}.rpc{display:flex;flex-direction:column}
+.rpc-hero{background:linear-gradient(120deg,#14171c,#1d222a);color:#fff;padding:18px 24px 22px}
+.rpc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;font:800 12px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#9aa3ae}
+.rpc-res{flex:none;font:800 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:3px;color:#fff}
+.rpc-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px}
+.rpc-tm{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:none;border:0;color:#fff;padding:0;cursor:pointer;font:inherit;min-width:0}
+.rpc-tm .crest{width:72px;height:72px}
+.rpc-tm img.crest.rpc-lift{filter:drop-shadow(0 0 1px #ffffffcc) drop-shadow(0 0 7px #ffffff55)}
+.rpc-tm b{font:800 18px/1.1 var(--fd);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
+.rpc-tm.lo{opacity:.55}
+.rpc-sc{display:flex;align-items:center;gap:12px;font:800 64px/1 var(--fd);white-space:nowrap}
+.rpc-sc i{font-style:normal;font-size:38px;color:#5b6370}.rpc-sc .lo{color:#7a828d}
+.rpc-body{padding:20px 24px;display:flex;flex-direction:column;gap:18px}
+.rpc-q{font:700 14px var(--fd)}
+.rpc-qh,.rpc-qr{display:grid;grid-template-columns:1.6fr repeat(var(--n),1fr) 1fr;align-items:center}
+.rpc-qh span{font:800 12px var(--fd);letter-spacing:.14em;color:var(--mut);text-align:center}
+.rpc-qr{padding:7px 0;border-top:1px solid var(--line)}
+.rpc-qr span{text-align:center;color:var(--mut);font-size:17px}
+.rpc-qr span:first-child{display:flex;align-items:center;gap:8px;text-align:left;color:var(--tx)}
+.rpc-qr span:first-child .crest{width:24px;height:24px;flex:none}
+.rpc-qr span.w,.rpc-qr .t{color:var(--tx);font-weight:800}.rpc-qr .t{font-size:19px}
+.rpc-qr.me{background:#ff7a000f}
+.rpc-potg{display:flex;align-items:center;gap:16px;padding:14px 16px;background:var(--soft);border:0;border-radius:4px;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.rpc-av{position:relative;width:70px;height:70px;flex:none}
+.rpc-av .avatar{width:70px!important;height:70px!important;border-radius:50%;overflow:hidden;border:3px solid var(--or);box-sizing:border-box;box-shadow:none!important;font-size:20px}
+.rpc-av em{position:absolute;right:-6px;bottom:-4px;background:#ffcf5a;color:#14171c;font:800 13px var(--fd);font-style:normal;padding:2px 5px;border-radius:4px}
+.rpc-pt{flex:1;min-width:0;display:block}.rpc-pt small{display:block;font:800 11.5px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--or)}
+.rpc-pt b{display:block;font:800 22px var(--fd);text-transform:uppercase;letter-spacing:.02em}
+.rpc-pt span{font:600 13px var(--fb);color:var(--mut)}
+.rpc-sts{display:flex;gap:8px}
+.rpc-st{width:62px;padding:8px 0;background:var(--card);border:1px solid var(--line);border-radius:4px;text-align:center}
+.rpc-st b{display:block;font:800 24px/1 var(--fd)}.rpc-st small{font:800 11px var(--fd);letter-spacing:.14em;color:var(--mut)}
+.rpc-txt{margin:0;line-height:1.6;color:var(--mut)}
+.rpc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rpc-mood{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid;border-radius:20px;font:700 14px var(--fb)}
+.rpc-btn{height:42px;padding:0 16px;border:2px solid var(--tx);background:var(--card);color:var(--tx);font:800 14px var(--fd);letter-spacing:.08em;text-transform:uppercase;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.rpc-btn.on{background:var(--tx);color:#fff}
+.rpc-box{display:flex;flex-direction:column;gap:16px}
+.rpc-bth{display:flex;align-items:center;gap:8px;margin-bottom:6px}.rpc-bth .crest{width:22px;height:22px}.rpc-bth b{font:800 15px var(--fd);text-transform:uppercase;letter-spacing:.04em}
+.rpc-bt table{width:100%;border-collapse:collapse;font:500 14px var(--fb)}
+.rpc-bt th{font:800 11.5px var(--fd);letter-spacing:.12em;color:var(--mut);text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+.rpc-bt th:first-child,.rpc-bt td:first-child{text-align:left}
+.rpc-bt td{padding:6px;text-align:right;border-bottom:1px solid var(--line)}
+.rpc-bt tr.top td{background:#ff7a0012}
+.rpc-bt .lnk{font:600 14px var(--fb);text-transform:none;letter-spacing:0;color:var(--tx);padding:0}
+@media(max-width:640px){
+  .rpc-hero{padding:14px 16px 18px}.rpc-row{gap:6px}.rpc-tm .crest{width:48px;height:48px}.rpc-tm b{font-size:14px}
+  .rpc-sc{font-size:44px;gap:6px}.rpc-sc i{font-size:28px}
+  .rpc-body{padding:16px}.rpc-qr span{font-size:15px}.rpc-qr span:first-child .crest{width:20px;height:20px}
+  .rpc-potg{flex-wrap:wrap;gap:12px;padding:12px}.rpc-av{width:58px;height:58px}.rpc-av .avatar{width:58px!important;height:58px!important}
+  .rpc-pt b{font-size:19px}.rpc-sts{width:100%}.rpc-st{flex:1;width:auto}
+  .rpc-foot{flex-direction:column;align-items:stretch}.rpc-mood{justify-content:center}
+  .rpc-bt table{font-size:13px}.rpc-bt th,.rpc-bt td{padding:6px 4px}}`;document.head.appendChild(st);})();

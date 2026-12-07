@@ -3070,6 +3070,7 @@ function userResult(m,r){
   let top=null,tv=-99;for(const p of me.ord){const b=me.box[p.id];if(b.sec>0&&pir(b)>tv){tv=pir(b);top=p;}}
   const tb=me.box[top.id],H=G.teams[r.h],A=G.teams[r.a];
   msg('Match Report',`${won?'Win':'Loss'}: ${H.name} ${r.hs}\u2013${r.as} ${A.name}`,`${KINDN[r.kind]}${r.ot?' (overtime)':''}. ${pname(top)} led us with ${tb.pts} points, ${tb.reb} rebounds and ${tb.ast} assists (PIR ${pir(tb)}).${won?' The dressing room is happy.':' We need a response next game.'}`,'res');
+  try{const cb0=s=>s.ord.filter(p=>s.box[p.id].sec>0).map(p=>{const b=s.box[p.id];return [p.id,Math.round(b.sec/60),b.pts,b.reb,b.ast,pir(b)];});G.inbox[0].rep={h:r.h,a:r.a,hs:r.hs,as:r.as,ot:!!r.ot,lbl:stepLabel(),u:ui,qp:m.qp,top:top.id,box:[cb0(m.s[0]),cb0(m.s[1])]};}catch(e){}
   const cb=s=>s.ord.filter(p=>s.box[p.id].sec>0).map(p=>{const b=s.box[p.id];return [p.id,Math.round(b.sec/60),b.pts,b.reb,b.ast,pir(b)];});
   G.lastGame={label:stepLabel(),h:r.h,a:r.a,hs:r.hs,as:r.as,qp:m.qp,top:top.id,box:[cb(m.s[0]),cb(m.s[1])]};
   try{feedResult(r,won,me,op,top,tb,m);}catch(e){console.error(e);}
@@ -5564,6 +5565,7 @@ function preApply(m,g){restDone();const P=G.pre,ui=m.s[0].tid===G.user?0:1,me=m.
   P.res.push({h:m.s[0].tid,a:m.s[1].tid,hs:m.s[0].pts,as:m.s[1].pts,t:g.t,lbl:preLabel(g)});
   let top=null,tv=-99;for(const p of me.ord){const b=me.box[p.id];if(b&&b.sec>0&&pir(b)>tv){tv=pir(b);top=p;}}
   msg('Match Report',`${preLabel(g)}: ${G.teams[m.s[0].tid].name} ${m.s[0].pts}–${m.s[1].pts} ${G.teams[m.s[1].tid].name}`,`${won?'Win':'Loss'} in pre-season. ${top?`${pname(top)} had ${me.box[top.id].pts} points.`:''} Pre-season games do not count for any table or for player statistics.`,'match');
+  try{if(top){const cb0=s=>s.ord.filter(p=>s.box[p.id]&&s.box[p.id].sec>0).map(p=>{const b=s.box[p.id];return [p.id,Math.round(b.sec/60),b.pts,b.reb,b.ast,pir(b)];});G.inbox[0].rep={h:m.s[0].tid,a:m.s[1].tid,hs:m.s[0].pts,as:m.s[1].pts,lbl:preLabel(g),pre:1,u:ui,qp:m.qp,top:top.id,box:[cb0(m.s[0]),cb0(m.s[1])]};}}catch(e){}
   const cb=s=>s.ord.filter(p=>s.box[p.id]&&s.box[p.id].sec>0).map(p=>{const b=s.box[p.id];return [p.id,Math.round(b.sec/60),b.pts,b.reb,b.ast,pir(b)];});
   if(top)G.lastGame={label:preLabel(g),h:m.s[0].tid,a:m.s[1].tid,hs:m.s[0].pts,as:m.s[1].pts,qp:m.qp,top:top.id,box:[cb(m.s[0]),cb(m.s[1])]};
   const T=preT();if(!T)return;
