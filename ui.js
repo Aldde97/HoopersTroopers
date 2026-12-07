@@ -70,7 +70,7 @@ function topbTools(){const nt=typeof ntMode==='function'&&ntMode(),J=G&&G.nt&&G.
   else if(J)sw=`<button class="topb-b topb-sw" data-act="ntmode" title="National team">${ntFlag(J.c,30)}<span>Nat. team</span></button>`;
   return `<div class="topb-tl">${sw}<button class="topb-b" data-act="settings" title="Settings" aria-label="Settings">${iIc('gear')}</button><button class="topb-b" data-act="savegame" title="Saved automatically" aria-label="Saved automatically, open your careers">${IC.save}</button></div>`;}
 /* ---------- settings (kept in this browser, apart from the saved career) ---------- */
-var BMSET=(()=>{const d={txt:1,speed:1,snd:0,cur:''};try{const s=JSON.parse(localStorage.getItem('bm-settings-v1')||'{}');for(const k in d)if(s[k]!=null)d[k]=s[k];}catch(e){}return d;})();
+var BMSET=(()=>{const d={txt:1,speed:1,snd:0,cur:'',autoRot:1};try{const s=JSON.parse(localStorage.getItem('bm-settings-v1')||'{}');for(const k in d)if(s[k]!=null)d[k]=s[k];}catch(e){}return d;})();
 function setSave(){try{localStorage.setItem('bm-settings-v1',JSON.stringify(BMSET));}catch(e){}}
 // Text size zooms the page. Media queries still see the real window, so the layout breakpoints are repeated as classes for the width that is left.
 function setApply(){let z=[1,1.1,1.2].includes(+BMSET.txt)?+BMSET.txt:1;if(window.innerWidth<700)z=Math.min(z,1.1);const R=document.documentElement,w=window.innerWidth/z;R.style.setProperty('--z',z);document.body.style.zoom=z===1?'':z;
@@ -1541,7 +1541,7 @@ function subsHTML(M){const m=M.m,ui=m.manual,s=m.s[ui],T=G.teams[s.tid],hc=lum(T
   const gas=p=>Math.round(clamp(100-(s.fat[p.id]||0)/12,0,100)/10)*10,gc=g=>g>=70?'#3ecb7c':g>=40?'#e0a400':'#ff5a52';
   const row=(p,on)=>{const g=gas(p),o=s.out[p.id],b=s.box[p.id];return `<button class="lu-p${sel===p.id?' sel':''}${o?' out':''}" data-act="${on?'lsubo':'lsubi'}:${p.id}" ${o?'disabled':''}><span class="lu-no">${p.no}</span><span class="lu-n"><b>${esc(sname(p))}</b><small>${p.pos} · ${Math.floor(b.sec/60)} min · OVR ${ovrTxt(p)}</small></span>${o?'<em>Fouled out</em>':`${dots(p)}<span class="lu-g"><i style="width:${g}%;background:${gc(g)}"></i></span>`}</button>`;};
   const bench=s.ord.slice(0,13).filter(p=>!s.on.includes(p));
-  return `<section class="lu" style="--lu1:${hc}"><header><div><b>Line-up</b><small>${s.man?'You pick the line-up':'Auto rotation'} · team fouls ${s.tf}${s.tf>=4?' · next one is free throws':''}</small></div>${s.man?'<button class="lu-auto" data-act="lauto">Back to auto</button>':''}</header>
+  return `<section class="lu" style="--lu1:${hc}"><header><div><b>Line-up</b><small>${s.man?'You pick the line-up':'Auto rotation'} · team fouls ${s.tf}${s.tf>=4?' · next one is free throws':''}</small></div><button class="lu-sw${s.man?'':' on'}" data-act="lautotog" role="switch" aria-checked="${!s.man}" title="${s.man?'Auto subs are off: you make every substitution':'Auto subs are on: the coach rotates by minutes and fatigue'}"><span>Auto subs</span><i></i></button></header>
   <div class="lu-l"><small>On court${sel?' · now pick who comes in':' · tap who comes off'}</small>${s.on.map(p=>row(p,true)).join('')}</div>${bench.length?`<div class="lu-l"><small>Bench</small>${bench.map(p=>row(p,false)).join('')}</div>`:''}</section>`;}
 function crunchHTML(M){const m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G.user)?0:1;if(!m.crunch())return '';const me=m.s[ui],opp=m.s[1-ui],diff=me.pts-opp.pts,armed=m.play[ui];
   const who=k=>{const p=m.playPick(me,k);return p?` \u00b7 ${sname(p)}`:'';};
@@ -3494,3 +3494,15 @@ try{setApply();}catch(e){}
 
 /* nationality filter styles */
 (function(){const st=document.createElement('style');st.textContent=`.trnat{display:flex;align-items:center;gap:8px}.trnc{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}`;document.head.appendChild(st);})();
+
+/* Auto-subs switch in the live line-up panel (player request on Discord): visible from tip-off, remembered for the next games (BMSET.autoRot). */
+Object.assign(ACT,{lautotog(){const M=UI.match;if(!M||!M.m)return;const m=M.m,i=m.manual,s=m.s[i];if(!s)return;M.subOut=null;
+  if(s.man){m.autoSubs(i);BMSET.autoRot=1;toast('Auto subs on: the rotation runs by itself');}
+  else{s.man=true;BMSET.autoRot=0;toast('Auto subs off: you make every substitution');}
+  setSave();updMatch();}});
+{const _bm=beginMatch;beginMatch=function(live){const r=_bm.apply(this,arguments);try{const m=UI.match&&UI.match.m;if(live&&m&&m.manual>=0&&!BMSET.autoRot){m.s[m.manual].man=true;updMatch();}}catch(e){console.error(e);}return r;};}
+(function(){const st=document.createElement('style');st.textContent=`
+.lu-sw{flex:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:#ffffff1a;color:#fff;border:0;border-radius:16px;padding:5px 6px 5px 12px;font:800 12px var(--fd);letter-spacing:.05em;text-transform:uppercase}
+.lu-sw i{position:relative;width:34px;height:20px;border-radius:10px;background:#ffffff40;transition:background .15s}
+.lu-sw i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.lu-sw.on i{background:#3ecb7c}.lu-sw.on i::after{left:16px}`;document.head.appendChild(st);})();
