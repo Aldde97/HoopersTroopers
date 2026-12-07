@@ -339,7 +339,7 @@ function nextMatchCard(){
   return card('Next match',`<div class="nm-top"><div class="comp">${compName(f)}<span>${kindLine(f)}</span></div><span class="tag">${apMatchTag(f)?apMatchTag(f)+' \u00b7 ':''}${derbyOf(f.h,f.a)?'DERBY \u00b7 ':''}${f.h===G.user&&!f.neutral?'Home':f.neutral?'Neutral':'Away'}</span></div>${derbyOf(f.h,f.a)&&f.kind!=='pre'?derbyBar(f):''}
   ${versusHTML(f)}${probHTML(f)}
   ${nmFacts(f,opp)}
-  <div class="nm-btns nm-b2"><button class="btn p" data-act="continue">Play match</button><button class="btn" data-act="tab:tactics">Set tactics</button><button class="btn" data-act="tab:squad">Rotation</button></div>`,lnk('tab:comp','Schedule'));}
+  <div class="nm-btns nm-b2"><button class="btn p" data-act="continue">Play match</button><button class="btn" data-act="tab:tactics">Set tactics</button><button class="btn" data-act="tab:squad">Rotation</button></div>`,lnk('gosched','Schedule'));}
 function fixturesCard(){
   const U=G.user,UL=nlUser(),past=G.res.concat(G.dom?G.dom.res:[],G.bih?G.bih.res:[],UL?UL.res:[],G.ec?G.ec.res:[],G.bcl?G.bcl.res:[],G.fec?G.fec.res:[]).filter(r=>r[0]===U||r[1]===U).sort((x,y)=>(x[5]||0)-(y[5]||0)).slice(-2),items=[];
   for(const r of past){const home=r[0]===U,opp=G.teams[home?r[1]:r[0]],won=(home?r[2]>r[3]:r[3]>r[2]);items.push(`<div><small>${isNlK(r[4])&&UL?`${NLCFG[UL.code].short}${r[4]==='nlpo'?' Playoffs':''}`:KINDN[r[4]]}</small><b>${apPre(opp.id)}${esc(opp.name)}</b><span>${home?'H':'A'} \u00b7 ${r[2]}\u2013${r[3]}</span><em class="res ${won?'W':'L'}" style="font-style:normal;background:${won?'var(--g)':'var(--r)'}">${won?'W':'L'}</em></div>`);}
@@ -355,7 +355,7 @@ function fixturesCard(){
     if(onD)seq.shift();
     for(const [k,r] of seq){if(items.length>=5)break;const sc=k==='el'?G.schedule:D.sched;const g=(sc[r]||[]).find(x=>(x[0]===U||x[1]===U)&&x[0]>=0&&x[1]>=0);if(!g)continue;const home=g[0]===U;items.push(`<div><small>${k==='el'?'EuroLeague':dl} \u00b7 Round ${r+1}</small><b>${esc(G.teams[home?g[1]:g[0]].name)}</b><span>${home?'H':'A'}</span></div>`);}}
   if(!items.length)return '';
-  return card('Fixtures & results',`<div class="fx">${items.join('')}</div>`,lnk('tab:comp','Full schedule'));}
+  return card('Fixtures & results',`<div class="fx">${items.join('')}</div>`,lnk('gosched','Full schedule'));}
 function resultsCard(){const L=G.lastResults;if(!L)return '';
   return card(`Results \u00b7 ${L.label}`,`<div class="rg">${L.list.map(r=>{const H=G.teams[r.h],A=G.teams[r.a],hw=r.hs>r.as;const me=x=>x===G.user?' me':'';return `<div><span class="tm click${hw?' w':''}${me(r.h)}" data-act="club:${r.h}">${mini(H)}<span class="nm">${esc(H.name)}</span></span><span class="sc">${r.hs}\u2013${r.as}${r.ot?' OT':''}</span><span class="tm r click${hw?'':' w'}${me(r.a)}" data-act="club:${r.a}"><span class="nm">${esc(A.name)}</span>${mini(A)}</span></div>`;}).join('')}</div>`);}
 function standingsRows(compact){return standings().map((t,i)=>`<tr class="click ${t.id===G.user?'me':i<6?'z1':i<10?'z2':''}" data-act="club:${t.id}"><td class="rk">${i+1}</td><td>${mini(t)}${esc(compact?t.name:t.name)}</td><td class="n">${t.w}</td><td class="n">${t.l}</td>${compact?'':`<td class="n">${t.pf}</td><td class="n">${t.pa}</td>`}<td class="n">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td><td>${form(t.form.slice(compact?-3:-5))}</td></tr>`).join('');}
@@ -3517,3 +3517,9 @@ Object.assign(ACT,{lautotog(){const M=UI.match;if(!M||!M.m)return;const m=M.m,i=
 @media(max-width:900px){.se-l{display:inline}.br-top .br-ab{display:contents}.br-ab .br-to{grid-column:2;grid-row:1}
   .gm3-rail.open .br-ab .br-se{display:block;grid-column:1/-1;grid-row:2;height:40px;margin-top:4px;font-size:13px}
   .gm3-rail.open .br-ab .br-se.arm{font-size:14px}}`;document.head.appendChild(st);})();
+
+/* Schedule links on the home screen (player report: they opened the league table): open the Schedule tab of the club's own competition, at the current round. EuroLeague clubs land on the EuroLeague schedule. */
+ACT.gosched=function(){const inEL=!G.teams[G.user].dom,lk=inEL?'table':myLeagueKey(),sub={bih:'bcomp',kls:'kcomp',aba:'dcomp',aba2:'d2comp'};
+  if(!lk||lk==='table'){UI.comp='sched';UI.fixR=null;}
+  else{UI.comp=lk;UI[sub[lk]||'gcomp']='sched';UI.gfixR=UI.bfixR=UI.kfixR=UI.dfixR=UI.d2fixR=null;}
+  UI.more=false;ACT.tab('comp');window.scrollTo(0,0);};
