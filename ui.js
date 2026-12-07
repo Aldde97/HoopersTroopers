@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -3523,3 +3523,77 @@ ACT.gosched=function(){const inEL=!G.teams[G.user].dom,lk=inEL?'table':myLeagueK
   if(!lk||lk==='table'){UI.comp='sched';UI.fixR=null;}
   else{UI.comp=lk;UI[sub[lk]||'gcomp']='sched';UI.gfixR=UI.bfixR=UI.kfixR=UI.dfixR=UI.d2fixR=null;}
   UI.more=false;ACT.tab('comp');window.scrollTo(0,0);};
+
+/* Transfer bid as a deal card (v534, design "A · Deal card"): buyer crest -> player portrait, the bid large,
+   a bar with their bid / market value / your ask, round dots, the counter stepper and the actions. Same actions as before. */
+function bidCardHTML(m){const A=m.act,p=G.players[A.pid],b=G.teams[A.tid],nba=userNBA();
+  const st=A.fee>=1e6?50000:A.fee>=3e5?20000:10000;UI.bidAsk=UI.bidAsk||{};if(UI.bidAsk[m.id]==null||UI.bidAsk[m.id]<=A.fee)UI.bidAsk[m.id]=Math.round(A.fee*1.15/st)*st;const ask=UI.bidAsk[m.id];
+  const open=!m.done,neg=open&&!A.final&&!A.agreed&&!nba,mv=value(p),yrs=p.yrs||1;
+  const top=Math.max(mv,A.fee,neg?ask:0)*1.25,pc=v=>Math.max(1.5,Math.min(98.5,v/top*100));
+  const rd=Math.min(3,(A.round||0)+(neg?1:0)),dots=[0,1,2].map(i=>`<i class="${i<rd?'on':''}"></i>`).join('');
+  const flag=typeof ntFlag==='function'&&p.nat?ntFlag(p.nat,16):'';
+  const state=m.done?`<span class="bdc-st">${esc(m.done)}</span>`:A.agreed?'<span class="bdc-st ok">Agreed</span>':A.final?'<span class="bdc-st fin">Final offer</span>':'';
+  const lg=(A.log||[]).map((l,i,x)=>`<li${i===x.length-1?' class="on"':''}>${esc(l)}</li>`).join('');
+  const leg=(c,t,v)=>`<span><i style="background:${c}"></i>${t} <b>${eur(v)}</b></span>`;
+  return `<div class="bdc">
+   <div class="bdc-hero">
+     <div class="bdc-side">${crest(b,'dk')}<div><small>Bid from · ${esc(m.date||'')}</small><b>${esc(b.name)}</b></div></div>
+     <div class="bdc-arr" aria-hidden="true"><svg width="54" height="22" viewBox="0 0 54 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M52 11H4M12 3L4 11l8 8"/></svg>Want</div>
+     <button class="bdc-side r" data-act="prof:${p.id}" aria-label="View ${esc(pname(p))}"><div><small>${esc(p.pos)} · ${p.age} yrs</small><b>${esc(pname(p))}</b><div class="bdc-chips">${p.nat?`<span>${flag}${esc(p.nat)}</span>`:''}<span>${yrs} yr${yrs>1?'s':''} left</span></div></div><span class="bdc-pl"><span class="avatar ph">${avatarIn(p,p.no)}</span><em>${ovrTxt(p)}</em></span></button>
+   </div>
+   <div class="bdc-body">
+     <div class="bdc-big"><div><small>Their bid</small><b>${eur(A.fee)}</b>${state}</div>${nba?'':`<div class="bdc-rd"><small>Round</small><span>${dots}</span></div>`}</div>
+     <div><div class="bdc-bar"><div class="bdc-fill" style="width:${pc(A.fee)}%"></div><div class="bdc-mk mv" style="left:${pc(mv)}%"></div>${neg?`<div class="bdc-mk ask" style="left:${pc(ask)}%"></div>`:''}</div>
+       <div class="bdc-leg">${leg('var(--or)','Their bid',A.fee)}${leg('#8a929d','Market value',mv)}${neg?leg('var(--tx)','Your ask',ask):''}</div></div>
+     ${lg?`<ul class="bdc-log">${lg}</ul>`:''}
+     ${neg?`<div class="bdc-neg"><div><small>Counter with</small><div class="bdc-step"><button data-act="bidamt:${m.id}:-${st*5}" aria-label="Lower a lot">−−</button><button data-act="bidamt:${m.id}:-${st}" aria-label="Lower">−</button><b>${eur(ask)}</b><button data-act="bidamt:${m.id}:${st}" aria-label="Raise">+</button><button data-act="bidamt:${m.id}:${st*5}" aria-label="Raise a lot">++</button></div><span class="bdc-hint">Ask too much and they may walk away</span></div><button class="bdc-cta" data-act="bidask:${m.id}">Counter-offer</button></div>`:''}
+     ${open?`<div class="bdc-btns"><button class="p" data-act="accept:${m.id}">Accept ${eur(A.fee)}</button>${p.age<=24&&!nba?`<button data-act="acceptso:${m.id}">${eur(r10k(A.fee*.9))} + 20% sell-on</button>`:''}<button data-act="decline:${m.id}">Decline</button><button class="g" data-act="prof:${p.id}">View player</button></div>`:''}
+   </div></div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.bdc){padding:0!important}.bdc{display:flex;flex-direction:column}
+.bdc-hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:22px 24px;background:linear-gradient(120deg,#14171c 0%,#1d222a 60%,#26201a 100%);color:#fff}
+.bdc-side{display:flex;align-items:center;gap:14px;min-width:0}
+.bdc-side.r{justify-content:flex-end;text-align:right;background:none;border:0;color:inherit;padding:0;cursor:pointer;font:inherit}
+.bdc-side .crest{width:64px;height:64px;flex:none}
+.bdc-side small{display:block;font:700 12px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#9aa3ae}
+.bdc-side b{display:block;font:800 22px/1.1 var(--fd);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.bdc-arr{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--or);font:800 12px var(--fd);letter-spacing:.14em;text-transform:uppercase}
+.bdc-chips{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.bdc-chips span{display:inline-flex;align-items:center;gap:5px;background:#ffffff14;border:1px solid #ffffff24;padding:2px 7px;border-radius:3px;font:700 12px var(--fb);color:#e3e7eb}
+.bdc-pl{position:relative;width:76px;height:76px;flex:none}
+.bdc-pl .avatar{width:76px!important;height:76px!important;border-radius:50%;overflow:hidden;border:3px solid var(--or);box-shadow:none!important;font-size:22px;box-sizing:border-box}
+.bdc-pl em{position:absolute;right:-6px;bottom:-4px;background:#ffcf5a;color:#14171c;font:800 15px var(--fd);font-style:normal;padding:2px 6px;border-radius:4px}
+.bdc-body{padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+.bdc-big{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.bdc-big small,.bdc-neg small{display:block;font:800 12px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.bdc-big b{font:800 44px/1 var(--fd);color:var(--tx);margin-right:10px}
+.bdc-st{display:inline-block;vertical-align:10px;font:800 12px var(--fd);letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:3px;background:var(--soft);color:var(--mut)}
+.bdc-st.ok{background:#3ecb7c22;color:#1f8a4e}.bdc-st.fin{background:#ff7a0022;color:#c25600}
+.bdc-rd{text-align:right}.bdc-rd span{display:inline-flex;gap:5px}.bdc-rd i{width:11px;height:11px;border-radius:50%;background:var(--line)}.bdc-rd i.on{background:var(--or)}
+.bdc-bar{position:relative;height:12px;border-radius:6px;background:var(--line)}
+.bdc-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--or)}
+.bdc-mk{position:absolute;top:-6px;width:3px;height:24px;margin-left:-1px;border-radius:2px}
+.bdc-mk.mv{background:#8a929d}.bdc-mk.ask{background:var(--tx)}
+.bdc-leg{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;font:600 12.5px var(--fb);color:var(--mut);margin-top:9px}
+.bdc-leg b{color:var(--tx)}.bdc-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bdc-log{list-style:none;margin:0;padding:12px 14px;border-left:3px solid var(--line);background:var(--soft);display:flex;flex-direction:column;gap:6px;font:500 14px/1.45 var(--fb);color:var(--mut)}
+.bdc-log li.on{color:var(--tx);font-weight:600}
+.bdc-neg{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;background:var(--soft);border-radius:4px}
+.bdc-step{display:flex;align-items:center;gap:6px}
+.bdc-step button{width:40px;height:40px;border:1px solid #cfd4db;background:var(--card);color:var(--tx);font:800 15px var(--fd);border-radius:3px;cursor:pointer}
+.bdc-step b{min-width:100px;text-align:center;font:800 22px var(--fd);white-space:nowrap;color:var(--tx)}
+.bdc-hint{display:block;margin-top:6px;font:500 12.5px var(--fb);color:var(--mut)}
+.bdc-cta{height:42px;padding:0 18px;border:0;background:var(--tx);color:#fff;font:800 14px var(--fd);letter-spacing:.08em;text-transform:uppercase;border-radius:3px;cursor:pointer}
+.bdc-btns{display:flex;gap:10px;flex-wrap:wrap}
+.bdc-btns button{min-height:46px;padding:0 18px;font:800 15px var(--fd);letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--tx);background:var(--card);color:var(--tx);border-radius:3px;cursor:pointer}
+.bdc-btns .p{background:var(--or);border-color:var(--or);color:#fff;flex:1 1 180px}
+.bdc-btns .g{border-color:var(--line);color:var(--mut)}
+@media(max-width:640px){
+  .bdc-hero{grid-template-columns:minmax(0,1fr);padding:18px}
+  .bdc-arr{flex-direction:row;justify-content:flex-start;gap:8px}.bdc-arr svg{transform:rotate(90deg) scale(.7)}
+  .bdc-side.r{flex-direction:row-reverse;justify-content:flex-end;text-align:left}.bdc-chips{justify-content:flex-start}
+  .bdc-side .crest{width:52px;height:52px}
+  .bdc-body{padding:18px}.bdc-big b{font-size:36px}
+  .bdc-step button{width:36px;height:38px}.bdc-step b{min-width:84px;font-size:19px}
+  .bdc-neg{flex-direction:column;align-items:stretch}.bdc-cta{width:100%}
+  .bdc-btns button{flex:1 1 100%}}`;document.head.appendChild(st);})();
