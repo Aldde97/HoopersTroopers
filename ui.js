@@ -3428,7 +3428,7 @@ ACT.nbbtab=function(k){UI.nbbTab=k;render();};
   .nbb-t{padding:8px 10px;font-size:14.5px}.nbb-t .mini{width:24px;height:24px}}`;document.head.appendChild(st);})();
 /* v492 nationality fixes: shown nation (NAT_FIX, applied at start and load) and national-team eligibility (NT_FED).
    Dino Radoncic plays for Montenegro; Arguster Daniels IV is American; Dylan Ennis holds a Serbian passport but has played for Jamaica. */
-window.NAT_FIX=Object.assign(window.NAT_FIX||{},{'Dino Radoncic':'MNE','Arguster Daniels IV':'USA','Arguster Daniels':'USA','Duane Washington Jr.':'USA','Duane Washington':'USA'});
+window.NAT_FIX=Object.assign(window.NAT_FIX||{},{'Dino Radoncic':'MNE','Arguster Daniels IV':'USA','Arguster Daniels':'USA','Duane Washington Jr.':'USA','Duane Washington':'USA','Alen Hadzibegovic':'QAT'});
 /* v493: American-born players with a passport of the country (for league quotas) count as naturalised for the national team:
    FIBA allows one naturalised player per team, so the game now calls up at most one of them. */
 try{['Darius McGhee','Justin McCaw','Quincy Ballard','Wesley Van Beck','Zach LeDay','Kyle Castlin','Kyle Anderson','Dylan Osetkowski','Nick Weiler-Babb',
