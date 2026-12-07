@@ -2344,7 +2344,7 @@ function matchHTML(){const M=UI.match,m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G
   // during crunch time the Plays tab opens by itself (until the coach picks another tab in this game)
   let tab=UI.mTab||'plays';if(live&&m.crunch()&&UI.mTabCr!==M)tab='plays';if(tab==='lineup'&&!lineup)tab='plays';
   const top=live?`<div class="br-sp">${[1,2,4].map(s=>`<button class="${M.speed==s&&!M.paused?'on':''}" data-act="speed:${s}">${s}×</button>`).join('')}<button class="${M.paused?'on':''}" data-act="pause" aria-label="${M.paused?'Paused':'Pause'}">${M.paused?'▶':'❚❚'}</button></div>
-    <div class="br-ab"><button class="br-to" data-act="timeout" ${me.to<=0?'disabled':''}>Timeout · ${me.to} left</button><button class="br-se" data-act="simend">Sim to end</button></div>`
+    <div class="br-ab">${(()=>{const arm=M.seArm&&Date.now()<M.seArm;return `<button class="br-se${arm?' arm':''}" data-act="simend">${arm?'Tap again<span class="se-l"> to sim to the end</span>':'Sim to end'}</button>`;})()}<button class="br-to" data-act="timeout" ${me.to<=0?'disabled':''}>Timeout · ${me.to} left</button></div>`
    :`<button class="br-go" data-act="matchdone">Continue</button><p class="br-n">Results from the other games come in when you continue.</p>`;
   const tb=(k,l)=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="mtab:${k}">${l}</button>`;
   const tactics=`<div class="lbl">Pace</div>${seg('pace')}<div class="lbl">Offense</div>${seg('focus')}<div class="lbl">Defense</div>${seg('def')}<div class="lbl">Double team</div><div class="seg" style="flex-wrap:wrap"><button class="${m.dbl[ui]==null?'on':''}" data-act="ldbl:">Nobody</button>${m.s[1-ui].ord.slice().sort((a,b)=>b.o-a.o).slice(0,4).map(p=>`<button class="${m.dbl[ui]===p.id?'on':''}" data-act="ldbl:${p.id}">${esc(sname(p))}</button>`).join('')}</div><p class="br-n">Changes apply from the next possession. A timeout gives a short boost, a bigger one when it stops a run of the other team.</p>`;
@@ -3506,3 +3506,14 @@ Object.assign(ACT,{lautotog(){const M=UI.match;if(!M||!M.m)return;const m=M.m,i=
 .lu-sw i{position:relative;width:34px;height:20px;border-radius:10px;background:#ffffff40;transition:background .15s}
 .lu-sw i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 .lu-sw.on i{background:#3ecb7c}.lu-sw.on i::after{left:16px}`;document.head.appendChild(st);})();
+
+/* Sim to end (player request: pressed it by accident, it sat right under Play/Pause): now on the left, away from Play/Pause (Timeout sits under Play), and needs a second tap within 4 s. */
+{const _se=ACT.simend;ACT.simend=function(){const M=UI.match;if(!M)return;if(M.seArm&&Date.now()<M.seArm){M.seArm=0;return _se.apply(this,arguments);}
+  M.seArm=Date.now()+4000;render();setTimeout(()=>{if(UI.match===M&&M.seArm&&Date.now()>=M.seArm){M.seArm=0;if(!M.m.done)render();}},4100);};}
+(function(){const st=document.createElement('style');st.textContent=`
+.br-se.arm{border-color:var(--or);background:var(--or);color:#fff;animation:brArm .6s ease-in-out infinite alternate}
+@keyframes brArm{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+.se-l{display:none}
+@media(max-width:900px){.se-l{display:inline}.br-top .br-ab{display:contents}.br-ab .br-to{grid-column:2;grid-row:1}
+  .gm3-rail.open .br-ab .br-se{display:block;grid-column:1/-1;grid-row:2;height:40px;margin-top:4px;font-size:13px}
+  .gm3-rail.open .br-ab .br-se.arm{font-size:14px}}`;document.head.appendChild(st);})();
