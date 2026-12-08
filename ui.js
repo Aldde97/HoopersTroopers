@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='nt'&&wnData(m)?wnCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -3737,6 +3737,71 @@ function nwCardHTML(m){const n=nwData(m),p=G.players[n.pid],t=G.teams[n.tid];
   .nwc-foot{padding:12px 14px}.nwc-foot .nwc-k{flex-basis:100%}.nwc-foot .btn{flex:1}}`;document.head.appendChild(st);})();
 
 // national-team squad call-up as a poster: the projected five big, the rest below, squad meters
+// window report card for the national-team "X: 1–1 in the November window" message (m.wn from ntWnSnap; older messages are parsed from the text)
+const WNC={};
+function wnData(m){if(m.wn&&m.wn.c&&m.wn.g&&m.wn.g.length)return m.wn;if(m.id in WNC)return WNC[m.id];let d=null;
+  try{const r=/^(.+): (\d+)–(\d+) in the (.+)$/.exec(m.subj||'');if(r&&/Basketball Federation$/.test(m.from||'')){const code=n=>Object.keys(NTN).find(k=>NTN[k]===n)||null,c=code(r[1]);
+    const g=(m.body||'').replace(/\.$/,'').split(', ').map(x=>{const q=/^(.+?) (\d+)–(\d+) (.+)$/.exec(x);return q?[code(q[1]),code(q[4]),+q[2],+q[3],null]:null;});
+    if(c&&g.length&&g.every(x=>x&&x[0]&&x[1]))d={c,lbl:r[4],g,rows:null,tr:null,fa:null,nx:null};}}catch(e){d=null;}
+  return WNC[m.id]=d;}
+function wnCardHTML(m){const d=wnData(m),c=d.c,N=ntName(c);const [c1]=(typeof NT_COL!=='undefined'&&NT_COL[c])||['#16191f'];
+  const gs=d.g.map(([h,a,hs,as,top])=>{const home=h===c,o=home?a:h,me=home?hs:as,op=home?as:hs;return {home,o,me,op,won:me>op,top};}),wn=gs.filter(g=>g.won).length;
+  const pos=d.rows?d.rows.findIndex(r=>r[0]===c)+1:0,ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+  const ic=k=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${{shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',dn:'<path d="M12 5v14M6 13l6 6 6-6"/>',eq:'<path d="M5 12h14"/>'}[k]}</svg>`;
+  const delta=v=>v[0]==null?'':v[1]>v[0]?`<em class="wnr-up">${ic('up')}+${v[1]-v[0]}</em>`:v[1]<v[0]?`<em class="wnr-dn">${ic('dn')}${v[1]-v[0]}</em>`:`<em class="wnr-eq">${ic('eq')}0</em>`;
+  const meter=(l,k,v)=>`<div class="wnr-met"><div class="wnr-mh">${ic(k)}<span>${l}</span><b>${v[1]}</b>${delta(v)}</div><div class="wnr-bar"><i style="width:${Math.max(3,v[1])}%;background:${v[1]>=60?'#22a06b':v[1]>=40?'#e5a400':'#d64545'}"></i></div></div>`;
+  const game=g=>`<div class="wnr-g${g.won?' wnr-w':''}"><div class="wnr-res">${g.won?'W':'L'}</div><div class="wnr-mid"><b>${g.home?'vs':'@'} ${ntFlag(g.o,22)} <span>${esc(ntName(g.o))}</span></b>${g.top&&g.top[0]?`<small>${esc(g.top.join(' · '))}</small>`:`<small>${g.home?'Home':'Away'}</small>`}</div><div class="wnr-sc"><strong>${g.me}–${g.op}</strong><span>${g.me>g.op?'+':''}${g.me-g.op}</span></div></div>`;
+  const table=d.rows?`<div class="wnr-col"><div class="wnr-grp"><div class="wnr-gh"><span>Group ${esc(d.grp||'')}</span><span>W–L</span><span>+/−</span></div>${d.rows.map((r,i)=>`<div class="wnr-gr${r[0]===c?' wnr-me':''}${i<d.cut?' wnr-q':''}"><span class="wnr-pos">${i+1}</span>${ntFlag(r[0],24)}<b>${esc(ntName(r[0]))}</b><span>${r[1]}–${r[2]}</span><span>${r[3]>0?'+':''}${r[3]}</span></div>`).join('')}${d.cut?`<div class="wnr-note"><i></i>Top ${d.cut} go through</div>`:''}</div></div>`:'';
+  const nx=d.nx&&d.nx.lbl?`<div class="wnr-next">${ic('cal')}<span>Next: <b>${esc(d.nx.lbl)}</b>${d.nx.g&&d.nx.g.length?' · '+d.nx.g.map(([h,a])=>h===c?`vs ${esc(ntName(a))}`:`@ ${esc(ntName(h))}`).join(', '):''}</span></div>`:'';
+  return `<div class="wnr" style="--wc:${c1}"><div class="wnr-cap">${esc(m.from)} · ${esc(m.date)}</div>
+  <div class="wnr-head">${ntFlag(c,48)}<div class="wnr-ti"><span class="wnr-k">${esc(d.lbl)}</span><b>${esc(N)}</b></div><div class="wnr-rec"><strong>${wn}–${gs.length-wn}</strong>${pos?`<span class="wnr-k">${ord(pos)} in group</span>`:''}</div></div>
+  <div class="wnr-body${table?'':' wnr-one'}"><div class="wnr-col"><span class="wnr-k">Results</span>${gs.map(game).join('')}</div>${table}</div>
+  ${d.tr&&d.fa?`<div class="wnr-mets">${meter('Trust','shield',d.tr)}${meter('Fans','heart',d.fa)}</div>`:''}
+  ${nx}<div class="wnr-foot"><button class="btn p" data-act="ntopen">Open national teams</button></div></div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.wnr){padding:0!important}.wnr{display:flex;flex-direction:column;overflow:hidden;border-radius:inherit;color:#16191f}
+.wnr-k{font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:#8a919c}
+.wnr-cap{font:700 11px var(--fb);letter-spacing:.12em;text-transform:uppercase;color:#8a919c;padding:14px 18px 0}
+.wnr-head{display:flex;align-items:center;gap:14px;padding:14px 18px 16px;border-bottom:1px solid #eceef1;background:linear-gradient(90deg,color-mix(in srgb,var(--wc) 9%,transparent),transparent 75%)}
+.wnr .ntfl{border-radius:4px;box-shadow:0 0 0 1px #0000001a;flex:none}
+.wnr-ti{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wnr-ti b{font:900 24px var(--fd);text-transform:uppercase;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wnr-rec{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.wnr-rec strong{font:900 36px/1 var(--fd)}
+.wnr{container-type:inline-size}.wnr-body{display:grid;grid-template-columns:1fr}
+.wnr-col{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.wnr-col+.wnr-col{border-top:1px solid #eceef1}
+@container (min-width:760px){.wnr-body:not(.wnr-one){grid-template-columns:1.25fr 1fr}.wnr-body:not(.wnr-one) .wnr-col+.wnr-col{border-top:0;border-left:1px solid #eceef1}}
+.wnr-g{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#f5f6f8}
+.wnr-res{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font:900 16px var(--fd);color:#fff;background:#d64545;flex:none}
+.wnr-g.wnr-w .wnr-res{background:#22a06b}
+.wnr-mid{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.wnr-mid b{font:800 15px var(--fd);text-transform:uppercase;display:flex;align-items:center;gap:7px;min-width:0}
+.wnr-mid b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wnr-mid small{font:600 12px var(--fb);color:#6b7380;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wnr-sc{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.wnr-sc strong{font:900 22px var(--fd);font-variant-numeric:tabular-nums}
+.wnr-sc span{font:700 11px var(--fb);color:#8a919c}
+.wnr-grp{display:flex;flex-direction:column;font:600 14px var(--fb)}
+.wnr-gh,.wnr-gr{display:grid;grid-template-columns:20px 26px minmax(0,1fr) 40px 38px;align-items:center;gap:8px;padding:6px 8px}
+.wnr-gh{grid-template-columns:minmax(0,1fr) 40px 38px;font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:#8a919c;padding-bottom:4px}
+.wnr-gh span+span,.wnr-gr span:nth-last-child(-n+2){text-align:right;font-variant-numeric:tabular-nums}
+.wnr-gr b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wnr-gr{border-radius:8px}.wnr-gr.wnr-me{background:color-mix(in srgb,var(--wc) 10%,#fff);box-shadow:inset 3px 0 0 var(--wc)}.wnr-gr.wnr-me b{font-weight:800}
+.wnr-pos{font:800 13px var(--fd);color:#98a0ac;text-align:center}.wnr-gr.wnr-q .wnr-pos{color:#1d8a5c}
+.wnr-note{display:flex;align-items:center;gap:6px;font:600 11px var(--fb);color:#8a919c;padding:6px 8px 0}.wnr-note i{width:8px;height:8px;border-radius:50%;background:#1d8a5c}
+.wnr-mets{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px 18px;border-top:1px solid #eceef1}
+.wnr-met{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wnr-mh{display:flex;align-items:center;gap:6px;font:700 12px var(--fb);color:#5a6270;text-transform:uppercase;letter-spacing:.06em}
+.wnr-mh svg{color:#8a919c;flex:none}.wnr-mh b{margin-left:auto;font:800 18px var(--fd);color:#16191f}
+.wnr-up,.wnr-dn,.wnr-eq{display:inline-flex;align-items:center;gap:1px;font:800 12px var(--fb);font-style:normal}.wnr-up svg,.wnr-dn svg,.wnr-eq svg{width:12px;height:12px}
+.wnr-up{color:#1d8a5c}.wnr-dn{color:#c93c3c}.wnr-eq{color:#98a0ac}
+.wnr-bar{height:7px;border-radius:4px;background:#eceef1;overflow:hidden}.wnr-bar i{display:block;height:100%;border-radius:4px}
+.wnr-next{display:flex;align-items:center;gap:8px;padding:0 18px 4px;font:600 13px var(--fb);color:#5a6270}.wnr-next svg{color:#8a919c;flex:none}.wnr-next b{color:#16191f}
+.wnr-mets+.wnr-next{padding-top:0}.wnr-body+.wnr-next{border-top:1px solid #eceef1;padding-top:14px}
+.wnr-foot{padding:14px 18px 18px}.wnr-foot .btn{width:100%}
+@media (max-width:640px){.wnr-cap,.wnr-head,.wnr-col,.wnr-mets,.wnr-foot{padding-left:14px;padding-right:14px}.wnr-next{padding-left:14px;padding-right:14px}
+  .wnr-ti b{font-size:19px}.wnr-rec strong{font-size:30px}.wnr-mets{gap:12px}.wnr-mh span{font-size:11px}}`;document.head.appendChild(st);})();
 const SQC={};
 function sqData(m){if(m.sq){const ids=(m.sq.ids||[]).filter(i=>G.players[i]);return ids.length?{c:m.sq.c,ids,w:m.sq.w}:null;}if(m.id in SQC)return SQC[m.id];let d=null;
   try{const r=/^Squad announced: (.+)$/.exec(m.subj||''),b=/^The twelve for the (.+?): (.+)\. Call-ups are now closed/.exec(m.body||'');

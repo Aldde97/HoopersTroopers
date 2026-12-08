@@ -4785,8 +4785,14 @@ function ntAuto(){const J=G.nt&&G.nt.job,E=ntNextEvent();if(!J||!E||(typeof ntPe
 function ntJobTick(){const J=G.nt&&G.nt.job;if(!J)return;const E=ntNextEvent();if(!E)return;G.nt.rem=G.nt.rem||{};if(G.nt.rem[E.key])return;
   const w=E.w,due=E.og?(E.y===G.season+1&&G.day>=170):w?(w.day>=0?(w.s===G.season&&G.day>=w.day-14):(w.s===G.season+1&&G.day>=170)):(G.nt.cyc.year===G.season+1&&G.day>=170);
   if(!due||ntDl(E))return;G.nt.rem[E.key]=1;msg(`${ntName(J.c)} Basketball Federation`,`Pick your squad: ${E.lbl}`,`Coach, the call-ups for the ${E.lbl} are due. Choose your twelve on the National teams page${E.win?'; players at NBA, EuroLeague and NCAA clubs are not released for this window':', everyone is available'}. If you do not pick, the federation calls up the best twelve.`,'nt');}
+// snapshot for the window report card in the inbox: games with top scorers (live games only), group table, trust and fans, next window
+function ntWnSnap(w,J,C,rs){const c=J.c,day=r=>w.days.findIndex(d=>d.some(([h,a])=>h===r[0]&&a===r[1])),G1=ntGrpAll(C),k=Object.keys(G1).find(k=>G1[k].includes(c));
+  const g=rs.map(r=>{const i=day(r),t=w.box&&i>=0&&w.box[i];return [r[0],r[1],r[2],r[3],t?t.slice(0,2):null];});
+  const rows=k?ntSort(G1[k],C.tab).map(x=>{const q=ntRec(C.tab,x);return [x,q.w,q.l,q.pf-q.pa];}):null,cut=k?(C.pq&&C.pq.promo&&C.pq.promo[k]!=null?C.pq.promo[k]:3):0;
+  const nw=C.wins.find(x=>!x.done&&x!==w&&ntWPlays(x,c)),nx=nw?{lbl:nw.lbl,g:nw.days.flat().filter(p=>p.includes(c)).map(p=>p.slice(0,2))}:null;
+  return {c,lbl:w.lbl,g,grp:k||null,rows,cut,tr:[(w.tr0||[])[0]==null?null:w.tr0[0],J.trust==null?60:J.trust],fa:[(w.tr0||[])[1]==null?null:w.tr0[1],J.fans==null?60:J.fans],nx};}
 function ntJobAfterWindow(w){const J=G.nt.job,C=G.nt.cyc;if(!J)return;const rs=w.res.filter(r=>r[0]===J.c||r[1]===J.c);if(rs.length){const wn=rs.filter(r=>(r[0]===J.c)===(r[2]>r[3])).length;
-  msg(`${ntName(J.c)} Basketball Federation`,`${ntName(J.c)}: ${wn}–${rs.length-wn} in the ${w.lbl}`,rs.map(([h,a,hs,as])=>`${ntName(h)} ${hs}–${as} ${ntName(a)}`).join(', ')+'.','nt');}
+  msg(`${ntName(J.c)} Basketball Federation`,`${ntName(J.c)}: ${wn}–${rs.length-wn} in the ${w.lbl}`,rs.map(([h,a,hs,as])=>`${ntName(h)} ${hs}–${as} ${ntName(a)}`).join(', ')+'.','nt');try{G.inbox[0].wn=ntWnSnap(w,J,C,rs);}catch(e){}}
   if(C.stage==='done'&&J.qd!==C.id&&!ntInPQ(C,J.c)){J.qd=C.id;if((C.qual||[]).concat(...Object.values(ntRgs(C)).map(A=>A.qual||[])).includes(J.c)){J.q=1;J.tgt=ntTarget();msg(`${ntName(J.c)} Basketball Federation`,`${ntName(J.c)} qualified!`,`We are going to the ${ntInAS(C,J.c)?ntAsComp(C,J.c):C.name}. New target: ${J.tgt}.`,'nt');}else ntSack(`${ntName(J.c)} did not qualify for the ${C.name}.`);}}
 function ntJobAfterTournament(T){const J=G.nt.job;if(!J)return;const c=J.c;if(T.kind==='EB'&&!NT_EUR.includes(c))return;if(NT_CUPK.includes(T.kind)&&NT_CUPR[T.kind]!==ntRgOf(c))return;if(!T.field.includes(c)){if(G.nt.job)ntSack(`${ntName(c)} missed the ${T.name}.`);return;}
   const inQF=T.ko.qf.some(r=>r[0]===c||r[1]===c),inSF=T.ko.sf.some(r=>r[0]===c||r[1]===c),r2=T.final2?Object.values(T.final2).some(g=>g.includes(c)):false,r16=(T.ko.r16||T.ko.qq||[]).some(r=>r[0]===c||r[1]===c),m=T.podium.indexOf(c);
@@ -4829,6 +4835,7 @@ function ntQualified(C){const S=ntStrAll(NT_EUR,false),H=C.hosts||[];return Obje
 // one window: call-ups (in season), two game days, effects on the players, news
 function ntWindow(w,silent,upto){const C=G.nt.cyc;if(!C||w.done)return;const inSeason=w.day>=0&&!silent,nats=[...new Set(Object.values(C.groups).flat().concat(ntPQNats(C),ntASNats(C)).filter(c=>ntWPlays(w,c)))],sq={},S={};
   const J=G.nt.job,key=C.id+':'+C.wins.indexOf(w);for(const c of nats){const me=J&&J.c===c;sq[c]=me?ntUserSquad(c,w.day>=0,key):ntPool(c,w.day>=0);S[c]=ntStr(c,sq[c])+(me?ntCoachBonus():0);}
+  if(!(w.dd||0)&&J&&!w.tr0)w.tr0=[J.trust==null?60:J.trust,J.fans==null?60:J.fans];
   const from=w.dd||0,to=upto==null?w.days.length:Math.min(w.days.length,from+upto);for(let i=from;i<to;i++)for(const [h,a] of w.days[i]){const o=w.ovr&&w.ovr[i],r=o&&o[0]===h&&o[1]===a?o.slice():ntGame(h,a,S,false);w.res.push(r);ntApply(C.tab,r);ntAfterGame(r);try{rkGame(r,C.kind==='WC'?'WC':'EB',rkWinStage(C,h),NT_EUR.includes(h)?'EU':(ntRgOf(h)||'AS'),false);}catch(e){}}w.dd=to;if(to<w.days.length){save();return;}
   w.done=true;w.fin=G.day;try{rkBg(C);rkPublish(w.lbl);}catch(e){console.error(e);}if(G.nt.pend!=null&&C.wins[G.nt.pend]===w)G.nt.pend=null;if(J&&sq[J.c])J.prevSq=sq[J.c].map(p=>p.id);const U=G.user,mine=[],hurt=[];
   for(const c of nats)for(const p of sq[c]){p.ntc=(p.ntc||0)+2;p.ntN=c;if(!inSeason)continue;
