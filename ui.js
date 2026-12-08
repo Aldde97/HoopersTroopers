@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='room'&&rmcData(m)?rmcCardHTML(m):m&&m.type==='talk'&&m.act&&G.players[m.act.talk]?tkCardHTML(m):m&&m.type==='nt'&&wnData(m)?wnCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='room'&&rmcData(m)?rmcCardHTML(m):m&&m.type==='talk'&&m.act&&G.players[m.act.talk]?tkCardHTML(m):m&&m.type==='treq'&&m.act&&G.players[m.act.pid]?wocCardHTML(m):m&&m.type==='nt'&&wnData(m)?wnCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -3790,6 +3790,62 @@ function tkCardHTML(m){const p=G.players[m.act.talk],mine=p.tid===G.user,P=persO
 .tkc .tkc-nar{display:block!important;align-self:center;font:600 12px var(--fb);color:#8a919c;text-align:center;max-width:420px}
 .tkc-note{display:block;font:500 12px var(--fb);color:#8a919c;text-align:right;max-width:420px}
 @media(max-width:640px){.tkc-head,.tkc-body{padding-left:14px;padding-right:14px}.tkc-reply{padding:12px 14px 14px}.tkc-r{flex-wrap:wrap}.tkc-row{max-width:94%}.tkc-mood{font-size:12px;padding:5px 9px}}`;document.head.appendChild(st);})();
+// transfer request card ("wants out"): framed portrait, mood meter, his words, choices with their real effects
+const WOCI={talk:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',refuse:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'};
+const wocSvg=(k,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${WOCI[k]}</svg>`;
+function wocCardHTML(m){const p=G.players[m.act.pid],R=p.treq||{},open=treqOpen(p),star=treqStar(p),ps=persOf(p),done=m.done||(open?'':'Settled');
+  const mo=Math.round(moodOf(p)),mtx=mo>=45?'#1d7a50':mo>=30?'#99690a':'#b33434',lk=mo>=60?'Likely':mo>=45?'Maybe':mo>=30?'Doubtful':'Unlikely';
+  const am=String(m.body||'').match(/^(.*?)\s*\(His agent (.+?) has confirmed it in writing\.\)\s*$/),quote=am?am[1]:String(m.body||''),agent=am?am[2]:'';
+  const sub=[TR_WHY[R.why],agent&&`Agent ${agent} signed it`].filter(Boolean).join(' · ');
+  const tg=t=>t.map(x=>`<span class="woc-tag ${x[0]}">${x[1]}</span>`).join('');
+  const cool=R.talkD!=null&&G.day-R.talkD<21?21-(G.day-R.talkD):0;
+  const O=[['talk','Talk to him',cool?'You talked recently':'Try to win him back',cool?[['',`Again in ${cool} days`]]:[['','3 arguments'],['','Then 21 days wait']],cool?'':`treqtalk:${p.id}`],
+    ['list','Put him on the list','Let him go',[['g','His mood +12']].concat(star?[['r','Squad −2'],['r','Fans −2']]:[]).concat([['','Offers in 3–9 days']]),`treq:${p.id}:list`],
+    ['refuse','Refuse',ps==='pro'?'He stays and does his job':'He stays, angry',[['r',`His mood −${ps==='pro'?6:12}`]].concat(ps==='pro'?[]:[['r','May go to the press']]),`treq:${p.id}:refuse`]];
+  const RS={Listed:['g','list',`${p.l} is on the transfer list. Expect offers soon, rarely at full price.`],Refused:['r','refuse',`You refused. ${p.l} ${ps==='pro'?'will keep doing his job':'is angry and may go to the press'}.`],Withdrawn:['g','ok',`${p.l} withdrew his request and stays.`],Settled:['n','ok','This request is settled.']};
+  const rs=RS[done]||['n','ok',esc(done)];
+  const head=done==='Withdrawn'?`${esc(p.l)} stays`:done==='Listed'?`${esc(p.l)} is listed`:`${esc(p.l)} wants out`;
+  const foot=open?`<div class="woc-opts">${O.map((o,i)=>`<button class="woc-o${i===0&&!cool?' p':''}${o[4]?'':' off'}"${o[4]?` data-act="${o[4]}"`:' disabled'}><span class="i">${wocSvg(o[0],18)}</span><span class="t"><b>${o[1]}</b><small>${o[2]}</small></span><span class="tg">${tg(o[3])}</span></button>`).join('')}</div>`
+    :`<div class="woc-opts"><div class="woc-res ${rs[0]}">${wocSvg(rs[1],18)}<span><b>${esc(done)}</b><small>${rs[2]}</small></span></div></div>`;
+  return `<div class="woc"><div class="woc-hero"><button class="woc-ph" data-act="prof:${p.id}">${avatarIn(p,p.no)}${p.no!=null?`<span class="no">#${p.no}</span>`:''}</button><div class="woc-tx"><span class="kk">Transfer request</span><h3>${head}</h3><small>${esc(p.pos)} · ${PERSN[ps]} · ${ovrTxt(p)} · ${eur(value(p))} · ${esc(m.date)}</small></div></div>
+  <div class="woc-meter"><div class="lb"><span class="woc-k">Will he stay?</span><span class="woc-k" style="color:${mtx}">${lk} · mood ${mo}</span></div><div class="bar"><i style="left:calc(${Math.max(1,Math.min(99,mo))}% - 2px)"></i></div><div class="lb"><small class="woc-k">Gone</small><small class="woc-k">Settled</small></div></div>
+  <div class="woc-q"><span class="qm">“</span><div><p>${esc(quote)}</p>${sub?`<small>${esc(sub)}</small>`:''}</div></div>${foot}</div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.woc){padding:0!important}.woc{display:flex;flex-direction:column;color:#16191f}
+.woc-k{font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:#8a919c}
+.woc-hero{position:relative;background:#16191f;color:#fff;padding:20px;display:flex;gap:18px;align-items:center;overflow:hidden}
+.woc-hero:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-45deg,#ffffff07 0 14px,transparent 14px 28px);pointer-events:none}
+.woc .woc-ph{position:relative;display:block;width:124px;aspect-ratio:4/5;max-width:100%;flex:none;overflow:hidden;border-radius:14px;padding:0;border:0;cursor:pointer;background:linear-gradient(180deg,#fff,#e9ecf0);box-shadow:0 0 0 3px #d64545,0 10px 24px #0007}
+.woc .woc-ph img{width:100%!important;height:100%!important;object-fit:cover;object-position:50% 8%;display:block}
+.woc-ph .no{position:absolute;left:6px;bottom:6px;background:#d64545;color:#fff;font:800 13px var(--fd);padding:2px 7px;border-radius:6px}
+.woc-tx{position:relative;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.woc-tx .kk{display:inline-block;background:#d64545;color:#fff;font:800 12px var(--fd);letter-spacing:.12em;padding:4px 9px;text-transform:uppercase;border-radius:3px}
+.woc .woc-tx h3{font:800 34px/1 var(--fd);text-transform:uppercase;margin:10px 0 6px;letter-spacing:.01em;color:#fff}
+.woc-tx small{font:600 13px var(--fb);color:#b9bec7}
+.woc-meter{padding:16px 20px;border-bottom:1px solid #eceef1;display:flex;flex-direction:column;gap:8px}
+.woc-meter .bar{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#d64545,#e5a400 45%,#22a06b)}
+.woc-meter .bar i{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:#16191f;box-shadow:0 0 0 2px #fff}
+.woc-meter .lb{display:flex;justify-content:space-between;gap:8px}
+.woc-q{padding:16px 20px;display:flex;gap:12px;align-items:flex-start}
+.woc-q .qm{font:800 46px/0.8 Georgia,serif;color:#d64545;flex:none}
+.woc .woc-q p{margin:0;font:500 16px/1.5 var(--fb);color:#2a3039}
+.woc-q small{display:block;margin-top:6px;font:600 12px var(--fb);color:#8a919c}
+.woc-opts{display:flex;flex-direction:column;gap:8px;padding:0 20px 20px}
+.woc .woc-o{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1.5px solid #e3e6ea;background:#fff;color:#16191f;text-align:left;cursor:pointer;width:100%;font:inherit;transition:border-color .15s,background .15s}
+.woc .woc-o:hover{border-color:#16191f}
+.woc-o .i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:#f1f3f5}
+.woc-o .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.woc-o b{font:800 15px var(--fd);text-transform:uppercase;letter-spacing:.03em}
+.woc-o small{font:600 12px var(--fb);color:#8a919c}
+.woc-o .tg{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.woc-tag{font:700 11px var(--fb);padding:4px 8px;border-radius:6px;white-space:nowrap;background:#eef0f3;color:#5b6370}
+.woc-tag.g{background:#e3f5ec;color:#1d7a50}.woc-tag.r{background:#fde5e5;color:#b33434}
+.woc .woc-o.p{background:#ee7531;border-color:#ee7531;color:#fff}.woc .woc-o.p:hover{background:#e06a26}.woc-o.p small{color:#ffe3d2}.woc-o.p .i{background:#ffffff26}.woc-o.p .woc-tag{background:#ffffff2e;color:#fff}
+.woc .woc-o.off{cursor:default;opacity:.6}.woc .woc-o.off:hover{border-color:#e3e6ea}
+.woc-res{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:#f1f3f5;color:#3a414c}
+.woc-res span{display:flex;flex-direction:column;gap:2px}.woc-res b{font:800 15px var(--fd);text-transform:uppercase;letter-spacing:.04em}.woc-res small{font:600 13px var(--fb)}
+.woc-res.g{background:#e3f5ec;color:#1d7a50}.woc-res.r{background:#fde5e5;color:#b33434}
+@media(max-width:640px){.woc-hero{gap:14px;padding:16px}.woc .woc-ph{width:92px}.woc .woc-tx h3{font-size:26px}.woc-q,.woc-meter{padding-left:16px;padding-right:16px}.woc-opts{padding:0 16px 16px}.woc .woc-o{flex-wrap:wrap}.woc-o .tg{margin-left:0;flex-basis:100%;justify-content:flex-start}}`;document.head.appendChild(st);})();
 // incident report card for dressing-room rows (m.row from roomResult; older messages are parsed from the text)
 const RMC={};
 function rmcData(m){if(m.row&&G.players[m.row.a]&&G.players[m.row.b])return m.row;if(m.id in RMC)return RMC[m.id];let d=null;
