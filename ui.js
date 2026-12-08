@@ -3744,59 +3744,53 @@ function rmcData(m){if(m.row&&G.players[m.row.a]&&G.players[m.row.b])return m.ro
     const q=X&&X.exec(t);if(q){const ps=Object.values(G.players).filter(Boolean),f=n=>ps.find(p=>p.tid===G.user&&pname(p)===n)||ps.find(p=>pname(p)===n);const a=f(q[1]),b=f(q[2]);if(a&&b)d={k,a:a.id,b:b.id};}}catch(e){d=null;}
   return RMC[m.id]=d;}
 function rmcCardHTML(m){const d=rmcData(m),a=G.players[d.a],b=G.players[d.b],R=roomSync(),live=!!(R.row&&R.row.a===d.a&&R.row.b===d.b&&R.row.k===d.k&&m===G.inbox.find(x=>x.type==='room'));
-  const ic={mins:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',wage:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',clique:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6M22 20c0-3.3-2.7-6-6-6"/>',fight:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/>',
-    more:'<path d="M7 17L17 7M9 7h8v8"/>',back:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',both:'<path d="M4 5h16v10H9l-5 4z"/>',talk:'<path d="M4 5h16v10H9l-5 4z"/>',cap:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',raise:'<path d="M12 19V5M6 11l6-6 6 6"/>',later:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',deal:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',trip:'<path d="M3 11l18-7-7 18-2-8z"/>',mix:'<path d="M4 7h11l-3-3M20 17H9l3 3"/>',lead:'<circle cx="12" cy="7" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/>',fine:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',bench:'<path d="M4 10h16M6 10v8M18 10v8M4 14h16"/>',ok:'<path d="M5 12l5 5 9-10"/>',no:'<path d="M6 6l12 12M18 6L6 18"/>'};
-  const svg=(k,n)=>`<svg width="${n||18}" height="${n||18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic[k]||ic.both}</svg>`;
-  const M={mins:{u:'MIN',v:p=>Math.round(roleAvg(p)||0),f:v=>v},wage:{u:'',v:p=>p.sal||0,f:v=>eur(v)},clique:{u:'% SETTLED',v:p=>Math.round((R.fit&&R.fit[p.id])||0),f:v=>v},fight:{u:'MOOD',v:p=>Math.round(moodOf(p)),f:v=>v}}[d.k];
-  const va=M.v(a),vb=M.v(b),mx=Math.max(va,vb,d.k==='mins'?30:1,1);
-  const who=(p,v,col)=>`<button class="rmc-who" data-act="prof:${p.id}"><span class="avatar">${avatarIn(p,p.no)}</span><span class="rmc-wn"><b>${esc(p.l)}</b><small>${esc(p.pos)} · ${PERSN[persOf(p)]} · ${moodLabel(moodOf(p))}</small></span></button><div class="rmc-bar"><i style="width:${Math.max(3,Math.round(v/mx*100))}%;background:${col}"></i></div><div class="rmc-v">${M.f(v)}${M.u?`<small>${M.u}</small>`:''}</div>`;
-  const Pa=persOf(a),Pb=persOf(b),A=sname(a),B=sname(b),c=captain(),ch=.42+(Pa==='pro'?.2:Pa==='ego'?-.1:0)+(Pb==='pro'?.2:Pb==='ego'?-.1:0);
-  const tag=k=>({more:[`Upsets ${B}`,'w'],back:Pa==='pro'?['Fine with a professional','g']:[Pa==='ego'?'Risky with a big ego':'Risky','r'],both:ch>=.6?['Good chance','g']:ch>=.45?['50/50','w']:['Long shot','r'],talk:ch>=.6?['Good chance','g']:ch>=.45?['50/50','w']:['Long shot','r'],
-    cap:c&&capQ(c)>=.6?['Strong leader','g']:['Depends on captain','w'],raise:['Costs wages','w'],later:['Buys time','w'],deal:Pa==='pro'?['Fine with a professional','g']:['Risky','r'],trip:['Sure way','g'],mix:['Free, may annoy','w'],lead:[`${B} likes it`,'w'],fine:['Hard line','w'],bench:[`Angers ${A}`,'w']}[k]||['','w']);
-  const body=live?rowText(R.row):(m.body||'').replace(/ You have 8 games to deal with it before it gets out\.$/,'');
-  const right=live?`<div class="rmc-fuse"><strong>${R.row.left}</strong><span class="rmc-k">game${R.row.left>1?'s':''} left</span></div>`:m.rres?`<span class="rmc-st ${m.rres.ok?'ok':'no'}">${svg(m.rres.ok?'ok':'no',14)}${m.rres.ok?'Sorted':'Not sorted'}</span>`:`<span class="rmc-st">Dealt with</span>`;
-  const opts=live?`<div class="rmc-opts">${rowOpts().map(o=>{const [tl,tc]=tag(o[0]);return `<button class="rmc-opt" data-act="rowans:${o[0]}"><span class="rmc-oh"><span class="rmc-oi">${svg(o[0])}</span>${tl?`<span class="rmc-tag ${tc}">${esc(tl)}</span>`:''}</span><b>${esc(o[1])}</b><small>${esc(o[2])}</small></button>`;}).join('')}</div>`
-    :m.rres?`<div class="rmc-res ${m.rres.ok?'ok':'no'}"><span class="rmc-oi">${svg(m.rres.ok?'ok':'no')}</span><p>${esc(m.rres.t)}</p></div>`:'';
-  return `<div class="rmc"><div class="rmc-head"><span class="rmc-badge">${svg(d.k,22)}</span><div class="rmc-ti"><span class="rmc-k">Dressing room · ${esc(m.date)}</span><b>${esc(ROWT[d.k])}</b></div>${right}</div>
-  <div class="rmc-body"><div class="rmc-cmp">${who(a,va,'#d64545')}${who(b,vb,'#16191f')}</div><p class="rmc-txt">${esc(body)}${live?' Deal with it before it reaches the press.':''}</p></div>
-  ${opts}${live?'':`<div class="rmc-foot"><button class="btn" data-act="room">Open dressing room</button></div>`}</div>`;}
+  const ic={more:'<path d="M7 17L17 7M9 7h8v8"/>',back:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',both:'<path d="M4 5h16v10H9l-5 4z"/>',talk:'<path d="M4 5h16v10H9l-5 4z"/>',cap:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',raise:'<path d="M12 19V5M6 11l6-6 6 6"/>',later:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',deal:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',trip:'<path d="M3 11l18-7-7 18-2-8z"/>',mix:'<path d="M4 7h11l-3-3M20 17H9l3 3"/>',lead:'<circle cx="12" cy="7" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/>',fine:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',bench:'<path d="M4 10h16M6 10v8M18 10v8M4 14h16"/>',
+    bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/>',ok:'<path d="M5 12l5 5 9-10"/>',no:'<path d="M6 6l12 12M18 6L6 18"/>'};
+  const svg=(k,n)=>`<svg width="${n||16}" height="${n||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic[k]||ic.both}</svg>`;
+  const A=pname(a),B=pname(b),bold=t=>esc(t).split(esc(A)).join(`<b>${esc(A)}</b>`).split(esc(B)).join(`<b>${esc(B)}</b>`);
+  const txt=live?rowText(R.row):(m.body||'').replace(/ You have 8 games to deal with it before it gets out\.$/,'');
+  const face=p=>`<button class="rmc-face" data-act="prof:${p.id}"><span class="avatar">${avatarIn(p,p.no)}</span></button>`;
+  const nm=p=>`<button class="rmc-nm" data-act="prof:${p.id}"><b>${esc(p.l)}</b><small>${esc(moodLabel(moodOf(p)))} · ${PERSN[persOf(p)]}</small></button>`;
+  const left=live?R.row.left:0;
+  const tail=live?`<div class="rmc-fuse"><div class="rmc-fh"><span>${svg('news',14)}Before it reaches the press</span><b>${left} game${left>1?'s':''}</b></div><div class="rmc-ft"><div class="rmc-fb" style="width:${Math.max(6,Math.round(left/8*100))}%"></div></div></div>
+    <div class="rmc-chips">${rowOpts().map(o=>`<button class="rmc-chip" data-act="rowans:${o[0]}" title="${esc(o[2])}">${svg(o[0],17)}<span>${esc(o[1])}</span></button>`).join('')}</div>`
+    :`${m.rres?`<div class="rmc-res ${m.rres.ok?'ok':'no'}"><span class="rmc-ri">${svg(m.rres.ok?'ok':'no',18)}</span><p>${esc(m.rres.t)}</p></div>`:`<div class="rmc-res"><span class="rmc-ri">${svg('ok',18)}</span><p>Dealt with.</p></div>`}<button class="btn rmc-open" data-act="room">Open dressing room</button>`;
+  return `<div class="rmc"><div class="rmc-from"><span class="rmc-ac">AC</span><div class="rmc-say"><span class="rmc-k">${esc(m.from)} · ${esc(m.date)}</span><div class="rmc-bub">${live?'Coach, we have a problem. ':''}${bold(txt)}</div></div></div>
+  <div class="rmc-duo">${face(a)}<span class="rmc-x">${svg('bolt',20)}</span>${face(b)}</div>
+  <div class="rmc-names">${nm(a)}<span></span>${nm(b)}</div>${tail}</div>`;}
 (function(){const st=document.createElement('style');st.textContent=`
-.cb:has(>.rmc){padding:0!important}.rmc{display:flex;flex-direction:column;overflow:hidden;border-radius:inherit;color:#16191f}
+.cb:has(>.rmc){padding:0!important}.rmc{display:flex;flex-direction:column;gap:16px;padding:18px;color:#16191f}
 .rmc-k{font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:#8a919c}
-.rmc-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #eceef1}
-.rmc-badge{width:44px;height:44px;border-radius:12px;background:#fde5e5;color:#d64545;display:flex;align-items:center;justify-content:center;flex:none}
-.rmc-badge svg{display:block}
-.rmc-ti{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rmc-ti b{font:900 22px var(--fd);text-transform:uppercase;letter-spacing:.01em}
-.rmc-fuse{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
-.rmc-fuse strong{font:900 28px/1 var(--fd);color:#d64545}
-.rmc-st{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;font:800 12px var(--fd);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:8px;background:#f2f3f5;color:#5a6270}
-.rmc-st.ok{background:#e3f5ec;color:#1d7a50}.rmc-st.no{background:#fde5e5;color:#b33434}
-.rmc-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
-.rmc-cmp{display:grid;grid-template-columns:minmax(0,auto) minmax(60px,1fr) auto;gap:10px 14px;align-items:center}
-.rmc-who{display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;padding:0;cursor:pointer;text-align:left;font:inherit;color:inherit}
-.rmc-who .avatar{width:42px;height:42px;flex:none;display:block;overflow:hidden;border-radius:50%;background:#e7eaee;box-shadow:none!important;outline:0!important;border:0!important}
-.rmc-who .avatar img{width:100%;height:100%;object-fit:cover;object-position:top}
-.rmc-wn{display:flex;flex-direction:column;min-width:0}.rmc-wn b{font:800 15px var(--fd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rmc-wn small{font:600 12px var(--fb);color:#6b7380;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rmc-bar{height:10px;border-radius:5px;background:#eceef1;overflow:hidden}.rmc-bar i{display:block;height:100%;border-radius:5px}
-.rmc-v{font:900 20px var(--fd);text-align:right;white-space:nowrap}.rmc-v small{font:700 11px var(--fb);color:#8a919c;margin-left:3px}
-.rmc-txt{font:500 15px/1.5 var(--fb);color:#3a414c;margin:0}
-.rmc-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;padding:0 18px 18px}
-.rmc-opt{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px 14px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s}
-.rmc-opt:hover{border-color:#ee7531;box-shadow:0 0 0 3px #ee753122}
-.rmc-oh{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:2px}
-.rmc-oi{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#f2f3f5;color:#5a6270;flex:none}
-.rmc-tag{margin-left:auto;font:700 11px var(--fb);padding:4px 8px;border-radius:6px;white-space:nowrap}
-.rmc-tag.g{background:#e3f5ec;color:#1d7a50}.rmc-tag.w{background:#fdf2d9;color:#99690a}.rmc-tag.r{background:#fde5e5;color:#b33434}
-.rmc-opt b{font:800 15px var(--fd);text-transform:uppercase;letter-spacing:.01em}
-.rmc-opt small{font:500 13px var(--fb);color:#6b7380}
-.rmc-res{display:flex;align-items:center;gap:12px;margin:0 18px 14px;padding:12px 14px;border-radius:12px;background:#f2f3f5}
+.rmc-from{display:flex;gap:12px;align-items:flex-start}
+.rmc-ac{width:44px;height:44px;border-radius:50%;background:#16191f;color:#fff;display:flex;align-items:center;justify-content:center;font:900 15px var(--fd);flex:none}
+.rmc-say{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.rmc .rmc-bub{background:#eef0f3!important;border-radius:4px 16px 16px 16px!important;padding:12px 15px!important;font:500 15px/1.5 var(--fb)!important;color:#2a3039!important;display:block!important}
+.rmc-bub b{font-weight:700;color:#16191f}
+.rmc-duo,.rmc-names{display:grid;grid-template-columns:140px 44px 140px;justify-content:center;align-items:center}
+.rmc-duo{position:relative;padding-top:4px}
+.rmc-face{display:flex;justify-content:center;background:none;border:0;padding:0;cursor:pointer}
+.rmc-face .avatar{width:96px;height:96px;display:block;overflow:hidden;border-radius:50%;background:#eef0f3;box-shadow:0 0 0 4px #fff,0 0 0 5px #e3e6ea!important;outline:0!important;border:0!important}
+.rmc-face .avatar img{width:100%;height:100%;object-fit:cover;object-position:top}
+.rmc-x{width:44px;height:44px;border-radius:50%;background:#d64545;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px #fff,0 4px 14px #d6454555;justify-self:center}
+.rmc-x svg{display:block}
+.rmc-nm{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;cursor:pointer;text-align:center;min-width:0;font:inherit;color:inherit}
+.rmc-nm b{font:800 16px var(--fd);text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmc-nm small{display:block!important;font:600 12px var(--fb);color:#8a919c;white-space:nowrap}
+.rmc-fuse{display:flex;flex-direction:column;gap:7px}
+.rmc-fh{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 13px var(--fb);color:#6b7380}
+.rmc-fh span{display:inline-flex;align-items:center;gap:6px}.rmc-fh b{color:#16191f}
+.rmc-ft{height:8px;border-radius:4px;background:#f0f1f3}
+.rmc-fb{height:100%;border-radius:4px;background:linear-gradient(90deg,#ffb36b,#ff5a4e);position:relative}
+.rmc-fb::after{content:'';position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#ffd34d;box-shadow:0 0 10px #ff8a3d}
+.rmc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rmc-chip{display:inline-flex;align-items:center;gap:9px;padding:11px 16px;border-radius:26px;border:1px solid #e3e6ea;background:#fff;font:700 14px var(--fb);color:#16191f;cursor:pointer;text-align:left;transition:border-color .15s,box-shadow .15s}
+.rmc-chip svg{color:#8a919c;flex:none}.rmc-chip:hover{border-color:#ee7531;box-shadow:0 0 0 3px #ee753122}.rmc-chip:hover svg{color:#ee7531}
+.rmc-res{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#f2f3f5}
 .rmc-res p{margin:0;font:500 14px/1.45 var(--fb);color:#2a3039}
-.rmc-res.ok{background:#eef9f3}.rmc-res.ok .rmc-oi{background:#22a06b;color:#fff}.rmc-res.no{background:#fdf0f0}.rmc-res.no .rmc-oi{background:#d64545;color:#fff}
-.rmc-foot{padding:0 18px 18px}.rmc-foot .btn{width:100%}
-@media (max-width:640px){.rmc-head,.rmc-body{padding-left:14px;padding-right:14px}.rmc-opts{padding:0 14px 14px;grid-template-columns:1fr}.rmc-res{margin-left:14px;margin-right:14px}.rmc-foot{padding:0 14px 14px}
-  .rmc-ti b{font-size:19px}.rmc-who .rmc-wn small{display:block!important;font-size:11px}.rmc-cmp{gap:10px}}`;document.head.appendChild(st);})();
+.rmc-ri{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#8a919c;color:#fff;flex:none}
+.rmc-res.ok{background:#eef9f3}.rmc-res.ok .rmc-ri{background:#22a06b}.rmc-res.no{background:#fdf0f0}.rmc-res.no .rmc-ri{background:#d64545}
+.rmc-open{width:100%}
+@media (max-width:640px){.rmc{padding:14px;gap:14px}.rmc-duo,.rmc-names{grid-template-columns:120px 44px 120px}.rmc-face .avatar{width:84px;height:84px}.rmc-bub{font-size:14.5px}}`;document.head.appendChild(st);})();
 // window report card for the national-team "X: 1–1 in the November window" message (m.wn from ntWnSnap; older messages are parsed from the text)
 const WNC={};
 function wnData(m){if(m.wn&&m.wn.c&&m.wn.g&&m.wn.g.length)return m.wn;if(m.id in WNC)return WNC[m.id];let d=null;
