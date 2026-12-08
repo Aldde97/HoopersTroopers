@@ -4123,56 +4123,61 @@ function spcCardHTML(m){const {x,t,mine}=spcData(m),me=G.teams[G.user],open=!m.d
   let imp=null;if(open){try{const f0=staffFx();me.staff=me.staff.filter(s=>s!==x);let f1;try{f1=staffFx();}finally{me.staff.push(x);}
     if(x.role==='DOC'){const v=Math.round((f1.injury/f0.injury-1)*100);if(v>0)imp=['Injuries last',v+'% longer','med'];}
     else if(x.role==='AC'){const v=Math.round((1-f1.train/f0.train)*100);if(v>0)imp=['Training',v+'% weaker','user'];}}catch(e){imp=null;}}
-  let ch=null;if(open){const p=clamp(.35+stLoy(x)+(me.rep-t.rep)*.03+((G.crep||me.rep)-t.rep)*.01,.1,.9);ch=p>=.65?['Good',GN]:p>=.4?['Fair',OR]:['Slim',RD];}
+  let ch=null;if(open){const p=clamp(.35+stLoy(x)+(me.rep-t.rep)*.03+((G.crep||me.rep)-t.rep)*.01,.1,.9);ch=p>=.65?['Good','g']:p>=.4?['Fair','w']:['Slim','r'];}
   const ns=Math.round(sal*1.05/5000)*5000;
-  const O=[{k:'go',l:'Let him go',ic:'door',fx:(comp?[['euro','+'+comp,GN]]:[]).concat([['user','He leaves',RD]]).concat(imp?[[imp[2],imp[0]+' +'+imp[1].replace(/ .*/,''),RD]]:[])},
-    {k:'match',l:'Match the offer',ic:'hand',fx:[['euro',eur(ns)+'/yr',OR]].concat(ch?[['dice',ch[0]+' chance he stays',ch[1]]]:[['dice','He may still leave',OR]])},
-    {k:'block',l:'Block the move',ic:'lock',fx:[['user','He stays',GN],['frown','Unhappy · −10% for 6 weeks',RD]]}];
+  const O=[{k:'go',l:'Let him go',ic:'door',fx:(comp?[['cash','+'+comp,'g']]:[]).concat([['user','He leaves','r']]).concat(imp?[[imp[2],(imp[2]==='med'?'Injuries +':'Training \u2212')+imp[1].replace(/ .*/,''),'r']]:[])},
+    {k:'match',l:'Match the offer',ic:'ok',fx:[['cash',eur(ns)+'/yr','w']].concat(ch?[['dice',ch[0]+' chance he stays',ch[1]]]:[['dice','He may still leave','w']])},
+    {k:'block',l:'Block the move',ic:'lock',fx:[['user','He stays','g'],['frown','Unhappy for 6 weeks','r']]}];
+  IC.cash='<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>';
+  IC.clip='<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>';IC.whis='<circle cx="9" cy="14" r="5"/><path d="M13 11l8-4v4l-6 2"/>';IC.eye='<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>';IC.brief='<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>';
   const pick=m.done==='Let him go'?'go':/^Matched/.test(m.done||'')?'match':m.done==='Blocked'?'block':null;
-  const fx=L=>L.map(([i,v,c])=>`<span class="spc-fx" style="color:${c}">${svg(i,c)}<b>${esc(v)}</b></span>`).join('');
-  const ans=O.map(o=>{const me2=pick===o.k,inner=`<span class="h">${svg(me2?'ok':o.ic,me2||(open&&o.k==='match')?'var(--or)':'currentColor',17)}${me2?'Your answer · ':''}${o.l}</span><span class="f">${fx(o.fx)}</span>`;
+  const fx=L=>L.map(([i,v,c])=>`<span class="spc-fx ${c}">${svg(i,'currentColor',14)}${esc(v)}</span>`).join('');
+  const ph=SPH(x),ri={DOC:['med','#d64545','#fdecec'],AC:['clip','#2f6fd6','#e8f0fd'],HC:['whis','#16191f','#eceef1'],SC:['eye','#7a4fd6','#f0eafd'],TM:['brief','#1d8a5c','#e3f5ec']}[x.role]||['user','#5a6270','#eceef1'];
+  const av=`<span class="spc-av" style="background:${ri[2]};color:${ri[1]}">${ph?spr(ph,x.f+' '+x.l):svg(ri[0],'currentColor',40)}${ph?'':`<em>${esc((x.f[0]||'')+(x.l[0]||''))}</em>`}</span>`;
+  const left=Math.max(0,(m.act.until||0)-G.day),days=7,he=/he earns (.+?)\)/.exec(m.body||''),was=open?eur(x.sal):(he?he[1]:eur(x.sal)),raise=Math.round((sal/Math.max(1,x.sal)-1)*100),pull=Math.round(x.sal/(x.sal+sal)*100);
+  const side=(tm,amt,lbl,o)=>`<button class="spc-sd" data-act="club:${tm.id}"><span class="spc-cr">${crest(tm,'')}</span><b>${esc(tm.short||tm.name)}</b><span class="spc-amt${o?' o':''}">${amt}</span><small>${lbl}</small></button>`;
+  const ans=O.map(o=>{const me2=pick===o.k,inner=`<span class="h"><span class="i">${svg(me2?'ok':o.ic,'currentColor',17)}</span>${me2?'Your answer: ':''}${o.l}</span><span class="f">${fx(o.fx)}</span>`;
     return open?`<button class="spc-o${o.k==='match'?' pr':''}" data-act="spans:${m.id}:${o.k}">${inner}</button>`:`<div class="spc-o${me2?' me':' off'}">${inner}</div>`;}).join('');
-  const keys=Object.keys(x.r||{});const RN=typeof RATN!=='undefined'?RATN:{};
-  const left=Math.max(0,(m.act.until||0)-G.day),days=7;
-  const bars=open?`<div class="spc-w"><div class="row"><span>Now</span><i><s style="width:${Math.min(100,Math.round(x.sal/sal*100))}%"></s></i><b>${eur(x.sal)}</b></div><div class="row"><span>${esc(t.short||t.name)}</span><i><s class="o" style="width:100%"></s></i><b>${eur(sal)}</b></div><small>+${Math.round((sal/Math.max(1,x.sal)-1)*100)}% raise</small></div>`:'';
-  const clk=open?`<div class="spc-clk">${svg('clock')}<span>${left} of ${days} days left</span><span class="dots">${Array.from({length:days},(_,i)=>`<i class="${i<days-Math.min(days,left)?'gone':''}"></i>`).join('')}</span></div>`:'';
-  const res=!open?`<div class="spc-res"><span class="pill k">${esc(m.done||(mine?'Settled':'He has left'))}</span></div>`:'';
-  return `<div class="spc"><div class="spc-wrap"><div class="spc-card"><span class="ovr">${x.o}</span>${sAvatar(x)}<h3>${esc(x.f+' '+x.l)}</h3><small>${esc(role)}${x.age!=null?' · '+x.age+' yrs':''} · ${eur(x.sal)}/yr</small>
-      ${keys.length?`<div class="spc-attr">${keys.map(k=>`<div><span>${esc(RN[k]||k)}</span><b>${x.r[k]}</b><i><s style="width:${clamp(x.r[k],0,100)}%"></s></i></div>`).join('')}</div>`:''}</div>
-    <div class="spc-side"><div class="spc-head"><button class="spc-cr" data-act="club:${t.id}">${crest(t,'')}</button><div><small>${esc(m.from)} · ${esc(m.date)}</small><b>${esc(t.name)} want ${esc(x.f)}</b></div></div>
-     ${bars}${imp?`<div class="spc-imp">${svg('med','currentColor',18)}<span>Without him: ${esc(imp[0].toLowerCase())} <b>${esc(imp[1])}</b></span></div>`:''}${clk}
-     <div class="spc-os">${ans}</div>${res}</div></div></div>`;}
+  const chips=open?`<div class="spc-chips">${imp?`<span class="spc-chip r">${svg(imp[2],'currentColor',14)}Without him ${esc(imp[0].toLowerCase())} ${esc(imp[1])}</span>`:''}<span class="spc-chip">${svg('clock','currentColor',14)}${left} day${left===1?'':'s'} to answer<span class="spc-pips">${Array.from({length:days},(_,i)=>`<i class="${i<Math.min(days,left)?'on':''}"></i>`).join('')}</span></span></div>`
+    :`<div class="spc-chips"><span class="pill k">${esc(m.done||(mine?'Settled':'He has left'))}</span></div>`;
+  return `<div class="spc" style="--tc:${t.c1||'#d8322b'}"><div class="spc-top">${esc(m.from)} · ${esc(m.date)}</div>
+   <div class="spc-tug">${me?side(me,was,open?'pays now':'paid him',0):'<span></span>'}<div class="spc-mid">${av}<h3>${esc(x.f+' '+x.l)}</h3><small>${esc(role)}${x.age!=null?' · '+x.age+' yrs':''} · ${x.o}</small></div>${side(t,eur(sal),open?'offer · +'+raise+'%':'their offer',1)}</div>
+   ${open?`<div class="spc-rope"><i style="left:${pull}%"></i><s style="width:${pull}%"></s></div><div class="spc-rl"><span>Stays</span><b>Pulling him away</b></div>`:''}
+   ${chips}<div class="spc-os">${ans}</div></div>`;}
 (function(){const st=document.createElement('style');st.textContent=`
-.cb:has(>.spc){padding:0!important}.spc{display:flex;flex-direction:column}
-.spc-wrap{display:grid;grid-template-columns:220px 1fr;gap:18px;padding:18px}
-.spc-card{border-radius:14px;overflow:hidden;background:linear-gradient(170deg,#1d2a44,#0f1626);color:#fff;display:flex;flex-direction:column;align-items:center;padding:16px 14px;gap:8px;position:relative;align-self:start}
-.spc-card .ovr{position:absolute;left:12px;top:12px;font:900 26px var(--fd);color:#ffcc33;background:none;width:auto;height:auto;padding:0}
-.spc-card .avatar{width:96px!important;height:96px!important;border-radius:50%!important;overflow:hidden}
-.spc-card h3{margin:0;font:900 18px var(--fd);text-transform:uppercase;text-align:center;color:#fff}.spc-card small{font:600 11.5px var(--fb);color:#9aa3ae;text-align:center}
-.spc-attr{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.spc-attr div{display:grid;grid-template-columns:1fr 28px;gap:4px 6px;align-items:center;font:600 11px var(--fb);color:#cfd4db}
-.spc-attr i{grid-column:1/-1;height:5px;border-radius:3px;background:#ffffff22;overflow:hidden}.spc-attr i s{display:block;height:100%;background:#ffcc33}
-.spc-attr b{font:800 13px var(--fd);color:#fff;text-align:right}
-.spc-side{display:flex;flex-direction:column;gap:14px;min-width:0}
-.spc-head{display:flex;align-items:center;gap:10px}
-.spc-cr{width:44px;height:44px;flex:none;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;padding:0;cursor:pointer}.spc-cr .crest,.spc-cr img{width:34px!important;height:34px!important;object-fit:contain}
-.spc-head small{display:block;font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
-.spc-head b{display:block;font:900 20px/1.05 var(--fd);text-transform:uppercase;color:var(--tx)}
-.spc-w{display:flex;flex-direction:column;gap:6px}
-.spc-w .row{display:grid;grid-template-columns:56px 1fr 70px;gap:8px;align-items:center;font:700 12px var(--fb);color:var(--mut)}
-.spc-w .row b{font:800 15px var(--fd);color:var(--tx);text-align:right}
-.spc-w i{height:10px;border-radius:5px;background:var(--soft,#eceef1);overflow:hidden}.spc-w s{display:block;height:100%;background:#16191f;border-radius:5px}.spc-w s.o{background:var(--or)}
-.spc-w small{font:800 12px var(--fd);color:var(--or);text-align:right}
-.spc-imp{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#fdecec;color:#8f1d17;font:700 13px var(--fb)}.spc-imp b{font:900 20px var(--fd)}
-.spc-clk{display:flex;align-items:center;gap:8px;font:700 12.5px var(--fb);color:var(--tx);flex-wrap:wrap}
-.spc-clk .dots{display:flex;gap:3px}.spc-clk .dots i{width:14px;height:6px;border-radius:3px;background:var(--or)}.spc-clk .dots i.gone{background:var(--line)}
-.spc-os{display:flex;flex-direction:column;gap:8px}
-.spc-o{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);text-align:left;color:var(--tx);width:100%;font:inherit}
-button.spc-o{cursor:pointer}button.spc-o:hover{border-color:var(--or)}
-.spc-o.pr,.spc-o.me{border-color:var(--or);background:color-mix(in srgb,var(--or) 7%,var(--card))}.spc-o.me{border-width:2px}.spc-o.off{opacity:.45}
-.spc-o .h{display:flex;align-items:center;gap:7px;font:800 15px var(--fd);text-transform:uppercase;white-space:nowrap}
-.spc-o .f{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:flex-end}
-.spc-fx{display:inline-flex;align-items:center;gap:4px;font:700 12px var(--fb);white-space:nowrap}.spc-fx b{font-weight:800}
-.spc-res{display:flex;gap:8px}
-.spc-o{flex-direction:column;align-items:flex-start;gap:8px}.spc-o .f{justify-content:flex-start}
-@media(max-width:640px){.spc-wrap{grid-template-columns:1fr;padding:14px}.spc-card{align-self:stretch}}`;document.head.appendChild(st);})();
+.cb:has(>.spc){padding:0!important}.spc{display:flex;flex-direction:column;color:#16191f}
+.spc-top{padding:14px 18px 0;font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:#8a919c}
+.spc-tug{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:16px 18px 8px}
+.spc-sd{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.spc-cr{width:52px;height:52px;display:flex;align-items:center;justify-content:center}.spc-cr img,.spc-cr .crest{width:100%!important;height:100%!important;object-fit:contain}
+.spc-sd b{font:800 14px var(--fd);text-transform:uppercase}
+.spc-amt{font:900 26px var(--fd);white-space:nowrap}.spc-amt.o{color:var(--tc)}
+.spc-sd small{font:600 12px var(--fb);color:#8a919c}
+.spc-mid{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.spc-av{position:relative;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.spc-av .sp,.spc-av>span:not(.x){width:100%;height:100%;border-radius:50%;overflow:hidden}
+.spc-av em{position:absolute;bottom:-2px;right:-2px;font:900 11px var(--fd);font-style:normal;background:#16191f;color:#fff;border-radius:10px;padding:3px 6px}
+.spc-mid h3{margin:4px 0 0;font:900 20px var(--fd);text-transform:uppercase;white-space:nowrap}
+.spc-mid small{font:600 12px var(--fb);color:#6b7380}
+.spc-rope{position:relative;margin:6px 18px 0;height:10px;border-radius:5px;background:var(--tc)}
+.spc-rope s{position:absolute;left:0;top:0;bottom:0;border-radius:5px 0 0 5px;background:#16191f}
+.spc-rope i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--tc);z-index:1}
+.spc-rl{display:flex;justify-content:space-between;padding:6px 18px 0;font:700 12px var(--fb);color:#8a919c}.spc-rl b{color:var(--tc)}
+.spc-chips{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px 0}
+.spc-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:20px;background:#f4f5f7;font:700 13px var(--fb);color:#3a414c}
+.spc-chip.r{background:#fdf0f0;color:#b33434}
+.spc-pips{display:inline-flex;gap:3px;margin-left:4px}.spc-pips i{width:12px;height:6px;border-radius:3px;background:#dde0e5}.spc-pips i.on{background:#ee7531}
+.spc-os{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:16px 18px 18px}
+.spc-o{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid #e3e6ea;border-radius:14px;background:#fff;text-align:left;font:inherit;color:inherit;min-width:0}
+button.spc-o{cursor:pointer;transition:border-color .15s,box-shadow .15s}button.spc-o:hover{border-color:#ee7531}
+.spc-o.pr{border-color:#ee7531;box-shadow:0 0 0 3px #ee753118}.spc-o.me{border:2px solid #ee7531}.spc-o.off{opacity:.45}
+.spc-o .h{display:flex;align-items:center;gap:8px;font:800 15px var(--fd);text-transform:uppercase}
+.spc-o .h .i{width:30px;height:30px;border-radius:9px;background:#f2f3f5;display:flex;align-items:center;justify-content:center;color:#5a6270;flex:none}
+.spc-o.pr .h .i,.spc-o.me .h .i{background:#ee7531;color:#fff}
+.spc-o .f{display:flex;flex-direction:column;gap:4px}
+.spc-fx{display:inline-flex;align-items:center;gap:5px;font:700 13px var(--fb)}.spc-fx svg{flex:none}
+.spc-fx.g{color:#1d8a5c}.spc-fx.r{color:#c93c3c}.spc-fx.w{color:#99690a}
+@container (max-width:560px){.spc-os{grid-template-columns:1fr}}
+.spc{container-type:inline-size}
+@media(max-width:640px){.spc-tug{padding:14px 14px 6px;gap:6px}.spc-top,.spc-chips{padding-left:14px;padding-right:14px}.spc-rope{margin-left:14px;margin-right:14px}.spc-rl{padding-left:14px;padding-right:14px}
+  .spc-os{grid-template-columns:1fr;padding:14px}.spc-amt{font-size:20px}.spc-mid h3{font-size:16px}.spc-av{width:76px;height:76px}.spc-cr{width:44px;height:44px}}`;document.head.appendChild(st);})();
