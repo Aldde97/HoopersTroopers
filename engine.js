@@ -6912,7 +6912,7 @@ function roomCandidates(){const ps=roster(G.user).filter(p=>!p.loan&&!p.short&&!
   return out;}
 const ROWT={mins:'Fight over minutes',wage:'Dispute over wages',clique:'New arrivals v old guard',fight:'Bust-up at training'};
 function rowText(r){const a=G.players[r.a],b=G.players[r.b],A=pname(a),B=pname(b);
-  if(r.k==='mins')return `${A} averages ${Math.round(roleAvg(a)||0)} minutes and has told teammates he should start ahead of ${B}. The two are barely speaking.`;
+  if(r.k==='mins'){const mn=roleAvg(a)||0;return `${A} ${mn>=1?`averages ${Math.round(mn)} minutes`:'has barely played'} and has told teammates he should start ahead of ${B}. The two are barely speaking.`;}
   if(r.k==='wage')return `${A} has found out that ${B} earns ${eur(b.sal)} a year against his own ${eur(a.sal)}. He says the numbers make no sense and wants to know why.`;
   if(r.k==='clique')return `The room has split in two. The new signings around ${A} sit together and keep to themselves, the established players around ${B} say they have not earned their place yet.`;
   return `After the third straight defeat ${A} and ${B} had to be pulled apart at training. Everyone saw it.`;}
@@ -6923,9 +6923,9 @@ function roomResult(r,won){if(!G||G.sacked)return;const R=roomSync(),ps=roster(G
   R.g++;R.bump*=.93;
   if(R.row){R.row.left--;if(R.row.left<=0)rowIgnored(R);return;}
   if(R.g-R.rowG<10||preOn())return;const cm=chem(),pr=.1+(cm<60?.05:0)+(t.form.slice(-3).join('')==='LLL'?.08:0);if(Math.random()>pr)return;
-  const L=roomCandidates();if(!L.length)return;const x=pick(L);R.row={...x,left:8};R.rowG=R.g;msg('Assistant Coach',ROWT[x.k],`${rowText(R.row)} You have 8 games to deal with it before it gets out.`,'room',{room:1});}
+  const L=roomCandidates();if(!L.length)return;const x=pick(L);R.row={...x,left:8};R.rowG=R.g;msg('Assistant Coach',ROWT[x.k],`${rowText(R.row)} You have 8 games to deal with it before it gets out.`,'room',{room:1});G.inbox[0].row={k:x.k,a:x.a,b:x.b};}
 function rowIgnored(R){const r=R.row,a=G.players[r.a],b=G.players[r.b];if(a)moodAdd(a,-10);if(b)moodAdd(b,-6);R.bump=clamp(R.bump-6,-15,10);G.fans=clamp(G.fans-1,0,100);G.board=clamp(G.board-1,0,100);R.row=null;const t=`You let it run and it reached the papers. ${a?pname(a):'He'} and ${b?pname(b):'his teammate'} are further apart than ever.`;roomLog(ROWT[r.k],t,false);msg('Assistant Coach','The row has reached the press',t,'staff');}
-function roomLog(ttl,t,ok){const R=rm();R.log.unshift({ttl,t,ok,when:dateStr()});if(R.log.length>6)R.log.length=6;R.res={t,ok};}
+function roomLog(ttl,t,ok){const R=rm();const M=G.inbox.find(x=>x.type==='room'&&x.row&&!x.rres);if(M)M.rres={t,ok};R.log.unshift({ttl,t,ok,when:dateStr()});if(R.log.length>6)R.log.length=6;R.res={t,ok};}
 const roomTreat=()=>r10k(Math.max(10000,wageBill(G.user)*.006));
 function rowOpts(){const R=rm(),r=R.row;if(!r)return [];const a=G.players[r.a],b=G.players[r.b],A=sname(a),B=sname(b),c=captain(),o=[];
   if(r.k==='mins')o.push(['more',`Promise ${A} more minutes`,`He is happy for now, but he expects the top 8 for 8 game days. ${B} will not like it.`],['back',`Back ${B}: ${A} has to earn it`,'A professional accepts this. Others will not.'],['both','Sit them down together','Works or fails, depending on the two of them.']);
