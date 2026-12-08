@@ -161,6 +161,7 @@ const NI={
   comp:'<path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4c0 3 1.5 4.5 3.5 4.5M17 6h3c0 3-1.5 4.5-3.5 4.5M12 14v3M8 21h8M9.5 17h5v4h-5z"/>',
   league:'<path d="M5 5h14M5 10h14M5 15h14M5 20h9"/>',
   match:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8M3 12h18"/>',
+  store:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 016 0V8"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   save:'<path d="M7 19h10.5a4.5 4.5 0 0 0 .6-8.96A6.5 6.5 0 0 0 5.6 9.2 5 5 0 0 0 7 19z"/><path d="M9.3 14l2 2 3.8-3.9"/>',
 };
@@ -172,7 +173,7 @@ function navGroups(){const nt=typeof ntMode==='function'&&ntMode(),on=k=>UI.view
   const un=G.inbox.filter(m=>!m.read).length,inj=roster(G.user).filter(p=>p.inj>0).length,lk=myLeagueKey(),scOn=on('transfers')&&UI.trScouting&&UI.tr===(userNBA()?'market':'watch'),lgOn=on('comp')&&lk&&(UI.comp||'table')===lk;
   return [[null,[['home','Home','tab:home',on('home'),0],['inbox','Inbox','tab:inbox',on('inbox'),un]]],
     ['Team',[['squad','Squad','tab:squad',on('squad'),0],['tactics','Tactics','tab:tactics',on('tactics'),0],['training','Training','tab:training',on('training'),0],['medical','Medical','tab:medical',on('medical'),inj]]],
-    ['Club',[['staff','Staff','tab:staff',on('staff'),0],['finances','Finances','tab:finances',on('finances'),0],['business','Business','tab:business',on('business'),0],['club','Club','tab:club',on('club'),0]]],
+    ['Club',[['staff','Staff','tab:staff',on('staff'),0],['finances','Finances','tab:finances',on('finances'),0],['business','Business','tab:business',on('business'),0],['club','Club','tab:club',on('club'),0],...(stOn()?[['store','Store','tab:store',on('store'),0]]:[])]],
     ['Market',[['transfers','Transfers','navgo:transfers',on('transfers')&&!scOn,0],['scout','Scouting','navgo:scout',scOn,0]]],
     ['World',[['comp','Competitions','navgo:comp',on('comp')&&!lgOn,0],['league','League','navgo:league',lgOn,0],['feed','Social','tab:feed',on('feed'),feedUnread()]]]];}
 const navBtn=([k,l,a,o,n],cls)=>`<button class="${cls}${o?' on':''}" data-act="${a}" title="${l}"${o?' aria-current="page"':''}>${nIc(k)}<span>${l}</span>${n?`<em${k==='medical'?' class="o"':''}>${n}</em>`:''}</button>`;
@@ -201,7 +202,7 @@ function render0(){
   else if(UI.view==='match'&&UI.match)body=matchHTML();
   else if(UI.view==='season'&&seasonOver())body=seasonHTML();
   else if(ntMode()){UI.view='main';if(!NT_TABS.some(x=>x[0]===UI.tab))UI.tab='home';if(UI.tab==='comp')UI.comp='nt';body=({home:ntModeHome,squad:()=>ntPend()?(ntPend().camp?ntCampPanel():ntRotHTML()):ntMyHTML(),tactics:ntTacHTML,training:ntCampHTML,staff:ntStaffHTML,comp:compHTML,inbox:inboxHTML})[UI.tab]();}
-  else{UI.view='main';if(UI.tab!=='feed')UI.fdSeen0=null;body=({feed:socialFeedHTML,home:homeHTML,squad:squadHTML,medical:medicalHTML,tactics:tacticsHTML,training:trainingHTML,staff:staffHTML,transfers:transfersHTML,finances:financesHTML,club:clubTabHTML,business:businessHTML,comp:compHTML,inbox:inboxHTML})[UI.tab]();}
+  else{UI.view='main';if(UI.tab!=='feed')UI.fdSeen0=null;body=({feed:socialFeedHTML,home:homeHTML,squad:squadHTML,medical:medicalHTML,tactics:tacticsHTML,training:trainingHTML,staff:staffHTML,transfers:transfersHTML,finances:financesHTML,club:clubTabHTML,business:businessHTML,comp:compHTML,inbox:inboxHTML,store:storeHTML})[UI.tab]();}
   app.innerHTML=headerHTML()+`<div class="shell">`+navHTML()+`<main class="main gut"><div class="inner">${G&&G.demo?'<div style="background:#fff4cc;border:1px solid #e0c060;color:#5a4500;padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:14px"><b>Demo career</b> \u00b7 nothing is saved. The demo jumps straight to the event, so the club side still shows a day in November; in a real career tournaments are played in the summer, before the club pre-season. Open the game without the <code>#nt-…</code> ending to return to your own career.</div>':''}${body}</div></main></div>`+bnavHTML()+modalHTML();try{ntTheme();}catch(e){}
   if(UI.view==='match')updMatch();
   if(UI.view==='main'&&UI.tab==='club'&&window.arena3dMount)arena3dMount();
@@ -1147,7 +1148,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='room'&&rmcData(m)?rmcCardHTML(m):m&&m.type==='talk'&&m.act&&G.players[m.act.talk]?tkCardHTML(m):m&&m.type==='treq'&&m.act&&G.players[m.act.pid]?wocCardHTML(m):m&&m.type==='nt'&&wnData(m)?wnCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='midjob'&&m.act&&G.teams[m.act.tid]?mjoHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='room'&&rmcData(m)?rmcCardHTML(m):m&&m.type==='talk'&&m.act&&G.players[m.act.talk]?tkCardHTML(m):m&&m.type==='treq'&&m.act&&G.players[m.act.pid]?wocCardHTML(m):m&&m.type==='nt'&&wnData(m)?wnCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -4291,3 +4292,219 @@ button.spc-o{cursor:pointer;transition:border-color .15s,box-shadow .15s}button.
 .spc{container-type:inline-size}
 @media(max-width:640px){.spc-tug{padding:14px 14px 6px;gap:6px}.spc-top,.spc-chips{padding-left:14px;padding-right:14px}.spc-rope{margin-left:14px;margin-right:14px}.spc-rl{padding-left:14px;padding-right:14px}
   .spc-os{grid-template-columns:1fr;padding:14px}.spc-amt{font-size:20px}.spc-mid h3{font-size:16px}.spc-av{width:76px;height:76px}.spc-cr{width:44px;height:44px}}`;document.head.appendChild(st);})();
+
+/* ===================== Store: superstar signing, transfer money, wage money =====================
+   Paid in US dollars. Real payment plugs in through window.BM_STORE = {buy(sku,meta):Promise<bool>}. Without it the store is only
+   shown on a local test server (localhost), where purchases are granted without payment so the flow can be tested.
+   In the game every purchase arrives as an investment from the owner. No purchase limits. */
+const STORE_SKU={star:{usd:'$4.99'},tr2:{k:'tr',amt:2e6,usd:'$1.99'},tr5:{k:'tr',amt:5e6,usd:'$3.99',rec:1,sub:'Most players pick this'},tr10:{k:'tr',amt:1e7,usd:'$6.99',sub:'Biggest boost'},wg15:{k:'wg',amt:15e5,usd:'$2.99'},wg3:{k:'wg',amt:3e6,usd:'$4.99'}};
+function stTest(){return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);}
+function stOn(){if(!G||G.demo)return false;const t=G.teams[G.user];if(!t||isCol(t))return false;return !!(window.BM_STORE&&window.BM_STORE.buy)||stTest();}
+const stM=v=>eur(v).replace(/ /,'').replace(/\.0+M/,'M').replace(/(\.\d)0M/,'$1M');
+function stStarWhy(p){if(!p)return 'Player not found.';if(p.tid===G.user)return `${pname(p)} already plays for you.`;
+  if(p.age<18||p.prospect||p.ntOnly||p.waiv||p.loan||p.yth!=null)return `${pname(p)} cannot be signed this way.`;
+  if(p.tid!=null&&(!G.teams[p.tid]||isCol(G.teams[p.tid])||G.teams[p.tid].ntTemp))return `${pname(p)} cannot be signed this way.`;
+  if(p.tid==null&&!(G.fa||[]).includes(p.id))return `${pname(p)} is not available.`;return null;}
+function stStars(){return Object.values(G.players).filter(p=>p&&!stStarWhy(p)).sort((a,b)=>b.o-a.o||a.age-b.age);}
+// the owner pays the release and his wage for 2 seasons; the contract runs 2 seasons
+function stSignStar(pid){const p=G.players[+pid],why=stStarWhy(p);if(why)return why;const me=G.teams[G.user];
+  if(me.order.length>=20)return 'Your roster is full (20 players). Release or sell a player first.';
+  const from=p.tid!=null?G.teams[p.tid]:null,fee=value(p);
+  if(from){from.order=autoOrder(from.order.filter(i=>i!==p.id));if(from.fin)from.fin.bal+=fee;}else G.fa=G.fa.filter(i=>i!==p.id);
+  if(G.faBid)delete G.faBid[p.id];if(!p.sal)p.sal=demand(p);
+  p.tid=null;p.yrs=2;delete p.retAt;p.opd={tid:G.user,s:G.season+2};join(p,me);
+  msg('Owner',`${pname(p)} signs: the owner pays`,`${pname(p)} joins ${me.name}${from?` from ${from.name}`:''}. I have paid his release and I pay his wage of ${eur(p.sal)} for the next 2 seasons, so it does not count against your wage budget. His contract runs for 2 seasons.`,'fin');
+  news(`${me.name} sign ${pname(p)}`,`${me.name} have signed ${pname(p)}${from?` from ${from.name}`:''}. The club owner is paying for the deal.`);
+  save();return null;}
+function stGrant(sku){const K=STORE_SKU[sku];if(!K||!K.amt)return 'Unknown package.';const me=G.teams[G.user];
+  if(K.k==='tr'){G.fin.bal+=K.amt;msg('Owner',`Owner investment: ${eur(K.amt)} for transfers`,`I have put ${eur(K.amt)} into ${me.name}. It is in your transfer budget now. Use it to buy players.`,'fin');}
+  else{G.fin.wageBudget+=K.amt;msg('Owner',`Owner investment: ${eur(K.amt)} for wages`,`I have added ${eur(K.amt)} to the wage budget of ${me.name}. You can now pay higher salaries.`,'fin');}
+  save();return null;}
+async function stPay(sku,meta){if(window.BM_STORE&&window.BM_STORE.buy){try{return (await window.BM_STORE.buy(sku,meta))?'paid':null;}catch(e){return null;}}return stTest()?'test':null;}
+const stCourt=op=>`<svg class="sto-court" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" style="opacity:${op}" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2"><rect x="105" y="-2" width="90" height="120"/><circle cx="150" cy="118" r="36"/><path d="M40 -2v60a110 110 0 0 0 220 0v-60"/><circle cx="150" cy="200" r="30"/><path d="M0 200h300"/></g></svg>`;
+function storeHTML(){if(!stOn())return `<section class="card"><p class="mut">The store is not open yet.</p></section>`;
+  const room=Math.max(0,G.fin.wageBudget-wageBill(G.user)),top=stStars().slice(0,3),busy=UI.stBusy;
+  const card=(x,i)=>`<div class="sto-card c${i}"><div class="sto-ph">${avatarIn(x,x.no)}</div><div class="sto-bt"><b>${ovrTxt(x)}</b><span>${esc(x.pos)}</span></div></div>`;
+  const pack=sku=>{const K=STORE_SKU[sku],used=0;return `<div class="sto-pack${K.rec?' rec':''}${used?' used':''}">${stCourt(K.rec?.16:.07)}${K.rec?'<span class="sto-flag">Recommended</span>':''}
+    <div class="sto-pk"><b class="sto-amt">+${stM(K.amt)}</b>${K.sub?`<span class="sto-sub">${K.sub}</span>`:''}</div>
+    <button class="sto-buy" data-act="stbuy:${sku}" ${used||busy?'disabled':''}>${used?'Used this season':`Buy <span>${K.usd}</span>`}</button></div>`;};
+  return `<div class="sto">
+  <div class="sto-top"><h2>Store</h2><div class="sto-bal"><span>Budget <b>${stM(G.fin.bal)}</b></span><span>Wages free <b>${stM(room)}</b></span></div></div>
+  <div class="sto-hero">${stCourt(.22)}
+    <div class="sto-hc"><span class="sto-kick">Superstar signing</span><h3>Sign the star<br>you can't afford</h3><p>Pick any player in the game. The owner pays his wages for 2 seasons.</p>
+      <button class="sto-cta" data-act="stpick"><span>Choose your star</span><span>${G.starCredit>0?`${G.starCredit} paid`:STORE_SKU.star.usd}</span></button></div>
+    <div class="sto-cards">${top.map(card).join('')}</div></div>
+  <div class="sto-sec"><h4>Transfer money</h4><span>For buying players</span></div>
+  <div class="sto-grid">${pack('tr2')}${pack('tr5')}${pack('tr10')}</div>
+  <div class="sto-sec"><h4>Wage money</h4><span>For paying player salaries</span></div>
+  <div class="sto-grid sto-wage">${pack('wg15')}${pack('wg3')}</div>
+  <p class="sto-note">You pay in US dollars with Stripe. Your club receives the money in the game, as an investment from the owner.${window.BM_STORE?'':' <b>Test mode: no payment is taken.</b>'}</p></div>`;}
+// picker: every player who can be signed, best first; the search filters the rows in place
+function stPickModal(){const L=stStars().slice(0,400),me=G.teams[G.user];
+  return `<div class="ovl" data-act="ovl"><div class="modal stx" role="dialog" aria-modal="true" aria-label="Choose your star"><div class="ch"><h3>Choose your star</h3><button class="lnk" data-act="close">Close ✕</button></div>
+  <div class="stx-q"><input id="stq" type="search" placeholder="Search a player or club" autocomplete="off"></div>
+  <div class="stx-l">${L.map(p=>{const t=p.tid!=null?G.teams[p.tid]:null;return `<button class="stx-r" data-act="stdeal:${p.id}" data-n="${esc((pname(p)+' '+(t?t.name:'free agent')).toLowerCase())}"><span class="stx-av">${avatarIn(p,p.no)}</span><span class="stx-n"><b>${esc(pname(p))}</b><small>${t?esc(t.name):'Free agent'} · ${esc(p.pos)} · ${p.age}</small></span><em>${ovrTxt(p)}</em></button>`;}).join('')}<p class="stx-none" hidden>No player found.</p></div>
+  ${me.order.length>=20?'<p class="stx-warn">Your roster is full (20 players). Release or sell a player before you sign a star.</p>':''}</div></div>`;}
+function stDealModal(M){const p=G.players[M.pid];if(!p)return '';const t=p.tid!=null?G.teams[p.tid]:null,me=G.teams[G.user],why=stStarWhy(p)||(me.order.length>=20?'Your roster is full (20 players). Release or sell a player first.':null);
+  return `<div class="ovl" data-act="ovl"><div class="modal stx" role="dialog" aria-modal="true" aria-label="Superstar signing"><div class="ch"><button class="lnk" data-act="stpick">‹ All players</button><button class="lnk" data-act="close">Close ✕</button></div>
+  <div class="stx-d"><div class="stx-dh">${stCourt(.14)}<div class="stx-dav">${avatarIn(p,p.no)}</div><div class="stx-dn"><span class="sto-kick">Superstar signing</span><h3>${esc(pname(p))}</h3><p>${esc(POSN[p.pos]||p.pos)} · ${p.age} years · ${t?esc(t.name):'Free agent'}</p></div><b class="stx-ovr">${ovrTxt(p)}<small>OVR</small></b></div>
+  <div class="stx-rows"><div><span>Joins</span><b>${esc(me.name)}</b></div><div><span>Release from his contract</span><b class="o">Owner pays</b></div><div><span>His wage</span><b>${eur(p.sal||demand(p))} per season</b></div><div><span>Who pays the wage</span><b class="o">Owner, for 2 seasons</b></div><div><span>Contract</span><b>2 seasons</b></div></div>
+  <p class="stx-fine">The deal is guaranteed. After 2 seasons his contract ends, and you can offer him a new one.</p>
+  ${why?`<p class="stx-warn">${esc(why)}</p>`:''}
+  <button class="sto-cta stx-go" data-act="stbuy:star:${p.id}" ${why||UI.stBusy?'disabled':''}><span>${UI.stBusy?'Opening payment…':'Sign him'}</span><span>${G.starCredit>0?'Paid':STORE_SKU.star.usd}</span></button></div></div></div>`;}
+{const _mh=modalHTML;modalHTML=function(){const M=UI.modal;if(M&&M.kind==='stpick')return stPickModal();if(M&&M.kind==='stdeal')return stDealModal(M);return _mh.apply(this,arguments);};}
+// a short way in from the player profile: "Can't afford him?"
+{const _ph=profileHTML;profileHTML=function(p){const h=_ph.apply(this,arguments);try{if(!stOn()||stStarWhy(p)||p.o<70)return h;
+  const pf=`<button class="sto-pf" data-act="stdeal:${p.id}"><span><b>Can't afford him?</b><small>Superstar signing: the owner pays his wages for 2 seasons.</small></span><em>${STORE_SKU.star.usd}</em></button>`;
+  const k=esc(NBA_TXT(p)),i=nbaLocked(p)?h.indexOf(k):-1,j=i<0?-1:h.indexOf('</p>',i);if(j>=0)return h.slice(0,j+4)+pf+h.slice(j+4);
+  const a=h.indexOf('<div class="att"');if(a>=0){const d=h.lastIndexOf('<div class="sec"',a);if(d>=0)return h.slice(0,d)+'<div class="sec">'+pf+'</div>'+h.slice(d);}return h+pf;}catch(e){return h;}};}
+Object.assign(ACT,{
+  stpick(){if(!stOn())return;UI.modal={kind:'stpick'};render();setTimeout(()=>{const q=document.getElementById('stq');if(q&&window.innerWidth>700)q.focus();},0);},
+  stdeal(pid){if(!stOn())return;UI.modal={kind:'stdeal',pid:+pid};render();},
+  async stbuy(sku,pid){if(UI.stBusy||!stOn())return;const K=STORE_SKU[sku];if(!K)return;
+    if(sku==='star'){const p=G.players[+pid],why=stStarWhy(p)||(G.teams[G.user].order.length>=20?'Your roster is full (20 players). Release or sell a player first.':null);if(why){toast(why);return;}}
+    UI.stBusy=1;render();let r=null;if(sku==='star'&&(G.starCredit||0)>0){r='credit';G.starCredit--;}else{try{save();}catch(e){}try{r=await stPay(sku,{pid:pid?+pid:null,slot:SLOT_ID||null});}finally{UI.stBusy=0;}}UI.stBusy=0;
+    if(!r){render();toast('Payment cancelled. Nothing was charged.');return;}
+    const err=sku==='star'?stSignStar(pid):stGrant(sku);if(err){if(r==='credit')G.starCredit=(G.starCredit||0)+1;render();toast(err);return;}
+    const tm=r==='test'?' (test mode, no payment)':'';try{save();}catch(e){}
+    if(sku==='star'){const p=G.players[+pid];UI.modal=null;UI.sel=p.id;UI.view='main';UI.tab='squad';render();window.scrollTo(0,0);toast(`${pname(p)} signed. Welcome to the club!${tm}`);}
+    else{UI.modal=null;render();toast(`+${stM(K.amt)} from the owner${tm}`);}
+    window.BM_ANALYTICS?.('store_purchase',{sku,test:r==='test'});}
+});
+// Paid store orders arrive from cloud.js (window.BM_STORE) after Stripe confirms them. Each order is delivered once per career
+// (G.storeDone). A superstar who cannot be signed any more (roster full, player gone) becomes a saved, already paid signing.
+window.BM_STORE_APPLY=function(o){if(!G||G.demo||UI.view==='start'||UI.view==='match')return 'wait';G.storeDone=G.storeDone||[];if(G.storeDone.includes(o.id))return 'done';
+  const K=STORE_SKU[o.sku];if(!K){G.storeDone.push(o.id);return 'done';}let t;
+  if(o.sku==='star'){const p=G.players[o.pid],err=p?stSignStar(o.pid):'gone';
+    if(err){G.starCredit=(G.starCredit||0)+1;t=`Payment received. ${p?pname(p)+' could not join right now':'That player is no longer available'}: your superstar signing is saved. Open the Store and choose a star, no extra cost.`;}
+    else{UI.sel=p.id;t=`${pname(p)} signed. Welcome to the club!`;}}
+  else{stGrant(o.sku);t=`Payment received: +${stM(K.amt)} from the owner`;}
+  G.storeDone.push(o.id);if(G.storeDone.length>200)G.storeDone=G.storeDone.slice(-200);UI.modal=null;try{save();}catch(e){}render();toast(t);window.BM_ANALYTICS?.('store_delivered',{sku:o.sku});return 'done';};
+document.addEventListener('input',e=>{if(e.target.id!=='stq')return;const q=e.target.value.trim().toLowerCase();let n=0;document.querySelectorAll('.stx-r').forEach(r=>{const on=!q||r.dataset.n.includes(q);r.hidden=!on;if(on)n++;});const z=document.querySelector('.stx-none');if(z)z.hidden=n>0;});
+(function(){const st=document.createElement('style');st.textContent=`
+.sto{container-type:inline-size;background:#0f1114;color:#fff;padding:0 0 22px;margin-bottom:16px}
+.sto-top{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:16px 24px;border-bottom:1px solid #ffffff12}
+.sto-top h2{margin:0;font:italic 900 30px/1 var(--fd);text-transform:uppercase;letter-spacing:.01em;color:#fff}
+.sto-bal{margin-left:auto;display:flex;gap:8px}
+.sto-bal span{display:flex;align-items:center;gap:8px;background:#1b1e24;padding:7px 12px;font:700 11px var(--fb);letter-spacing:.1em;color:#8d94a0;text-transform:uppercase;white-space:nowrap}
+.sto-bal b{font:800 16px var(--fd);letter-spacing:.02em;color:#fff}
+.sto-court{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sto-hero{position:relative;margin:20px 24px 0;min-height:300px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;background:#ee7531}
+.sto-hero>.sto-court{inset:auto;right:-40px;top:-30px;width:70%;height:140%}
+.sto-hero:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,#16181d 0 46%,transparent 46.2%)}
+.sto-hc{position:relative;z-index:2;padding:30px 28px;display:flex;flex-direction:column;justify-content:center;gap:14px;align-items:flex-start;min-width:0}
+.sto-kick{font:800 13px var(--fd);letter-spacing:.22em;color:#ee7531;text-transform:uppercase}
+.sto-hc h3{margin:0;font:italic 900 46px/.9 var(--fd);text-transform:uppercase;color:#fff}
+.sto-hc p{margin:0;font:500 15px/1.5 var(--fb);color:#b7bcc5;max-width:340px}
+.sto-cta{display:inline-flex;align-items:stretch;border:0;padding:0;cursor:pointer;background:#ee7531;color:#fff;font:italic 900 20px/1 var(--fd);letter-spacing:.04em;text-transform:uppercase;border-radius:0}
+.sto-cta>span{padding:15px 18px;box-shadow:inset 0 -4px 0 #b9521a}.sto-cta>span+span{background:#fff;color:#16181d;box-shadow:none}
+.sto-cta:hover:not(:disabled){filter:brightness(1.06)}.sto-cta:disabled{opacity:.55;cursor:default}
+.sto-cards{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;padding:28px 10px}
+.sto-card{width:128px;background:#fff;box-shadow:0 14px 30px #0006;flex:none;transform-origin:bottom center}
+.sto-ph{height:150px;overflow:hidden;background:#fff;display:flex}
+.sto-ph>span{display:block;width:100%;height:100%;border-radius:0}
+.sto-bt{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#16181d;padding:7px 10px}
+.sto-bt b{font:italic 900 24px/1 var(--fd);color:#ee7531}.sto-bt span{font:800 13px var(--fd);letter-spacing:.1em;color:#fff}
+.sto-card.c0{margin-right:-22px;transform:rotate(-6deg) translateY(12px)}.sto-card.c0 .sto-bt{justify-content:flex-start}
+.sto-card.c1{position:relative;z-index:2;width:144px;transform:translateY(-6px)}.sto-card.c1 .sto-ph{height:170px}
+.sto-card.c2{margin-left:-22px;transform:rotate(6deg) translateY(12px)}.sto-card.c2 .sto-bt{justify-content:flex-end}.sto-card.c2 .sto-bt b{order:2}
+.sto-sec{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:30px 24px 12px}
+.sto-sec h4{margin:0;font:italic 900 24px/1 var(--fd);text-transform:uppercase;color:#fff}.sto-sec span{font:600 13px var(--fb);color:#8d94a0}
+.sto-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 24px;align-items:end}
+.sto-pack{position:relative;overflow:hidden;background:#1b1e24;min-height:178px;display:flex;flex-direction:column;justify-content:space-between;padding:18px;box-shadow:inset 0 0 0 1px #ffffff10}
+.sto-pk{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sto-amt{font:italic 900 52px/.95 var(--fd);color:#fff;white-space:nowrap}
+.sto-sub{font:600 13px var(--fb);color:#b7bcc5}
+.sto-buy{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:0;cursor:pointer;background:#fff;color:#16181d;font:italic 900 18px/1 var(--fd);letter-spacing:.06em;text-transform:uppercase;padding:13px 16px;margin-top:16px}
+.sto-buy span{font-size:20px}.sto-buy:hover:not(:disabled){background:#ffe7d8}.sto-buy:disabled{opacity:.5;cursor:default}
+.sto-pack.rec{background:#ee7531;min-height:206px;box-shadow:0 12px 30px #ee753140}
+.sto-pack.rec .sto-sub{color:#fff}.sto-pack.rec .sto-amt{font-size:62px}
+.sto-pack.rec .sto-buy{background:#16181d;color:#fff}.sto-pack.rec .sto-buy:hover:not(:disabled){background:#2a2e36}
+.sto-flag{position:absolute;top:0;right:0;background:#16181d;color:#fff;font:800 11px var(--fd);letter-spacing:.16em;text-transform:uppercase;padding:6px 10px}
+.sto-wage .sto-pack{background:#171a20}.sto-wage .sto-amt{font-size:44px}
+.sto-note{margin:22px 24px 0;font:500 12px/1.5 var(--fb);color:#6f7682}.sto-note b{color:#ee7531}
+@container (max-width:700px){
+ .sto-top{padding:14px}.sto-top h2{font-size:26px}.sto-bal span{padding:6px 8px;font-size:9px}.sto-bal b{font-size:13px}
+ .sto-hero{margin:14px 14px 0;grid-template-columns:1fr;min-height:0}.sto-hero:before{display:none}.sto-hc{background:#16181d}
+ .sto-hero>.sto-court{width:120%;height:60%;right:-10%;top:-6%}
+ .sto-cards{order:-1;padding:20px 0 26px}.sto-card{width:96px}.sto-ph{height:112px}.sto-card.c1{width:108px}.sto-card.c1 .sto-ph{height:126px}
+ .sto-hc{padding:20px 18px 22px}.sto-hc h3{font-size:36px}.sto-cta{width:100%}.sto-cta>span:first-child{flex:1;text-align:left}
+ .sto-sec{margin:26px 14px 10px}.sto-sec h4{font-size:21px}
+ .sto-grid{grid-template-columns:1fr;margin:0 14px;gap:10px}
+ .sto-pack,.sto-pack.rec{min-height:0;flex-direction:row;align-items:center;padding:16px}.sto-pack.rec{padding-top:30px}
+ .sto-amt,.sto-pack.rec .sto-amt,.sto-wage .sto-amt{font-size:40px}
+ .sto-buy{margin:0 0 0 auto;flex:none}.sto-note{margin:18px 14px 0}}
+.stx{max-width:560px}
+.stx-q{padding:0 0 10px}.stx-q input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #d6dae0;font:500 15px var(--fb)}
+.stx-l{max-height:min(60vh,520px);overflow:auto;border-top:1px solid #eceef1}
+.stx-r{display:flex;align-items:center;gap:12px;width:100%;padding:8px 4px;border:0;border-bottom:1px solid #eceef1;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.stx-r:hover{background:#fff4ec}.stx-r[hidden]{display:none}
+.stx-av{width:44px;height:44px;flex:none;overflow:hidden;background:#f1f2f4;display:flex}.stx-av>span{width:100%;height:100%;border-radius:0}
+.stx-n{flex:1;min-width:0;display:flex;flex-direction:column}.stx-n b{font:800 16px var(--fd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stx-n small{font:500 12.5px var(--fb);color:#6b7380;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stx-r em{font:italic 900 22px var(--fd);color:#ee7531;flex:none;padding-right:6px}
+.stx-none{padding:16px 4px;color:#6b7380}.stx-warn{margin:12px 0 0;padding:10px 12px;background:#fdf0f0;color:#b33434;font:600 13.5px var(--fb)}
+.stx-d{display:flex;flex-direction:column;gap:0}
+.stx-dh{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;background:#16181d;color:#fff;padding:18px}
+.stx-dav{position:relative;width:96px;height:112px;flex:none;background:#fff;overflow:hidden;display:flex}.stx-dav>span{width:100%;height:100%;border-radius:0}
+.stx-dn{position:relative;flex:1;min-width:0}.stx-dn h3{margin:4px 0 2px;font:italic 900 30px/1 var(--fd);text-transform:uppercase;color:#fff}.stx-dn p{margin:0;font:500 13px var(--fb);color:#b7bcc5}
+.stx-ovr{position:relative;display:flex;flex-direction:column;align-items:center;font:italic 900 44px/1 var(--fd);color:#ee7531}.stx-ovr small{font:800 11px var(--fd);letter-spacing:.14em;color:#8d94a0;font-style:normal}
+.stx-rows{display:flex;flex-direction:column;border:1px solid #eceef1;border-top:0}
+.stx-rows>div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-top:1px solid #eceef1;font:500 14px var(--fb)}
+.stx-rows span{color:#6b7380}.stx-rows b{font-weight:700;text-align:right}.stx-rows b.o{color:#d45f1c}
+.stx-fine{margin:12px 14px 0;font:500 13px/1.5 var(--fb);color:#6b7380}
+.stx-go{width:100%;margin-top:14px}.stx-go>span:first-child{flex:1;text-align:left}
+.sto-pf{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 0;padding:14px 16px;border:0;border-left:4px solid #ee7531;background:#16181d;color:#fff;text-align:left;cursor:pointer;font:inherit}
+.sto-pf span{flex:1;display:flex;flex-direction:column;gap:2px}.sto-pf b{font:italic 900 19px var(--fd);text-transform:uppercase}.sto-pf small{font:500 13px var(--fb);color:#b7bcc5}
+.sto-pf em{font:italic 900 18px var(--fd);font-style:italic;background:#ee7531;color:#fff;padding:9px 12px;flex:none}
+@media(max-width:640px){.stx-dav{width:76px;height:90px}.stx-dn h3{font-size:24px}.stx-ovr{font-size:36px}.stx-dh{gap:12px;padding:14px}}`;document.head.appendChild(st);})();
+
+
+/* ===================== Mid-season job offer card ("Offer now: head coach of ...") =====================
+   Header in the club's colours, the offer as four tiles (salary vs now, their record and place, squad strength, days to answer),
+   a warning that you leave your club at once, and the three actions. Data comes from the message and the live game. */
+function mjoHTML(m){const c=G.teams[m.act.tid],me=G.teams[G.user],sal=coachSalFor(c),now=G.coach&&G.coach.sal?G.coach.sal:0,d=now?Math.round((sal/now-1)*100):null,
+    fg=tcol(c),old=(m.body.match(/parted ways with (.+?) and want/)||[])[1],tot=+((m.body.match(/open for (\d+) days/)||[])[1]||14),
+    left=m.act.until!=null?Math.max(0,m.act.until-G.day):tot,pct=clamp(left/tot,0,1),open=!m.done&&left>=0&&(m.act.until==null||m.act.until>=G.day),
+    str=Math.round(strength(c.id)),mstr=Math.round(strength(G.user));
+  let pos=null;try{pos=clubPos(c);}catch(e){}
+  const ord=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10<4?n%10:0]||'th');
+  const T=(l,v,s,k)=>`<div><small>${l}</small><b>${v}</b>${s?`<em class="${k||''}">${s}</em>`:''}</div>`;
+  const sub=old?`${esc(jobLg(c))} · they parted ways with ${esc(old)}`:`${esc(jobLg(c))} · after your interview`;
+  const clock=`<div class="mjo-ck"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#e6e8ec" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="${left<=3?'#c93c3c':'#ee7531'}" stroke-width="4" stroke-dasharray="${(pct*94.2).toFixed(1)} 94.2" transform="rotate(-90 18 18)" stroke-linecap="round"/></svg><div><b>${left} day${left===1?'':'s'}</b><small>to answer</small></div></div>`;
+  return `<div class="mjo"><div class="mjo-h" style="background:${c.c1};color:${fg}">${crest(c,'mjo-cr')}
+    <div class="mjo-t"><span>Job offer · start now</span><b>${esc(c.name)} want you</b><small>${sub}</small></div><em class="mjo-now">Mid-season</em></div>
+    <div class="mjo-tl">${T('Salary',eur(sal).replace(' ',''),d==null?'':`${d>=0?'▲ +':'▼ '}${d}% vs now`,d==null?'':d>=0?'up':'dn')}
+      ${T('Their record',`${c.w||0}–${c.l||0}`,pos&&pos.r?`${ord(pos.r)} of ${pos.n}`:'',pos&&pos.r?(pos.r<=pos.n/2?'up':'dn'):'')}
+      ${T('Squad strength',str,str===mstr?'same as yours':str>mstr?'▲ stronger than yours':'▼ weaker than yours')}
+      <div class="mjo-ckw">${open?clock:`<span class="pill k">${esc(m.done||'Expired')}</span>`}</div></div>
+    ${open?`<div class="mjo-warn"><span aria-hidden="true">!</span>You leave ${esc(me.name)} today and take over their squad and their record.</div>
+    <div class="mjo-btns"><button class="mjo-go" data-act="midneg:${c.id}:${m.id}">Negotiate · start now <span aria-hidden="true">→</span></button><button data-act="decline:${m.id}">Decline</button><button data-act="club:${c.id}">View club</button></div>`
+    :`<div class="mjo-btns one"><button data-act="club:${c.id}">View club</button></div>`}</div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.mjo{container-type:inline-size;background:#fff;border:1px solid var(--line,#dfe2e6);overflow:hidden;color:#15181c}
+.mjo-h{display:flex;align-items:center;gap:16px;padding:18px 22px}
+.mjo-cr{width:64px;height:64px;flex:none;border-radius:50%;background:#fff;padding:7px;box-sizing:border-box;object-fit:contain}
+.mjo-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mjo-t span{font:800 12px var(--fd);letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.mjo-t b{font:900 28px/1.05 var(--fd);text-transform:uppercase}
+.mjo-t small{font:600 13px var(--fb);opacity:.85}
+.mjo-now{align-self:flex-start;font:800 11px var(--fd);letter-spacing:.14em;text-transform:uppercase;font-style:normal;background:#15181c;color:#fff;padding:5px 9px;white-space:nowrap}
+.mjo-tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#e6e8ec;border-top:1px solid #e6e8ec}
+.mjo-tl>div{background:#fff;padding:14px 18px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mjo-tl small{font:700 11px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#6b7380}
+.mjo-tl b{font:900 26px/1 var(--fd);color:#15181c}
+.mjo-tl em{font:700 12.5px var(--fb);font-style:normal;color:#6b7380}.mjo-tl em.up{color:#1d8a5c}.mjo-tl em.dn{color:#c93c3c}
+.mjo-tl>.mjo-ckw{justify-content:center}
+.mjo-ck{display:flex;align-items:center;gap:10px}.mjo-ck svg{width:44px;height:44px;flex:none}
+.mjo-ck b{display:block;font:800 20px/1 var(--fd);white-space:nowrap}.mjo-ck small{white-space:nowrap;font:700 11px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#6b7380}
+.mjo-warn{display:flex;align-items:center;gap:10px;padding:12px 22px;background:#fff6ef;border-top:1px solid #f6dcc8;font:600 14px var(--fb);color:#7a4219}
+.mjo-warn span{width:22px;height:22px;flex:none;border-radius:50%;background:#ee7531;color:#fff;display:flex;align-items:center;justify-content:center;font:900 14px var(--fd)}
+.mjo-btns{display:grid;grid-template-columns:1.6fr 1fr 1fr;border-top:1px solid #e6e8ec}.mjo-btns.one{grid-template-columns:1fr}
+.mjo-btns button{border:0;border-radius:0;background:#fff;font:800 16px var(--fd);letter-spacing:.08em;text-transform:uppercase;padding:16px 10px;cursor:pointer;color:#15181c}
+.mjo-btns button+button{border-left:1px solid #e6e8ec}.mjo-btns button:hover{background:#f6f7f9}
+.mjo-btns .mjo-go{background:#ee7531;color:#fff}.mjo-btns .mjo-go:hover{background:#e0661f}.mjo-go span{margin-left:6px}
+@container (max-width:900px){.mjo-t b{font-size:23px}.mjo-tl>div{padding:12px 14px}.mjo-tl b{font-size:23px}.mjo-ck{gap:8px}.mjo-ck svg{width:38px;height:38px}}
+@container (max-width:560px){
+ .mjo-h{padding:14px;gap:12px}.mjo-cr{width:52px;height:52px}.mjo-t b{font-size:20px}.mjo-now{display:none}
+ .mjo-tl{grid-template-columns:1fr 1fr}.mjo-tl>div{padding:12px 14px}.mjo-tl b{font-size:22px}.mjo-warn{padding:12px 14px}
+ .mjo-btns{grid-template-columns:1fr 1fr}.mjo-btns .mjo-go{grid-column:1/-1}.mjo-btns button:nth-child(2){border-left:0;border-top:1px solid #e6e8ec}.mjo-btns button:nth-child(3){border-top:1px solid #e6e8ec}}`;document.head.appendChild(st);})();

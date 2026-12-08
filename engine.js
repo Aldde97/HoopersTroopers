@@ -1180,7 +1180,7 @@ function autoOrder(ids){
   return [...st,...ok.filter(p=>!st.includes(p)),...inj].map(p=>p.id);
 }
 const roster=tid=>G.teams[tid].order.map(i=>G.players[i]).filter(Boolean);
-const wageBill=tid=>roster(tid).reduce((s,p)=>s+(p.loan&&p.loan.from!==tid?p.sal*p.loan.pct/100:p.sal),0)+(G.teams[tid]&&G.teams[tid].dom==='NBA'?deadNow(tid):0);
+const wageBill=tid=>roster(tid).reduce((s,p)=>s+(p.opd&&p.opd.tid===tid&&G.season<p.opd.s?0:p.loan&&p.loan.from!==tid?p.sal*p.loan.pct/100:p.sal),0)+(G.teams[tid]&&G.teams[tid].dom==='NBA'?deadNow(tid):0);
 function strength(tid){const ps=roster(tid).filter(p=>p.inj<=0).slice(0,10).sort((a,b)=>b.o-a.o);const w=[1.25,1.2,1.15,1.1,1.05,.8,.7,.6,.4,.3];let s=0,ws=0;ps.forEach((p,i)=>{s+=p.o*w[i];ws+=w[i];});return ws?s/ws:50;}
 function winProb(h,a,neutral){const d=strength(h)-strength(a)+(neutral?0:1.5);return 1/(1+Math.exp(-d/4.2));}
 function ratings(tid){const ps=roster(tid).filter(p=>p.inj<=0);const top=ps.slice(0,5),b=ps.slice(5,10);
@@ -7368,6 +7368,7 @@ function saveFailed(){if(SAVE_WARNED)return;SAVE_WARNED=true;try{if(typeof toast
 // (some private windows) the game keeps the old single localStorage save and the slot list says so.
 const SLOT_ACT='bm-slot-active-v1';
 // Free version (the first season before buying): one career slot. The full game ($9, one-time) unlocks SLOT_PAID slots.
+// Store superstar signing: p.opd={tid,s} means the owner pays his wage while G.season<s (wageBill counts it as 0).
 // The store purchase calls gamePaid(true), which keeps the flag in localStorage 'bm-paid-v1' (no purchase flow exists yet).
 // Careers already saved beyond the limit stay loadable; only new slots are refused.
 const SLOT_FREE=1,SLOT_PAID=3,PAID_KEY='bm-paid-v1';
