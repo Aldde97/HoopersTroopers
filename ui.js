@@ -3238,7 +3238,8 @@ ACT.ibback=function(){UI.ibOpen=false;render();const y=UI.ibY||0;requestAnimatio
 ACT.ibnone=function(){};
 {const _cat=ACT.ibcat;ACT.ibcat=function(){UI.ibOpen=false;return _cat.apply(this,arguments);};}
 {const _rd=render;render=function(){if(UI.ibOpen&&(UI.tab!=='inbox'||UI.view!=='main'))UI.ibOpen=false;
-  const r0=document.querySelector('.ib-read'),y=r0?r0.scrollTop:0,id=UI.msg;const r=_rd.apply(this,arguments);
+  const r0=document.querySelector('.ib-read'),y=r0?r0.scrollTop:0,id=UI.msg,l0=document.querySelector('.ib-list'),ly=l0?l0.scrollTop:0,lc=UI.ibCat;const r=_rd.apply(this,arguments);
+  const l1=document.querySelector('.ib-list');if(l0&&l1&&ly&&lc===UI.ibCat&&UI.tab==='inbox'&&UI.view==='main')l1.scrollTop=ly;
   const r1=document.querySelector('.ib-read');if(r1){if(r0&&id===UI.msg)r1.scrollTop=y;document.documentElement.classList.add('ib-lock');}else document.documentElement.classList.remove('ib-lock');return r;};}
 (function(){const st=document.createElement('style');st.textContent=`
 @media (max-width:760px){
