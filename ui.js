@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -3924,3 +3924,72 @@ function ntjCardHTML(m){const d=ntjData(m),c=d.c,N=ntName(c),J=G.nt&&G.nt.job,cu
 @media(max-width:640px){.ntj-hero{padding:18px 16px;gap:14px}.ntj-flag img,.ntj-flag svg{width:72px!important;height:auto!important}.ntj-tx h2{font-size:28px}
   .ntj-tgt,.ntj-foot{padding-left:16px;padding-right:16px}.ntj-grid{grid-template-columns:1fr;padding:14px 16px}
   .ntj-pls{gap:4px}.ntj-pl{width:auto;flex:1;min-width:0}.ntj-pl b{font-size:11px}.ntj-go{width:100%}}`;document.head.appendChild(st);})();
+
+// staff poach as a staff card: who they want, the offer, what you lose, and what each answer does
+function spcData(m){const id=m.act.sid,t=G.teams[m.act.tid];if(!t)return null;const me=G.teams[G.user];let x=(me&&me.staff||[]).find(s=>s.id===id);
+  if(!x)x=(t.staff||[]).find(s=>s.id===id)||(G.staffFA||[]).find(s=>s.id===id);return x?{x,t,mine:!!(me&&(me.staff||[]).includes(x))}:null;}
+function spcCardHTML(m){const {x,t,mine}=spcData(m),me=G.teams[G.user],open=!m.done&&mine,role=ROLEN[x.role]||'Staff';
+  const IC={euro:'<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+    med:'<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',door:'<path d="M14 3H5v18h9M10 12h11M17 8l4 4-4 4"/>',
+    hand:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3 13.5a1.6 1.6 0 0 1 2.5-2L8 14"/>',
+    lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',frown:'<circle cx="12" cy="12" r="9"/><path d="M8 16.2c1.2-1.6 2.5-2.2 4-2.2s2.8.6 4 2.2"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+    dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
+  const svg=(k,c='currentColor',z=14)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+  const GN='#1f9d55',RD='#d8322b',OR='#e08a00',sal=m.act.sal,cm=/pay (.+?) in compensation/.exec(m.body||''),comp=cm?cm[1]:open?eur(stComp(x)):'';
+  // what the club loses without him, from the staff rules
+  let imp=null;if(open){try{const f0=staffFx();me.staff=me.staff.filter(s=>s!==x);let f1;try{f1=staffFx();}finally{me.staff.push(x);}
+    if(x.role==='DOC'){const v=Math.round((f1.injury/f0.injury-1)*100);if(v>0)imp=['Injuries last',v+'% longer','med'];}
+    else if(x.role==='AC'){const v=Math.round((1-f1.train/f0.train)*100);if(v>0)imp=['Training',v+'% weaker','user'];}}catch(e){imp=null;}}
+  let ch=null;if(open){const p=clamp(.35+stLoy(x)+(me.rep-t.rep)*.03+((G.crep||me.rep)-t.rep)*.01,.1,.9);ch=p>=.65?['Good',GN]:p>=.4?['Fair',OR]:['Slim',RD];}
+  const ns=Math.round(sal*1.05/5000)*5000;
+  const O=[{k:'go',l:'Let him go',ic:'door',fx:(comp?[['euro','+'+comp,GN]]:[]).concat([['user','He leaves',RD]]).concat(imp?[[imp[2],imp[0]+' +'+imp[1].replace(/ .*/,''),RD]]:[])},
+    {k:'match',l:'Match the offer',ic:'hand',fx:[['euro',eur(ns)+'/yr',OR]].concat(ch?[['dice',ch[0]+' chance he stays',ch[1]]]:[['dice','He may still leave',OR]])},
+    {k:'block',l:'Block the move',ic:'lock',fx:[['user','He stays',GN],['frown','Unhappy · −10% for 6 weeks',RD]]}];
+  const pick=m.done==='Let him go'?'go':/^Matched/.test(m.done||'')?'match':m.done==='Blocked'?'block':null;
+  const fx=L=>L.map(([i,v,c])=>`<span class="spc-fx" style="color:${c}">${svg(i,c)}<b>${esc(v)}</b></span>`).join('');
+  const ans=O.map(o=>{const me2=pick===o.k,inner=`<span class="h">${svg(me2?'ok':o.ic,me2||(open&&o.k==='match')?'var(--or)':'currentColor',17)}${me2?'Your answer · ':''}${o.l}</span><span class="f">${fx(o.fx)}</span>`;
+    return open?`<button class="spc-o${o.k==='match'?' pr':''}" data-act="spans:${m.id}:${o.k}">${inner}</button>`:`<div class="spc-o${me2?' me':' off'}">${inner}</div>`;}).join('');
+  const keys=Object.keys(x.r||{});const RN=typeof RATN!=='undefined'?RATN:{};
+  const left=Math.max(0,(m.act.until||0)-G.day),days=7;
+  const bars=open?`<div class="spc-w"><div class="row"><span>Now</span><i><s style="width:${Math.min(100,Math.round(x.sal/sal*100))}%"></s></i><b>${eur(x.sal)}</b></div><div class="row"><span>${esc(t.short||t.name)}</span><i><s class="o" style="width:100%"></s></i><b>${eur(sal)}</b></div><small>+${Math.round((sal/Math.max(1,x.sal)-1)*100)}% raise</small></div>`:'';
+  const clk=open?`<div class="spc-clk">${svg('clock')}<span>${left} of ${days} days left</span><span class="dots">${Array.from({length:days},(_,i)=>`<i class="${i<days-Math.min(days,left)?'gone':''}"></i>`).join('')}</span></div>`:'';
+  const res=!open?`<div class="spc-res"><span class="pill k">${esc(m.done||(mine?'Settled':'He has left'))}</span></div>`:'';
+  return `<div class="spc"><div class="spc-wrap"><div class="spc-card"><span class="ovr">${x.o}</span>${sAvatar(x)}<h3>${esc(x.f+' '+x.l)}</h3><small>${esc(role)}${x.age!=null?' · '+x.age+' yrs':''} · ${eur(x.sal)}/yr</small>
+      ${keys.length?`<div class="spc-attr">${keys.map(k=>`<div><span>${esc(RN[k]||k)}</span><b>${x.r[k]}</b><i><s style="width:${clamp(x.r[k],0,100)}%"></s></i></div>`).join('')}</div>`:''}</div>
+    <div class="spc-side"><div class="spc-head"><button class="spc-cr" data-act="club:${t.id}">${crest(t,'')}</button><div><small>${esc(m.from)} · ${esc(m.date)}</small><b>${esc(t.name)} want ${esc(x.f)}</b></div></div>
+     ${bars}${imp?`<div class="spc-imp">${svg('med','currentColor',18)}<span>Without him: ${esc(imp[0].toLowerCase())} <b>${esc(imp[1])}</b></span></div>`:''}${clk}
+     <div class="spc-os">${ans}</div>${res}</div></div></div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.spc){padding:0!important}.spc{display:flex;flex-direction:column}
+.spc-wrap{display:grid;grid-template-columns:220px 1fr;gap:18px;padding:18px}
+.spc-card{border-radius:14px;overflow:hidden;background:linear-gradient(170deg,#1d2a44,#0f1626);color:#fff;display:flex;flex-direction:column;align-items:center;padding:16px 14px;gap:8px;position:relative;align-self:start}
+.spc-card .ovr{position:absolute;left:12px;top:12px;font:900 26px var(--fd);color:#ffcc33;background:none;width:auto;height:auto;padding:0}
+.spc-card .avatar{width:96px!important;height:96px!important;border-radius:50%!important;overflow:hidden}
+.spc-card h3{margin:0;font:900 18px var(--fd);text-transform:uppercase;text-align:center;color:#fff}.spc-card small{font:600 11.5px var(--fb);color:#9aa3ae;text-align:center}
+.spc-attr{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.spc-attr div{display:grid;grid-template-columns:1fr 28px;gap:4px 6px;align-items:center;font:600 11px var(--fb);color:#cfd4db}
+.spc-attr i{grid-column:1/-1;height:5px;border-radius:3px;background:#ffffff22;overflow:hidden}.spc-attr i s{display:block;height:100%;background:#ffcc33}
+.spc-attr b{font:800 13px var(--fd);color:#fff;text-align:right}
+.spc-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.spc-head{display:flex;align-items:center;gap:10px}
+.spc-cr{width:44px;height:44px;flex:none;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;padding:0;cursor:pointer}.spc-cr .crest,.spc-cr img{width:34px!important;height:34px!important;object-fit:contain}
+.spc-head small{display:block;font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.spc-head b{display:block;font:900 20px/1.05 var(--fd);text-transform:uppercase;color:var(--tx)}
+.spc-w{display:flex;flex-direction:column;gap:6px}
+.spc-w .row{display:grid;grid-template-columns:56px 1fr 70px;gap:8px;align-items:center;font:700 12px var(--fb);color:var(--mut)}
+.spc-w .row b{font:800 15px var(--fd);color:var(--tx);text-align:right}
+.spc-w i{height:10px;border-radius:5px;background:var(--soft,#eceef1);overflow:hidden}.spc-w s{display:block;height:100%;background:#16191f;border-radius:5px}.spc-w s.o{background:var(--or)}
+.spc-w small{font:800 12px var(--fd);color:var(--or);text-align:right}
+.spc-imp{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#fdecec;color:#8f1d17;font:700 13px var(--fb)}.spc-imp b{font:900 20px var(--fd)}
+.spc-clk{display:flex;align-items:center;gap:8px;font:700 12.5px var(--fb);color:var(--tx);flex-wrap:wrap}
+.spc-clk .dots{display:flex;gap:3px}.spc-clk .dots i{width:14px;height:6px;border-radius:3px;background:var(--or)}.spc-clk .dots i.gone{background:var(--line)}
+.spc-os{display:flex;flex-direction:column;gap:8px}
+.spc-o{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);text-align:left;color:var(--tx);width:100%;font:inherit}
+button.spc-o{cursor:pointer}button.spc-o:hover{border-color:var(--or)}
+.spc-o.pr,.spc-o.me{border-color:var(--or);background:color-mix(in srgb,var(--or) 7%,var(--card))}.spc-o.me{border-width:2px}.spc-o.off{opacity:.45}
+.spc-o .h{display:flex;align-items:center;gap:7px;font:800 15px var(--fd);text-transform:uppercase;white-space:nowrap}
+.spc-o .f{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:flex-end}
+.spc-fx{display:inline-flex;align-items:center;gap:4px;font:700 12px var(--fb);white-space:nowrap}.spc-fx b{font-weight:800}
+.spc-res{display:flex;gap:8px}
+.spc-o{flex-direction:column;align-items:flex-start;gap:8px}.spc-o .f{justify-content:flex-start}
+@media(max-width:640px){.spc-wrap{grid-template-columns:1fr;padding:14px}.spc-card{align-self:stretch}}`;document.head.appendChild(st);})();
