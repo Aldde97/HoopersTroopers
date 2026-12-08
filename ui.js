@@ -1147,7 +1147,7 @@ function inboxHTML(){const IB0=myInbox(),cat=ntMode()?'all':(UI.ibCat||'all'),IB
     const neg=m.done||A.final||A.agreed||userNBA()?'':`<div class="kv" style="margin-top:10px"><span>Your asking price</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="bidamt:${m.id}:-${st*5}">−−</button><button class="btn sm" data-act="bidamt:${m.id}:-${st}">−</button><span style="min-width:90px;text-align:center">${eur(ask)}</span><button class="btn sm" data-act="bidamt:${m.id}:${st}">+</button><button class="btn sm" data-act="bidamt:${m.id}:${st*5}">++</button><button class="btn sm p" data-act="bidask:${m.id}">Counter-offer</button></b></div><p class="mut" style="font-size:12.5px;margin-top:4px">Ask for more and they may raise their bid. Ask for far too much and they can walk away. Three rounds at most.${A.round?` Round ${A.round+1} of 3.`:''}</p>`;
     act=(lg?`<div style="margin:10px 0">${lg}</div>`:'')+(m.done?`<span class="pill k">${m.done}</span>`:`${neg}<div class="btns"><button class="btn p" data-act="accept:${m.id}">Accept ${eur(m.act.fee)}</button>${p&&p.age<=24&&!userNBA()?`<button class="btn" data-act="acceptso:${m.id}">${eur(r10k(m.act.fee*.9))} + 20% sell-on</button>`:''}<button class="btn" data-act="decline:${m.id}">Decline</button>${p?`<button class="btn" data-act="prof:${p.id}">View player</button>`:''}</div>`);}
   return `<div class="g-2e ib-g" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${card(`${ntMode()?'National team inbox':'Inbox'} \u00b7 ${IB.length}`,`${cats}<div class="ib-list">${IB.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':cat==='todo'?'Nothing is waiting for you.':'No messages here.'}</p></div>`}</div>`,`<button class="lnk" data-act="readall">Mark all read \u203a</button>`)}
-  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='room'&&rmcData(m)?rmcCardHTML(m):m&&m.type==='nt'&&wnData(m)?wnCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
+  ${card('Message',m&&m.type==='job'&&m.act&&G.teams[m.act.tid]?joHTML(m):m&&m.type==='offer'&&m.act&&G.players[m.act.pid]&&G.teams[m.act.tid]?bidCardHTML(m):m&&m.type==='spoach'&&m.act&&spcData(m)?spcCardHTML(m):m&&m.type==='room'&&rmcData(m)?rmcCardHTML(m):m&&m.type==='talk'&&m.act&&G.players[m.act.talk]?tkCardHTML(m):m&&m.type==='nt'&&wnData(m)?wnCardHTML(m):m&&m.type==='nt'&&sqData(m)?sqCardHTML(m):m&&m.type==='nt'&&ntjData(m)?ntjCardHTML(m):m&&m.type==='board'&&wlData(m)?wlCardHTML(m):m&&m.type==='media'&&m.act&&m.act.rid!=null&&rumData(m)?rumCardHTML(m):m&&m.from==='EuroLeague News'&&nwData(m)?nwCardHTML(m):m&&m.from==='Match Report'&&repData(m)?repCardHTML(m):m?`<div class="msgbody"><span class="lbl">${esc(m.from)} \u00b7 ${m.date}</span><h3>${esc(m.subj)}</h3><p>${esc(m.body)}</p>${act}</div>`:'<div class="empty"><p class="mut">No message selected.</p></div>')}</div>`;}
 
 /* ===================== Pre-match ===================== */
 function cmpRow(l,a,b,lo=40,hi=95){const pa=clamp((a-lo)/(hi-lo)*100,3,100),pb=clamp((b-lo)/(hi-lo)*100,3,100);return `<div class="cmp"><span class="l">${Math.round(a)}</span><span class="bl"><i style="width:${pa}%;background:${a>=b?'var(--or)':'#b8bec6'}"></i></span><span class="t">${l}</span><span class="br"><i style="width:${pb}%;background:${b>a?'var(--or)':'#b8bec6'}"></i></span><span class="rr">${Math.round(b)}</span></div>`;}
@@ -1928,6 +1928,7 @@ const ACT={
   boardcnt(y){UI.modal.res=boardCounter(y==='1');save();render();},
   boardobj(d){UI.modal.res=boardObj(d);render();},
   boardext(){negStart(G.user,'ext');G.neg.early=true;UI.negAmt=null;UI.negYrs=null;UI.modal={kind:'neg'};render();},
+  talkm(mid,k){const m=G.inbox.find(x=>x.id===+mid);if(!m||!m.act)return;const r=playerTalk(m.act.talk,k);if(r&&r.d!=null){m.tres={k,t:r.t,d:r.d};save();}else if(r&&r.t)toast(r.t);render();},
   talkdo(k){const M=UI.modal;M.res=playerTalk(M.pid,k);render();},
   captain(id){const e=setCaptain(+id);if(e)toast(e);else toast('New captain');render();},
   rest(id){const e=toggleRest(+id);if(e)toast(e);render();},
@@ -3737,6 +3738,58 @@ function nwCardHTML(m){const n=nwData(m),p=G.players[n.pid],t=G.teams[n.tid];
   .nwc-foot{padding:12px 14px}.nwc-foot .nwc-k{flex-basis:100%}.nwc-foot .btn{flex:1}}`;document.head.appendChild(st);})();
 
 // national-team squad call-up as a poster: the projected five big, the rest below, squad meters
+// chat card for a player's "We need to talk" message: his bubbles, minutes, reply chips that answer right here
+function tkCardHTML(m){const p=G.players[m.act.talk],mine=p.tid===G.user,P=persOf(p),R=m.tres,ok=mine&&!R&&canTalk(p);
+  const ic={praise:'<path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.3 6A2 2 0 0 1 17.7 20H7"/>',crit:'<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',promise:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+  const svg=(k,n)=>`<svg width="${n||16}" height="${n||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
+  const mo=Math.round(moodOf(p)),mc=mo>=60?'#22a06b':mo>=45?'#8bbf3c':mo>=30?'#e5a400':'#d64545',mbg=mo>=45?'#e3f5ec':mo>=30?'#fdf2d9':'#fdf0f0',mtx=mo>=45?'#1d7a50':mo>=30?'#99690a':'#b33434';
+  const av=n=>`<span class="tkc-av" style="width:${n}px;height:${n}px">${avatarIn(p,p.no)}</span>`;
+  const eff={praise:P==='sensitive'?11:P==='ego'?8:5,crit:P==='pro'?5:P==='ego'?-14:-11,promise:14};
+  const sg=v=>v>0?'+'+v:'−'+Math.abs(v),cl=v=>v>0?'g':'r';
+  const O=[['praise','Praise him',`Mood ${sg(eff.praise)}`,cl(eff.praise)],['crit','Criticise him',`Mood ${sg(eff.crit)}`,cl(eff.crit)]].concat(p.ptPromise?[]:[['promise','Promise playing time',`Mood +14 · top 8 for 8 games`,'w']]);
+  const ra=roleAvg(p)||0,ex=roleExp(p),mins=ex>=1&&/minutes|barely played/.test(m.body||'');
+  const RQ=R?(()=>{const t=String(R.t),q=t.match(/^"([^"]*)"\s*(.*)$/);return q?[q[1],q[2]]:[t,'']})():['',''];
+  const LB={praise:'Praise him',crit:'Criticise him',promise:'Promise playing time'};
+  const thread=`<span class="tkc-day">${esc(m.date)}</span>
+    <div class="tkc-row">${av(28)}<div class="tkc-b">Coach, we need to talk.</div></div>
+    <div class="tkc-row"><span class="tkc-sp"></span><div class="tkc-b">${esc(m.body)}</div></div>
+    ${mins?`<div class="tkc-row"><span class="tkc-sp"></span><div class="tkc-b tkc-st">${svg('clock',14)}<span>${Math.round(ra)} min</span><span class="tkc-bar"><i style="width:${Math.max(3,Math.min(100,Math.round(ra/Math.max(1,ex)*100)))}%"></i></span><span>expects ${ex}</span></div></div>`:''}
+    ${R?`<div class="tkc-row me"><div class="tkc-b me">${svg(R.k,15)}${esc(LB[R.k]||'')}</div></div><div class="tkc-row">${av(28)}<div class="tkc-b">${esc(RQ[0])}</div>${R.d!=null?`<span class="tkc-tag ${R.d>=0?'g':'r'}">Mood ${sg(R.d)}</span>`:''}</div>${RQ[1]?`<small class="tkc-nar">${esc(RQ[1])}</small>`:''}`:''}`;
+  const foot=ok?`<div class="tkc-reply"><span class="tkc-k">Your reply</span>${O.map(o=>`<button class="tkc-r${o[0]==='promise'?' pr':''}" data-act="talkm:${m.id}:${o[0]}">${svg(o[0],17)}<span>${o[1]}</span><span class="tkc-tag ${o[3]}">${o[2]}</span></button>`).join('')}${O.some(o=>o[0]==='promise')?'<small class="tkc-note">A promise means the top 8 of your squad list for 8 game days. Breaking it costs a lot of trust.</small>':''}</div>`
+    :!mine?`<div class="tkc-reply"><small class="tkc-note">He has left the club.</small></div>`
+    :!R?`<div class="tkc-reply"><small class="tkc-note">You spoke to him recently. Give it ${14-(faAbs()-p.talkD)} more days.</small></div>`:'';
+  return `<div class="tkc"><div class="tkc-head"><button class="tkc-who" data-act="prof:${p.id}">${av(44)}<span><b>${esc(p.f+' '+p.l)}</b><small><i style="background:${mc}"></i>${esc(p.pos)} · ${PERSN[P]} · ${ovrTxt(p)}</small></span></button><span class="tkc-mood" style="background:${mbg};color:${mtx}">${esc(moodLabel(mo))} · ${mo}</span></div>
+  <div class="tkc-body">${thread}</div>${foot}</div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.cb:has(>.tkc){padding:0!important}.tkc{display:flex;flex-direction:column;color:#16191f}
+.tkc-k{font:700 11px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:#8a919c}
+.tkc-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #eceef1}
+.tkc-who{display:flex;align-items:center;gap:12px;min-width:0;background:none;border:0;padding:0;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.tkc-who>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tkc-who b{font:800 17px var(--fd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkc-who small{display:flex!important;align-items:center;gap:6px;font:600 12px var(--fb);color:#6b7380}
+.tkc-who small i{width:8px;height:8px;border-radius:50%;flex:none}
+.tkc-av{display:block;overflow:hidden;border-radius:50%;background:#e7eaee;flex:none}.tkc-av img{width:100%;height:100%;object-fit:cover;object-position:top}
+.tkc-mood{margin-left:auto;flex:none;padding:6px 11px;border-radius:20px;font:800 13px var(--fb);white-space:nowrap}
+.tkc-body{padding:16px 18px;display:flex;flex-direction:column;gap:8px;background:#f7f8fa}
+.tkc-day{align-self:center;font:700 11px var(--fb);letter-spacing:.08em;text-transform:uppercase;color:#a0a7b1;margin-bottom:2px}
+.tkc-row{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.tkc-row.me{align-self:flex-end;justify-content:flex-end}
+.tkc-sp{width:28px;flex:none}
+.tkc .tkc-b{background:#fff;border:1px solid #e3e6ea;border-radius:16px 16px 16px 4px;padding:10px 14px;font:500 15px/1.45 var(--fb);color:#2a3039;display:block}
+.tkc .tkc-b.me{display:flex;align-items:center;gap:8px;background:#ee7531;border-color:#ee7531;color:#fff;border-radius:16px 16px 4px 16px;font-weight:700}
+.tkc .tkc-st{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 13px var(--fb);color:#6b7380}
+.tkc-bar{width:90px;height:6px;border-radius:3px;background:#eceef1;overflow:hidden}.tkc-bar i{display:block;height:100%;background:#d64545}
+.tkc-reply{padding:12px 18px 18px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;border-top:1px solid #eceef1}
+.tkc-r{display:flex;align-items:center;gap:10px;max-width:100%;padding:10px 14px;border-radius:16px 16px 4px 16px;border:1.5px solid #ee7531;background:#fff;color:#16191f;font:700 14px var(--fb);text-align:left;cursor:pointer;transition:background .15s}
+.tkc-r svg{color:#ee7531;flex:none}.tkc-r:hover{background:#fff6ef}
+.tkc-r.pr{background:#ee7531;color:#fff}.tkc-r.pr svg{color:#fff}.tkc-r.pr:hover{background:#e06a26}
+.tkc-tag{font:700 11px var(--fb);padding:4px 8px;border-radius:6px;white-space:nowrap;flex:none}
+.tkc-tag.g{background:#e3f5ec;color:#1d7a50}.tkc-tag.w{background:#fdf2d9;color:#99690a}.tkc-tag.r{background:#fde5e5;color:#b33434}
+.tkc-r.pr .tkc-tag{background:#ffffff2e;color:#fff}
+.tkc .tkc-nar{display:block!important;align-self:center;font:600 12px var(--fb);color:#8a919c;text-align:center;max-width:420px}
+.tkc-note{display:block;font:500 12px var(--fb);color:#8a919c;text-align:right;max-width:420px}
+@media(max-width:640px){.tkc-head,.tkc-body{padding-left:14px;padding-right:14px}.tkc-reply{padding:12px 14px 14px}.tkc-r{flex-wrap:wrap}.tkc-row{max-width:94%}.tkc-mood{font-size:12px;padding:5px 9px}}`;document.head.appendChild(st);})();
 // incident report card for dressing-room rows (m.row from roomResult; older messages are parsed from the text)
 const RMC={};
 function rmcData(m){if(m.row&&G.players[m.row.a]&&G.players[m.row.b])return m.row;if(m.id in RMC)return RMC[m.id];let d=null;
