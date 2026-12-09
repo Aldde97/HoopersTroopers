@@ -7187,7 +7187,7 @@ function fillRoster(){const ut=G.teams[G.user],L=[],col=isCol(ut);let wk=0;while
 // reminders for players whose contract ends this summer: inbox in January and in April, a card on the home screen, and a last look before the new season starts
 const expiring=()=>roster(G.user).filter(p=>p.yrs<=1&&!p.short&&!p.ten&&!(p.loan&&p.loan.in)).sort((a,b)=>b.o-a.o);
 function contractTick(){if(!G||G.sacked||preOn())return;const R=G.ctR&&G.ctR.s===G.season?G.ctR:(G.ctR={s:G.season,st:0}),st=G.day>=180?2:G.day>=90?1:0;if(st<=R.st)return;R.st=st;const L=expiring();if(!L.length)return;
-  msg('Sporting Director',`${L.length} contract${L.length>1?'s':''} end this summer`,`${st===2?'The season is getting late. ':''}These players leave on a free transfer unless you offer them a new deal: ${L.map(pname).join(', ')}.`,'contracts',{ct:1});}
+  msg('Sporting Director',`${L.length} contract${L.length>1?'s':''} end this summer`,`${st===2?'The season is getting late. ':''}These players leave on a free transfer unless you offer them a new deal: ${L.map(pname).join(', ')}.`,'contracts',{ct:1,s:G.season});}
 const ctShow=()=>!seasonOver()&&!preOn()&&!!G.ctR&&G.ctR.s===G.season&&G.ctR.st>0&&expiring().length>0;
 const ctDue=()=>G.ctOK!==G.season&&expiring().length>0;
 function exList(){const L=[];for(const t of G.teams)for(const x of t.staff||[])if(x.ex)L.push({x,t});for(const x of G.staffFA||[])if(x.ex)L.push({x,t:null});return L;}
