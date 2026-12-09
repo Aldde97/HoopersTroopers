@@ -7369,7 +7369,7 @@ function saveFailed(){if(SAVE_WARNED)return;SAVE_WARNED=true;try{if(typeof toast
 // (some private windows) the game keeps the old single localStorage save and the slot list says so.
 const SLOT_ACT='bm-slot-active-v1';
 // Free version (the first season before buying): one career slot. The full game ($9, one-time) unlocks SLOT_PAID slots.
-// Store superstar signing: p.opd={tid,s} means the owner pays his wage while G.season<s (wageBill counts it as 0).
+// Store superstar signing (3 seasons): p.opd={tid,s} means the owner pays his wage while G.season<s (wageBill counts it as 0).
 // The store purchase calls gamePaid(true), which keeps the flag in localStorage 'bm-paid-v1' (no purchase flow exists yet).
 // Careers already saved beyond the limit stay loadable; only new slots are refused.
 const SLOT_FREE=1,SLOT_PAID=3,PAID_KEY='bm-paid-v1';

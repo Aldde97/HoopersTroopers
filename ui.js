@@ -4376,14 +4376,14 @@ function stStarWhy(p){if(!p)return 'Player not found.';if(p.tid===G.user)return 
   if(p.tid!=null&&(!G.teams[p.tid]||isCol(G.teams[p.tid])||G.teams[p.tid].ntTemp))return `${pname(p)} cannot be signed this way.`;
   if(p.tid==null&&!(G.fa||[]).includes(p.id))return `${pname(p)} is not available.`;return null;}
 function stStars(){return Object.values(G.players).filter(p=>p&&!stStarWhy(p)).sort((a,b)=>b.o-a.o||a.age-b.age);}
-// the owner pays the release and his wage for 2 seasons; the contract runs 2 seasons
+// the owner pays the release and his wage for 3 seasons; the contract runs 3 seasons
 function stSignStar(pid){const p=G.players[+pid],why=stStarWhy(p);if(why)return why;const me=G.teams[G.user];
   if(me.order.length>=20)return 'Your roster is full (20 players). Release or sell a player first.';
   const from=p.tid!=null?G.teams[p.tid]:null,fee=value(p);
   if(from){from.order=autoOrder(from.order.filter(i=>i!==p.id));if(from.fin)from.fin.bal+=fee;}else G.fa=G.fa.filter(i=>i!==p.id);
   if(G.faBid)delete G.faBid[p.id];if(!p.sal)p.sal=demand(p);
-  p.tid=null;p.yrs=2;delete p.retAt;p.opd={tid:G.user,s:G.season+2};join(p,me);
-  msg('Owner',`${pname(p)} signs: the owner pays`,`${pname(p)} joins ${me.name}${from?` from ${from.name}`:''}. I have paid his release and I pay his wage of ${eur(p.sal)} for the next 2 seasons, so it does not count against your wage budget. His contract runs for 2 seasons.`,'fin');
+  p.tid=null;p.yrs=3;delete p.retAt;p.opd={tid:G.user,s:G.season+3};join(p,me);
+  msg('Owner',`${pname(p)} signs: the owner pays`,`${pname(p)} joins ${me.name}${from?` from ${from.name}`:''}. I have paid his release and I pay his wage of ${eur(p.sal)} for the next 3 seasons, so it does not count against your wage budget. His contract runs for 3 seasons.`,'fin');
   news(`${me.name} sign ${pname(p)}`,`${me.name} have signed ${pname(p)}${from?` from ${from.name}`:''}. The club owner is paying for the deal.`);
   save();return null;}
 function stGrant(sku){const K=STORE_SKU[sku];if(!K||!K.amt)return 'Unknown package.';const me=G.teams[G.user];
@@ -4401,7 +4401,7 @@ function storeHTML(){if(!stOn())return `<section class="card"><p class="mut">The
   return `<div class="sto">
   <div class="sto-top"><h2>Store</h2><div class="sto-bal"><span>Budget <b>${stM(G.fin.bal)}</b></span><span>Wages free <b>${stM(room)}</b></span></div></div>
   <div class="sto-hero">${stCourt(.22)}
-    <div class="sto-hc"><span class="sto-kick">Superstar signing</span><h3>Sign the star<br>you can't afford</h3><p>Pick any player in the game. The owner pays his wages for 2 seasons.</p>
+    <div class="sto-hc"><span class="sto-kick">Superstar signing</span><h3>Sign the star<br>you can't afford</h3><p>Pick any player in the game. The owner pays his wages for 3 seasons.</p>
       <button class="sto-cta" data-act="stpick"><span>Choose your star</span><span>${G.starCredit>0?`${G.starCredit} paid`:STORE_SKU.star.usd}</span></button></div>
     <div class="sto-cards">${top.map(card).join('')}</div></div>
   <div class="sto-sec"><h4>Transfer money</h4><span>For buying players</span></div>
@@ -4418,14 +4418,14 @@ function stPickModal(){const L=stStars().slice(0,400),me=G.teams[G.user];
 function stDealModal(M){const p=G.players[M.pid];if(!p)return '';const t=p.tid!=null?G.teams[p.tid]:null,me=G.teams[G.user],why=stStarWhy(p)||(me.order.length>=20?'Your roster is full (20 players). Release or sell a player first.':null);
   return `<div class="ovl" data-act="ovl"><div class="modal stx" role="dialog" aria-modal="true" aria-label="Superstar signing"><div class="ch"><button class="lnk" data-act="stpick">‹ All players</button><button class="lnk" data-act="close">Close ✕</button></div>
   <div class="stx-d"><div class="stx-dh">${stCourt(.14)}<div class="stx-dav">${avatarIn(p,p.no)}</div><div class="stx-dn"><span class="sto-kick">Superstar signing</span><h3>${esc(pname(p))}</h3><p>${esc(POSN[p.pos]||p.pos)} · ${p.age} years · ${t?esc(t.name):'Free agent'}</p></div><b class="stx-ovr">${ovrTxt(p)}<small>OVR</small></b></div>
-  <div class="stx-rows"><div><span>Joins</span><b>${esc(me.name)}</b></div><div><span>Release from his contract</span><b class="o">Owner pays</b></div><div><span>His wage</span><b>${eur(p.sal||demand(p))} per season</b></div><div><span>Who pays the wage</span><b class="o">Owner, for 2 seasons</b></div><div><span>Contract</span><b>2 seasons</b></div></div>
-  <p class="stx-fine">The deal is guaranteed. After 2 seasons his contract ends, and you can offer him a new one.</p>
+  <div class="stx-rows"><div><span>Joins</span><b>${esc(me.name)}</b></div><div><span>Release from his contract</span><b class="o">Owner pays</b></div><div><span>His wage</span><b>${eur(p.sal||demand(p))} per season</b></div><div><span>Who pays the wage</span><b class="o">Owner, for 3 seasons</b></div><div><span>Contract</span><b>3 seasons</b></div></div>
+  <p class="stx-fine">The deal is guaranteed. After 3 seasons his contract ends, and you can offer him a new one.</p>
   ${why?`<p class="stx-warn">${esc(why)}</p>`:''}
   <button class="sto-cta stx-go" data-act="stbuy:star:${p.id}" ${why||UI.stBusy?'disabled':''}><span>${UI.stBusy?'Opening payment…':'Sign him'}</span><span>${G.starCredit>0?'Paid':STORE_SKU.star.usd}</span></button></div></div></div>`;}
 {const _mh=modalHTML;modalHTML=function(){const M=UI.modal;if(M&&M.kind==='stpick')return stPickModal();if(M&&M.kind==='stdeal')return stDealModal(M);return _mh.apply(this,arguments);};}
 // a short way in from the player profile: "Can't afford him?"
 {const _ph=profileHTML;profileHTML=function(p){const h=_ph.apply(this,arguments);try{if(!stOn()||stStarWhy(p)||p.o<70)return h;
-  const pf=`<button class="sto-pf" data-act="stdeal:${p.id}"><span><b>Can't afford him?</b><small>Superstar signing: the owner pays his wages for 2 seasons.</small></span><em>${STORE_SKU.star.usd}</em></button>`;
+  const pf=`<button class="sto-pf" data-act="stdeal:${p.id}"><span><b>Can't afford him?</b><small>Superstar signing: the owner pays his wages for 3 seasons.</small></span><em>${STORE_SKU.star.usd}</em></button>`;
   const k=esc(NBA_TXT(p)),i=nbaLocked(p)?h.indexOf(k):-1,j=i<0?-1:h.indexOf('</p>',i);if(j>=0)return h.slice(0,j+4)+pf+h.slice(j+4);
   const a=h.indexOf('<div class="att"');if(a>=0){const d=h.lastIndexOf('<div class="sec"',a);if(d>=0)return h.slice(0,d)+'<div class="sec">'+pf+'</div>'+h.slice(d);}return h+pf;}catch(e){return h;}};}
 Object.assign(ACT,{
