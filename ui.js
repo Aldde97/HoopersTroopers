@@ -777,6 +777,7 @@ function financesHTML(){const F=G.fin,S=F.season,wb=wageBill(G.user),inc=S.gate+
   const kp=(ic,l,v,sub,c='')=>`<div class="fbk"><span class="fbk-ic ${c}">${FBI[ic]}</span><div><small>${l}</small><b class="${c}">${v}</b><em>${sub}</em></div></div>`;
   const kpis=`<div class="fbks">${col?kp('bag','NIL pool',eur(F.wageBudget),'for player deals','pos'):kp('bag',nba?'Club cash':'Transfer budget',eur(F.bal),nba?'in the bank':'to buy players',F.bal>=0?'pos':'neg')}${kp('wage',nba?'Payroll':col?'NIL room':'Wage room',nba?eur(wb):eur(room),nba?'this season':room<0?'over budget':col?'left for NIL deals':'left for wages',!nba&&room<0?'neg':'')}${kp('up','Season result',eur(net),net>0?'▲ profit so far':net<0?'▼ loss so far':'nothing in or out yet',net>0?'pos':net<0?'neg':'')}${col?kp('bank','Program funds',eur(F.bal),'in the bank',F.bal>=0?'':'neg'):kp('tv','Sponsors & TV',eur(F.sponsor),'paid over the season')}</div>`;
   const body=tab==='budget'?pg2(cWage,bankLoanCard()):tab==='inc'?pg2(sponsorCard()+namingCard(),cTicket+seasonTicketCard()):pg2(cChart+cLedger,nba?capCardHTML():healthCard());
+  if(tab==='over')return ptabs(T,tab,'fintab')+fmOverviewHTML();
   return ptabs(T,tab,'fintab')+kpis+body;}
 
 /* ===================== Competitions ===================== */
@@ -4650,3 +4651,77 @@ document.addEventListener('input',e=>{if(e.target.id!=='fblR')return;const v=+e.
 @media(max-width:820px){.fbks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(max-width:560px){.fbk{padding:10px;gap:9px}.fbk-ic{width:32px;height:32px}.fbk-ic svg{width:17px;height:17px}.fbk b{font-size:19px}.fbw{gap:14px}.fbw-ring{width:104px;height:104px}.fbw-l b{font-size:17px}
  .fbm-pots{grid-template-columns:1fr 1fr}.fbm-arr{grid-column:1/-1;grid-row:2}.fbm-pots b{font-size:19px}.fbl-big b{font-size:34px}}`;document.head.appendChild(st);})();
+/* ===================== Finance overview: money flow (cash hero, money in/out bars, health row) ===================== */
+const MFI={tix:'<path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/>',tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+  cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/>',food:'<path d="M6 3v8M4 3v5a2 2 0 0 0 4 0V3M6 11v10M17 3c-2 2-2 6 0 8v10"/>',
+  shirt:'<path d="M8 3l-5 3 2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/>',ply:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  ppl:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M15 15c3 0 5 1.5 5.5 4"/>',staff:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>',
+  swap:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',cut:'<path d="M6 4h9l4 4v12H6z"/><path d="M9 11l6 6M15 11l-6 6"/>',arena:'<path d="M3 20h18M5 20V10l7-5 7 5v10M9 20v-5h6v5"/>'};
+function fmChart(){const h=G.fin.hist;if(h.length<2)return '<p class="mfo-nochart">The chart fills in as the season goes on.</p>';
+  const W=720,H=230,pt=12,pb=30,vs=h.map(x=>x.bal),mn=Math.min(0,...vs),mx=Math.max(1,...vs),rng=(mx-mn)||1;
+  const X=i=>i*(W-10)/(h.length-1),Y=v=>pt+(mx-v)/rng*(H-pt-pb),last=h[h.length-1];
+  const pts=h.map((x,i)=>`${X(i).toFixed(1)},${Y(x.bal).toFixed(1)}`).join(' '),b=Y(mn).toFixed(1);
+  return `<svg viewBox="0 0 ${W} ${H}" class="mfo-ch" role="img" aria-label="Cash over the season, from ${eur(h[0].bal)} to ${eur(last.bal)}"><line x1="0" x2="${W}" y1="${pt}" y2="${pt}" stroke="#2a2f36"/><line x1="0" x2="${W}" y1="${b}" y2="${b}" stroke="#3a4048"/>${mn<0?`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#6b737d" stroke-dasharray="5 5"/>`:''}<polygon points="0,${b} ${pts} ${X(h.length-1)},${b}" fill="var(--or)" fill-opacity=".16"/><polyline points="${pts}" fill="none" stroke="var(--or)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(h.length-1)}" cy="${Y(last.bal)}" r="7" fill="var(--or)" stroke="#121417" stroke-width="3"/><text x="0" y="${H-6}" font-size="14" fill="#8b939c" font-family="Barlow,sans-serif">${esc(h[0].l)} · ${eur(h[0].bal)}</text><text x="${W}" y="${H-6}" text-anchor="end" font-size="14" fill="#8b939c" font-family="Barlow,sans-serif">${esc(last.l)}</text></svg>`;}
+function fmOverviewHTML(){ensureFinance();const F=G.fin,S=F.season,h=F.hist,me=G.teams[G.user],nba=userNBA(),col=isCol(me),wb=wageBill(G.user),room=F.wageBudget-wb;
+  const ins=[['tix','Tickets',S.gate],['tv','Sponsors & TV',S.spon],['cup','Prize money',S.prize],['food','Catering & bars',S.cat||0],['shirt','Merchandising',S.merch||0],['ply','Player sales',S.tin]];
+  const outs=[['ppl','Player wages',S.wages],['staff','Staff wages',S.staff||0],['swap','Transfer fees',S.tout],['cut','Contract buyouts',S.rel],['arena','Arena & academy',S.build||0]];
+  const sum=L=>L.reduce((a,x)=>a+(x[2]>0?x[2]:0),0),tIn=sum(ins),tOut=sum(outs),net=tIn-tOut,mx=Math.max(1,...ins.map(x=>x[2]||0),...outs.map(x=>x[2]||0));
+  const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MFI[k]}</svg>`;
+  const col3=(L,c,t,tot)=>{const on=L.filter(x=>x[2]>0),off=L.filter(x=>!(x[2]>0));
+    return `<div class="mfo-col"><div class="mfo-h ${c}"><span>${t}</span><b>${eur(tot)}</b></div>${on.map(x=>`<div class="mfo-r"><span class="mfo-ic ${c}">${ic(x[0])}</span><span class="mfo-l">${x[1]}</span><span class="mfo-bw"><i class="mfo-bar ${c}" style="width:${Math.max(2,x[2]/mx*100).toFixed(1)}%"></i></span><b class="mfo-v">${eur(x[2])}</b></div>`).join('')}${off.length?`<p class="mfo-none">${on.length?'Nothing yet from':'Nothing yet:'} ${off.map(x=>x[1][0].toLowerCase()+x[1].slice(1)).join(', ')}.</p>`:''}</div>`;};
+  const arr=(c,d)=>`<svg class="mfo-arr" viewBox="0 0 190 40" aria-hidden="true"><path d="M${d?15:5} 20h170" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="${d?'M25 8L9 20l16 12':'M165 8l16 12-16 12'}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const mid=`<div class="mfo-mid">${arr('#2fa354',0)}<div class="mfo-res${net<0?' neg':''}"><span>Season result</span><b>${net>0?'+':net<0?'−':''}${eur(Math.abs(net))}</b><em>${net>0?'profit so far':net<0?'loss so far':'nothing in or out yet'}</em></div>${arr('#d64541',1)}</div>`;
+  const extra=[S.grant?`Plus ${eur(S.grant)} board money.`:'',S.loanIn||S.loanPay?`Bank loan: ${eur(S.loanIn||0)} received, ${eur(S.loanPay||0)} repaid.`:''].filter(Boolean);
+  const d=h.length>1?F.bal-h[0].bal:0;
+  const pills=nba?[['Payroll',eur(wb)],['Sponsors & TV',eur(F.sponsor)+' / season']]:col?[['NIL room',eur(room)],['NIL pool',eur(F.wageBudget)]]:[['Wage room',eur(room)],['Sponsors & TV',eur(F.sponsor)+' / season']];
+  const hero=`<section class="mfo-hero"><div class="mfo-hl"><span class="mfo-k">${F.bal<0?'Debt':nba?'Club cash':col?'Program funds':'Cash in the bank'}</span><b class="mfo-big${F.bal<0?' neg':''}">${F.bal<0?'−':''}${eur(Math.abs(F.bal))}</b>${h.length>1&&Math.abs(d)>=1?`<span class="mfo-d${d<0?' neg':''}">${d>=0?'▲':'▼'} ${eur(Math.abs(d))} since the season started</span>`:''}<div class="mfo-pills">${pills.map(([l,v])=>`<span>${l} <b>${v}</b></span>`).join('')}</div></div><div class="mfo-hr">${fmChart()}</div></section>`;
+  const flow=`<section class="mfo-card"><h3 class="mfo-ct">Money in, money out</h3><div class="mfo-flow">${col3(ins,'in','Money in',tIn)}${mid}${col3(outs,'out','Money out',tOut)}</div>${extra.length?`<p class="mfo-none mfo-x">${extra.join(' ')}</p>`:''}</section>`;
+  if(nba)return `<div class="mfo">${hero}${flow}${capCardHTML()}</div>`;
+  const W=teamCosts(G.user),st=userFinState(),pos=clamp(50+F.bal/Math.max(1,W)*100,0,100),mo=F.bal>0?F.bal/Math.max(1,W)*12:0,lv=me.owner>=.85?4:me.owner>=.7?3:me.owner>=.55?2:1;
+  const steps={ok:`You could fall ${eur(W*.35).replace(' ','\u00a0')} into the red before the club is insolvent.`,strain:'Transfer embargo: you cannot sign players or hire staff until the balance is positive again.',crisis:'Wages are paid late. The team plays worse, players may leave for free and the board loses patience every round.',admin:'The club is insolvent. The administrator sells your best players, and if the debt is still this high at the end of the season the club will go bankrupt.'};
+  const C=2*Math.PI*38,fr=Math.min(1,mo/12);
+  const row=`<div class="mfo-row"><section class="mfo-tile mfo-health"><div class="mfo-th"><span class="mfo-t">Financial health</span>${finPill(st)}</div><div class="mfo-meter"><i style="left:calc(${pos.toFixed(1)}% - 3px)"></i></div><div class="mfo-ml"><span>Insolvency</span><span>Healthy</span></div><p class="mfo-p">${steps[st]||''}</p></section>
+  <section class="mfo-tile mfo-runway"><svg class="mfo-ring" viewBox="0 0 92 92" role="img" aria-label="Cash covers ${mo.toFixed(1)} months of costs"><circle cx="46" cy="46" r="38" fill="none" stroke="#eceef1" stroke-width="10"/><circle cx="46" cy="46" r="38" fill="none" stroke="var(--or)" stroke-width="10" stroke-dasharray="${(C*fr).toFixed(1)} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 46 46)"/><text x="46" y="54" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="900" font-size="25">${mo>=99?'99+':mo.toFixed(1)}</text></svg><div class="mfo-rt"><span class="mfo-t">Months covered</span><span class="mfo-p">${mo<=0?'No cash left: every cost now adds to the debt.':`Cash pays the ${eur(W).replace(' ','\u00a0')} of yearly costs for ${mo>=12?'a full year or more':mo<1?'less than a month':`about ${Math.round(mo)} month${Math.round(mo)===1?'':'s'}`}.`}</span></div></section>
+  <section class="mfo-tile mfo-owner"><span class="mfo-t">Owner support</span><div class="mfo-pips" role="img" aria-label="Owner support ${ownerTxt(me.owner,me)}, ${lv} of 4">${[1,2,3,4].map(i=>`<i class="${i<=lv?'on l'+lv:''}"></i>`).join('')}</div><b class="mfo-ow l${lv}">${ownerTxt(me.owner,me)}</b></section></div>`;
+  return `<div class="mfo">${hero}${flow}${row}</div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.mfo{display:flex;flex-direction:column;gap:18px}
+.mfo-hero{background:#121417;color:#fff;border-radius:6px;padding:26px 30px;display:flex;flex-wrap:wrap;gap:26px;align-items:center}
+.mfo-hl{flex:1 1 260px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.mfo-k{font:800 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#ff8a33}
+.mfo-big{font:900 88px/.9 var(--fd);white-space:nowrap}.mfo-big.neg{color:#ff8f8a}
+.mfo-d{font:600 15px var(--fb);color:#7ee29b}.mfo-d.neg{color:#ff8f8a}
+.mfo-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mfo-pills span{background:#23272d;border-radius:99px;padding:7px 13px;font:600 13.5px var(--fb);color:#c9ced4}.mfo-pills b{color:#fff}
+.mfo-hr{flex:2 1 440px;min-width:0}.mfo-ch{width:100%;height:auto;display:block}.mfo-nochart{color:#9aa3ad;margin:0}
+.mfo-card{background:var(--card,#fff);border-radius:3px;box-shadow:0 1px 3px #0000001a;overflow:hidden;container-type:inline-size}
+.mfo-ct{margin:0;background:#121417;color:#fff;padding:13px 22px;font:800 21px var(--fd);letter-spacing:.06em;text-transform:uppercase;border-left:5px solid var(--or)}
+.mfo-flow{display:flex;flex-direction:column;gap:18px;padding:22px 24px}
+.mfo-col{min-width:0;display:flex;flex-direction:column;gap:10px}
+.mfo-h{display:flex;justify-content:space-between;align-items:baseline;font:800 14px var(--fd);letter-spacing:.14em;text-transform:uppercase}.mfo-h b{font:900 22px var(--fd);letter-spacing:0}
+.mfo-h.in{color:#16753a}.mfo-h.out{color:#b3261e}
+.mfo-r{display:grid;grid-template-columns:24px 128px minmax(0,1fr) 78px;grid-template-areas:"i l b v";gap:10px;align-items:center}
+.mfo-ic{grid-area:i;width:22px;height:22px;display:flex}.mfo-ic svg{width:100%;height:100%}.mfo-ic.in{color:#1b7a36}.mfo-ic.out{color:#b3261e}
+.mfo-l{grid-area:l;font:600 15px var(--fb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfo-bw{grid-area:b;height:20px}.mfo-bar{display:block;height:100%;border-radius:4px}.mfo-bar.in{background:#2fa354}.mfo-bar.out{background:#d64541}
+.mfo-v{grid-area:v;text-align:right;font:800 19px var(--fd);white-space:nowrap}
+.mfo-none{margin:2px 0 0;font:500 13px var(--fb);color:var(--mut)}.mfo-x{padding:0 24px 18px}
+.mfo-mid{display:flex;justify-content:center}.mfo-arr{display:none;width:170px;height:34px}
+.mfo-res{border-radius:99px;background:#121417;color:#fff;display:flex;align-items:baseline;gap:12px;padding:12px 26px;box-shadow:0 0 0 7px #ffe2cc;text-align:center}
+@container (min-width:940px){.mfo-flow{flex-direction:row;align-items:center;gap:24px}.mfo-col{flex:1 1 0}.mfo-mid{flex:0 0 180px;flex-direction:column;align-items:center;gap:6px}.mfo-arr{display:block}.mfo-res{width:166px;height:166px;border-radius:50%;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;box-shadow:0 0 0 8px #ffe2cc}}
+.mfo-res span{font:800 11.5px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#ff8a33}.mfo-res b{font:900 34px/1 var(--fd);color:#7ee29b;white-space:nowrap}.mfo-res.neg b{color:#ff8f8a}.mfo-res em{font:600 12.5px var(--fb);font-style:normal;color:#b9c0c8}
+.mfo-row{display:flex;flex-wrap:wrap;gap:18px}
+.mfo-tile{background:var(--card,#fff);border-radius:3px;box-shadow:0 1px 3px #0000001a;padding:20px 22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.mfo-health{flex:2 1 420px}.mfo-runway{flex:1 1 250px;flex-direction:row;align-items:center;gap:16px}.mfo-owner{flex:1 1 190px;justify-content:center}
+.mfo-th{display:flex;justify-content:space-between;align-items:center;gap:10px}.mfo-t{font:800 18px var(--fd);letter-spacing:.06em;text-transform:uppercase}
+.mfo-meter{position:relative;height:20px;border-radius:6px;background:linear-gradient(90deg,var(--r) 0 15%,#d7701c 15% 30%,var(--y) 30% 42%,var(--g) 42% 100%)}
+.mfo-meter i{position:absolute;top:-6px;width:6px;height:32px;background:var(--ink);border-radius:3px}
+.mfo-ml{display:flex;justify-content:space-between;font:600 12px var(--fb);color:var(--mut)}
+.mfo-p{margin:0;font:500 14px/1.45 var(--fb);color:#3b4148}
+.mfo-ring{width:88px;height:88px;flex:none}.mfo-rt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mfo-pips{display:flex;gap:6px}.mfo-pips i{width:34px;height:12px;border-radius:3px;background:#eceef1}.mfo-pips i.on.l1{background:#d7701c}.mfo-pips i.on.l2{background:var(--y)}.mfo-pips i.on.l3,.mfo-pips i.on.l4{background:var(--g)}
+.mfo-ow{font:800 20px var(--fd)}.mfo-ow.l1{color:#b3261e}.mfo-ow.l2{color:#9a6b00}.mfo-ow.l3,.mfo-ow.l4{color:#16753a}
+@media(max-width:700px){.mfo{gap:14px}.mfo-hero{padding:18px;gap:14px}.mfo-big{font-size:60px}.mfo-hr{flex-basis:100%}
+  .mfo-ct{font-size:18px;padding:10px 16px}.mfo-flow{padding:16px;gap:16px}
+  .mfo-res{padding:10px 20px;gap:10px;box-shadow:0 0 0 6px #ffe2cc}.mfo-res em{display:none}.mfo-res b{font-size:28px}
+  .mfo-r{grid-template-columns:22px minmax(0,1fr) auto;grid-template-areas:"i l v" ". b b";gap:4px 10px}.mfo-bw{height:10px}.mfo-x{padding:0 16px 14px}
+  .mfo-ch text{font-size:28px}.mfo-tile{padding:16px}.mfo-runway,.mfo-owner{flex:1 1 150px}.mfo-runway{flex-direction:column;align-items:flex-start;gap:10px}.mfo-ring{width:64px;height:64px}.mfo-pips i{width:26px;height:10px}}`;document.head.appendChild(st);})();
