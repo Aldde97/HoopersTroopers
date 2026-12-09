@@ -1660,7 +1660,7 @@ function vDay(t){return t.vd!=null&&G.day<=t.vd&&t.vd-G.day<20?t.vd+2:G.day;}
 const recK=()=>{const tr=G.training;return (22+(tr.focus==='conditioning'?6:0)+({light:6,normal:0,hard:-6})[tr.intensity])/22;};
 function recoverTo(t,day){if(!t)return;if(t.rcd==null||t.rcd>day+20){t.rcd=day;return;}const d=Math.min(12,day-t.rcd);if(d<=0)return;t.rcd=day;const k=t.id===G.user?recK():1;
   for(const id of t.order){const p=G.players[id];if(!p)continue;const def=100-p.energy;p.energy=clamp(p.energy+(def*(1-Math.pow(.8,d))+3*d)*ageRec(p.age||27)*k,0,100);}}
-function injTickTeam(t){for(const id of t.order){const p=G.players[id];if(!p||p.inj<=0)continue;p.inj--;if(t.dom==='NCAA')p.injD=(p.injD||0)+1;if(p.inj===0&&p.tid===G.user)msg('Team Doctor',`${pname(p)} is fit again`,`${pname(p)} has completed his rehab and is available for selection.`,'med');}}
+function injTickTeam(t){for(const id of t.order){const p=G.players[id];if(!p||p.inj<=0)continue;p.inj--;if(t.dom==='NCAA')p.injD=(p.injD||0)+1;if(p.inj===0&&p.tid===G.user)msg('Team Doctor',`${pname(p)} is fit again`,`${pname(p)} has completed his rehab and is available for selection.`,'med',{fit:1,pid:p.id,t:p.injT||'',g:injTotal(p)});}}
 function teamCtx(tid,home,code,neutral,oth){const t=G.teams[tid],vday=vDay(t),rest=t.vd!=null&&vday-t.vd<30?vday-t.vd:null;
   const b2b=rest===1||schedB2B(code,tid),short=false;
   let trav=0;if(!home&&!neutral){trav=TRV[code]!=null?TRV[code]:.0015;const far=FAR[code];if(far&&(far.includes(t.short)||far.includes(G.teams[oth].short)))trav+=.002;}
