@@ -198,7 +198,7 @@
     // the title screen picked its buttons before the cloud careers arrived: show Continue career now that they are here
     try{if(document.getElementById('splash')&&typeof splashReady==='function')splashReady();}catch(e){}
     if(switching || S.user?.id!==id)return;
-    hide();try{if(typeof render==='function')render();}catch(e){}payReturn();window.BM_RESUME_NEW_CAREER?.();}
+    hide();try{if(typeof render==='function')render();}catch(e){}payReturn();storeReturn();window.BM_RESUME_NEW_CAREER?.();}
   // ---------- cloud saves ----------
   const path=id=>`${boundUser}/${id}.gz`;
   async function pull(){if(typeof SAVE_READY!=='undefined')await SAVE_READY;if(typeof IDB_OK==='undefined'||!IDB_OK)return;
@@ -305,6 +305,35 @@
       if(error||!data){if(typeof toast==='function')toast('The payment page could not be opened. Try again in a moment.');return false;}
       if(data.paid)return true;if(data.url){location.href=data.url;return new Promise(()=>{});}return false;},
     async restore(){try{return await ownsGame();}catch(e){return false;}}};
+  // ---------- store: superstar signing, transfer money, wage money ----------
+  // Checkout through bm-checkout with {item,pid,slot}; after payment the webhook writes a row in store_orders. The game delivers
+  // open orders into the loaded career (window.BM_STORE_APPLY, from ui.js) and then marks them claimed, so each one arrives once.
+  // An order made in another career waits until that career is open; one whose career was deleted goes to the open career.
+  async function openOrders(){const {data,error}=await sb.from('store_orders').select('id,sku,pid,slot').eq('user_id',boundUser).is('claimed_at',null).order('paid_at');if(error)throw error;return data||[];}
+  let stBusy=false;
+  async function deliverOrders(){if(stBusy||!S.user||!boundUser||typeof window.BM_STORE_APPLY!=='function')return 0;stBusy=true;let n=0;
+    try{const L=await openOrders();for(const o of L){
+      const here=typeof SLOT_ID==='undefined'||!SLOT_ID||!o.slot||o.slot===SLOT_ID||!(SVL||[]).some(x=>x.id===o.slot);if(!here)continue;
+      if(window.BM_STORE_APPLY(o)!=='done')continue;n++;
+      const {error}=await sb.from('store_orders').update({claimed_at:new Date().toISOString()}).eq('id',o.id);if(error)console.error('store claim',error.message);}}
+    catch(e){console.error('store orders',e);}finally{stBusy=false;}return n;}
+  async function storeReturn(){let q;try{q=new URLSearchParams(location.search);}catch(e){return;}const v=q.get('store');
+    if(v!=null){q.delete('store');q.delete('sid');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}
+      for(let i=0;i<40;i++){const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))break;
+        const b=sp.querySelector('#splGo:not([hidden]) [data-act="splgo:cont"]');if(b){b.click();break;}await new Promise(r=>setTimeout(r,200));}
+      if(v!=='1'){if(typeof toast==='function')toast('Payment cancelled. Nothing was charged.');}
+      else{if(typeof toast==='function')toast('Confirming your payment…');
+        for(let i=0;i<30;i++){if(await deliverOrders())return;await new Promise(r=>setTimeout(r,1500));}
+        if(typeof toast==='function')toast('Payment received. It can take a minute to arrive in your club.');}}
+    else deliverOrders();}
+  setInterval(()=>{if(!document.hidden)deliverOrders();},45000);
+  // a career that has just been opened gets its waiting orders at once
+  if(typeof render==='function'){let dSlot=null;const r1=render;render=function(){const r=r1.apply(this,arguments);try{if(S.user&&boundUser&&typeof G!=='undefined'&&G&&!G.demo&&UI.view==='main'){const k=(typeof SLOT_ID!=='undefined'&&SLOT_ID)||'one';if(k!==dSlot){dSlot=k;setTimeout(deliverOrders,300);}}}catch(e){}return r;};}
+  window.BM_STORE={
+    async buy(sku,meta){meta=meta||{};if(!S.user){if(typeof toast==='function')toast('Sign in first, then buy in the Shop.');viewSignIn();return false;}
+      const {data,error}=await sb.functions.invoke('bm-checkout',{body:{item:sku,pid:meta.pid==null?null:meta.pid,slot:meta.slot||null}});
+      if(error||!data||!data.url){if(typeof toast==='function')toast('The payment page could not be opened. Try again in a moment.');return false;}
+      location.href=data.url;return new Promise(()=>{});}};
   // ---------- deleting the last-played career from the start screen ----------
   // The game refused to delete the active slot (the career shown on the start screen) and said nothing.
   // On the start screen it is detached first; inside that career the player gets a clear message.

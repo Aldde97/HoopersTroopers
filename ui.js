@@ -173,7 +173,7 @@ function navGroups(){const nt=typeof ntMode==='function'&&ntMode(),on=k=>UI.view
   const un=G.inbox.filter(m=>!m.read).length,inj=roster(G.user).filter(p=>p.inj>0).length,lk=myLeagueKey(),scOn=on('transfers')&&UI.trScouting&&UI.tr===(userNBA()?'market':'watch'),lgOn=on('comp')&&lk&&(UI.comp||'table')===lk;
   return [[null,[['home','Home','tab:home',on('home'),0],['inbox','Inbox','tab:inbox',on('inbox'),un]]],
     ['Team',[['squad','Squad','tab:squad',on('squad'),0],['tactics','Tactics','tab:tactics',on('tactics'),0],['training','Training','tab:training',on('training'),0],['medical','Medical','tab:medical',on('medical'),inj]]],
-    ['Club',[['staff','Staff','tab:staff',on('staff'),0],['finances','Finances','tab:finances',on('finances'),0],['business','Business','tab:business',on('business'),0],['club','Club','tab:club',on('club'),0],...(stOn()?[['store','Store','tab:store',on('store'),0]]:[])]],
+    ['Club',[['staff','Staff','tab:staff',on('staff'),0],['finances','Finances','tab:finances',on('finances'),0],['business','Business','tab:business',on('business'),0],['club','Club','tab:club',on('club'),0],...(stOn()?[['store','Shop','tab:store',on('store'),0]]:[])]],
     ['Market',[['transfers','Transfers','navgo:transfers',on('transfers')&&!scOn,0],['scout','Scouting','navgo:scout',scOn,0]]],
     ['World',[['comp','Competitions','navgo:comp',on('comp')&&!lgOn,0],['league','League','navgo:league',lgOn,0],['feed','Social','tab:feed',on('feed'),feedUnread()]]]];}
 const navBtn=([k,l,a,o,n],cls)=>`<button class="${cls}${o?' on':''}" data-act="${a}" title="${l}"${o?' aria-current="page"':''}>${nIc(k)}<span>${l}</span>${n?`<em${k==='medical'?' class="o"':''}>${n}</em>`:''}</button>`;
@@ -4367,7 +4367,7 @@ button.spc-o{cursor:pointer;transition:border-color .15s,box-shadow .15s}button.
    Paid in US dollars. Real payment plugs in through window.BM_STORE = {buy(sku,meta):Promise<bool>}. Without it the store is only
    shown on a local test server (localhost), where purchases are granted without payment so the flow can be tested.
    In the game every purchase arrives as an investment from the owner. No purchase limits. */
-const STORE_SKU={star:{usd:'$4.99'},tr2:{k:'tr',amt:2e6,usd:'$1.99'},tr5:{k:'tr',amt:5e6,usd:'$3.99',rec:1,sub:'Most players pick this'},tr10:{k:'tr',amt:1e7,usd:'$6.99',sub:'Biggest boost'},wg15:{k:'wg',amt:15e5,usd:'$2.99'},wg3:{k:'wg',amt:3e6,usd:'$4.99'}};
+const STORE_SKU={star:{usd:'$4.99'},tr2:{k:'tr',amt:2e6,usd:'$1.99'},tr5:{k:'tr',amt:5e6,usd:'$3.99',rec:1,sub:'Most players pick this'},tr10:{k:'tr',amt:1e7,usd:'$6.99',sub:'Biggest boost'},wg5:{k:'wg',amt:5e6,usd:'$1.99'},wg10:{k:'wg',amt:1e7,usd:'$3.99'},wg25:{k:'wg',amt:2.5e7,usd:'$6.99',rec:1,sub:'Most players pick this'},wg50:{k:'wg',amt:5e7,usd:'$9.99',sub:'Biggest boost'}};
 function stTest(){return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);}
 function stOn(){if(!G||G.demo)return false;const t=G.teams[G.user];if(!t||isCol(t))return false;return !!(window.BM_STORE&&window.BM_STORE.buy)||stTest();}
 const stM=v=>eur(v).replace(/ /,'').replace(/\.0+M/,'M').replace(/(\.\d)0M/,'$1M');
@@ -4392,14 +4392,14 @@ function stGrant(sku){const K=STORE_SKU[sku];if(!K||!K.amt)return 'Unknown packa
   save();return null;}
 async function stPay(sku,meta){if(window.BM_STORE&&window.BM_STORE.buy){try{return (await window.BM_STORE.buy(sku,meta))?'paid':null;}catch(e){return null;}}return stTest()?'test':null;}
 const stCourt=op=>`<svg class="sto-court" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" style="opacity:${op}" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2"><rect x="105" y="-2" width="90" height="120"/><circle cx="150" cy="118" r="36"/><path d="M40 -2v60a110 110 0 0 0 220 0v-60"/><circle cx="150" cy="200" r="30"/><path d="M0 200h300"/></g></svg>`;
-function storeHTML(){if(!stOn())return `<section class="card"><p class="mut">The store is not open yet.</p></section>`;
+function storeHTML(){if(!stOn())return `<section class="card"><p class="mut">The shop is not open yet.</p></section>`;
   const room=Math.max(0,G.fin.wageBudget-wageBill(G.user)),top=stStars().slice(0,3),busy=UI.stBusy;
   const card=(x,i)=>`<div class="sto-card c${i}"><div class="sto-ph">${avatarIn(x,x.no)}</div><div class="sto-bt"><b>${ovrTxt(x)}</b><span>${esc(x.pos)}</span></div></div>`;
   const pack=sku=>{const K=STORE_SKU[sku],used=0;return `<div class="sto-pack${K.rec?' rec':''}${used?' used':''}">${stCourt(K.rec?.16:.07)}${K.rec?'<span class="sto-flag">Recommended</span>':''}
     <div class="sto-pk"><b class="sto-amt">+${stM(K.amt)}</b>${K.sub?`<span class="sto-sub">${K.sub}</span>`:''}</div>
     <button class="sto-buy" data-act="stbuy:${sku}" ${used||busy?'disabled':''}>${used?'Used this season':`Buy <span>${K.usd}</span>`}</button></div>`;};
   return `<div class="sto">
-  <div class="sto-top"><h2>Store</h2><div class="sto-bal"><span>Budget <b>${stM(G.fin.bal)}</b></span><span>Wages free <b>${stM(room)}</b></span></div></div>
+  <div class="sto-top"><h2>Shop</h2><div class="sto-bal"><span>Budget <b>${stM(G.fin.bal)}</b></span><span>Wages free <b>${stM(room)}</b></span></div></div>
   <div class="sto-hero">${stCourt(.22)}
     <div class="sto-hc"><span class="sto-kick">Superstar signing</span><h3>Sign the star<br>you can't afford</h3><p>Pick any player in the game. The owner pays his wages for 3 seasons.</p>
       <button class="sto-cta" data-act="stpick"><span>Choose your star</span><span>${G.starCredit>0?`${G.starCredit} paid`:STORE_SKU.star.usd}</span></button></div>
@@ -4407,7 +4407,7 @@ function storeHTML(){if(!stOn())return `<section class="card"><p class="mut">The
   <div class="sto-sec"><h4>Transfer money</h4><span>For buying players</span></div>
   <div class="sto-grid">${pack('tr2')}${pack('tr5')}${pack('tr10')}</div>
   <div class="sto-sec"><h4>Wage money</h4><span>For paying player salaries</span></div>
-  <div class="sto-grid sto-wage">${pack('wg15')}${pack('wg3')}</div>
+  <div class="sto-grid sto-wage">${pack('wg5')}${pack('wg10')}${pack('wg25')}${pack('wg50')}</div>
   <p class="sto-note">You pay in US dollars with Stripe. Your club receives the money in the game, as an investment from the owner.${window.BM_STORE?'':' <b>Test mode: no payment is taken.</b>'}</p></div>`;}
 // picker: every player who can be signed, best first; the search filters the rows in place
 function stPickModal(){const L=stStars().slice(0,400),me=G.teams[G.user];
@@ -4446,7 +4446,7 @@ Object.assign(ACT,{
 window.BM_STORE_APPLY=function(o){if(!G||G.demo||UI.view==='start'||UI.view==='match')return 'wait';G.storeDone=G.storeDone||[];if(G.storeDone.includes(o.id))return 'done';
   const K=STORE_SKU[o.sku];if(!K){G.storeDone.push(o.id);return 'done';}let t;
   if(o.sku==='star'){const p=G.players[o.pid],err=p?stSignStar(o.pid):'gone';
-    if(err){G.starCredit=(G.starCredit||0)+1;t=`Payment received. ${p?pname(p)+' could not join right now':'That player is no longer available'}: your superstar signing is saved. Open the Store and choose a star, no extra cost.`;}
+    if(err){G.starCredit=(G.starCredit||0)+1;t=`Payment received. ${p?pname(p)+' could not join right now':'That player is no longer available'}: your superstar signing is saved. Open the Shop and choose a star, no extra cost.`;}
     else{UI.sel=p.id;t=`${pname(p)} signed. Welcome to the club!`;}}
   else{stGrant(o.sku);t=`Payment received: +${stM(K.amt)} from the owner`;}
   G.storeDone.push(o.id);if(G.storeDone.length>200)G.storeDone=G.storeDone.slice(-200);UI.modal=null;try{save();}catch(e){}render();toast(t);window.BM_ANALYTICS?.('store_delivered',{sku:o.sku});return 'done';};
@@ -4481,6 +4481,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='stq')return;const q=e.ta
 .sto-sec{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:30px 24px 12px}
 .sto-sec h4{margin:0;font:italic 900 24px/1 var(--fd);text-transform:uppercase;color:#fff}.sto-sec span{font:600 13px var(--fb);color:#8d94a0}
 .sto-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 24px;align-items:end}
+.sto-grid.sto-wage{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sto-pack{position:relative;overflow:hidden;background:#1b1e24;min-height:178px;display:flex;flex-direction:column;justify-content:space-between;padding:18px;box-shadow:inset 0 0 0 1px #ffffff10}
 .sto-pk{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}
 .sto-amt{font:italic 900 52px/.95 var(--fd);color:#fff;white-space:nowrap}
@@ -4491,7 +4492,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='stq')return;const q=e.ta
 .sto-pack.rec .sto-sub{color:#fff}.sto-pack.rec .sto-amt{font-size:62px}
 .sto-pack.rec .sto-buy{background:#16181d;color:#fff}.sto-pack.rec .sto-buy:hover:not(:disabled){background:#2a2e36}
 .sto-flag{position:absolute;top:0;right:0;background:#16181d;color:#fff;font:800 11px var(--fd);letter-spacing:.16em;text-transform:uppercase;padding:6px 10px}
-.sto-wage .sto-pack{background:#171a20}.sto-wage .sto-amt{font-size:44px}
+.sto-wage .sto-pack{background:#171a20}.sto-wage .sto-pack.rec{background:#ee7531}.sto-wage .sto-pack.rec .sto-amt{font-size:52px}.sto-wage .sto-amt{font-size:44px}
 .sto-note{margin:22px 24px 0;font:500 12px/1.5 var(--fb);color:#6f7682}.sto-note b{color:#ee7531}
 @container (max-width:700px){
  .sto-top{padding:14px}.sto-top h2{font-size:26px}.sto-bal span{padding:6px 8px;font-size:9px}.sto-bal b{font-size:13px}
@@ -4500,7 +4501,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='stq')return;const q=e.ta
  .sto-cards{order:-1;padding:20px 0 26px}.sto-card{width:96px}.sto-ph{height:112px}.sto-card.c1{width:108px}.sto-card.c1 .sto-ph{height:126px}
  .sto-hc{padding:20px 18px 22px}.sto-hc h3{font-size:36px}.sto-cta{width:100%}.sto-cta>span:first-child{flex:1;text-align:left}
  .sto-sec{margin:26px 14px 10px}.sto-sec h4{font-size:21px}
- .sto-grid{grid-template-columns:1fr;margin:0 14px;gap:10px}
+ .sto-grid{grid-template-columns:1fr;margin:0 14px;gap:10px}.sto-grid.sto-wage{grid-template-columns:1fr}
  .sto-pack,.sto-pack.rec{min-height:0;flex-direction:row;align-items:center;padding:16px}.sto-pack.rec{padding-top:30px}
  .sto-amt,.sto-pack.rec .sto-amt,.sto-wage .sto-amt{font-size:40px}
  .sto-buy{margin:0 0 0 auto;flex:none}.sto-note{margin:18px 14px 0}}

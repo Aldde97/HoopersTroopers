@@ -1,4 +1,5 @@
-// Stripe webhook: when a Checkout for the full game is paid, records the purchase for that player.
+// Stripe webhook: when a Checkout is paid, records it for that player: the full game in purchases, store items
+// (metadata.kind "store") in store_orders, where the game picks them up and marks them claimed.
 // Deploy with "Verify JWT" OFF (Stripe does not send a Supabase token); the Stripe signature is checked instead.
 // Secrets: STRIPE_WEBHOOK_SECRET (whsec_…). SUPABASE_URL and SUPABASE_SECRET_KEYS are provided by Supabase.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -36,7 +37,15 @@ Deno.serve(async (req) => {
   if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
     const s = ev.data.object;
     const uid = s.client_reference_id || s.metadata?.user_id;
-    if (uid && s.payment_status === "paid") {
+    if (uid && s.payment_status === "paid" && s.metadata?.kind === "store") {
+      const admin = createClient(Deno.env.get("SUPABASE_URL")!, SECRET, { auth: { persistSession: false } });
+      const pid = /^\d+$/.test(s.metadata.pid || "") ? Number(s.metadata.pid) : null;
+      const { error } = await admin.from("store_orders").upsert(
+        { id: s.id, user_id: uid, sku: String(s.metadata.sku || ""), pid, slot: s.metadata.slot || null, amount: s.amount_total, currency: s.currency, paid_at: new Date().toISOString() },
+        { onConflict: "id", ignoreDuplicates: true },
+      );
+      if (error) { console.error("store order", error.message); return new Response("db", { status: 500 }); }   // Stripe retries
+    } else if (uid && s.payment_status === "paid") {
       const admin = createClient(Deno.env.get("SUPABASE_URL")!, SECRET, { auth: { persistSession: false } });
       const { error } = await admin.from("purchases").upsert(
         { user_id: uid, product: "full_game", stripe_session: s.id, amount: s.amount_total, currency: s.currency, paid_at: new Date().toISOString() },
