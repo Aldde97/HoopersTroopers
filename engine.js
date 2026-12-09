@@ -3050,7 +3050,7 @@ function applyResult(m,f){
     // tired players get hurt more often, and for longer
     const risk=.0047*(b.sec/1200)*fatigueRisk(e0)*ageInj(p.age||27)*loadInj(p.ld)*(mn>36?1.25:1)*(s.b2b?1.3:s.short?1.1:1)*(s.tid===G.user&&G.training.intensity==='hard'?1.5:1)*(s.tid===G.user?staffFx().injury:1);
     if(s.tid===G.user&&p.fragile&&relapseCheck(p)){}
-    else if(Math.random()<risk){injSet(p,e0);if(s.tid===G.user&&staffFx().injury<.9&&p.inj>1)p.inj--;p.inj0=p.inj;if(s.tid===G.user)msg('Team Doctor',`${pname(p)} injured`,`${pname(p)} has a ${p.injT} and will miss about ${p.inj} game${p.inj>1?'s':''}. ${p.inj>=2?'You can decide on his return in the Medical centre.':'He should be back soon.'}`,'med');}
+    else if(Math.random()<risk){injSet(p,e0);if(s.tid===G.user&&staffFx().injury<.9&&p.inj>1)p.inj--;p.inj0=p.inj;if(s.tid===G.user)msg('Team Doctor',`${pname(p)} injured`,`${pname(p)} has a ${p.injT} and will miss about ${p.inj} game${p.inj>1?'s':''}. ${p.inj>=2?'You can decide on his return in the Medical centre.':'He should be back soon.'}`,'med',{inj:1,pid:p.id,g:p.inj,t:p.injT||'',sev:p.injS||'min'});}
   }
   const r={h:h.tid,a:a.tid,hs:h.pts,as:a.pts,kind:f.kind,lg:f.lg,ot:m.q>4};
   (f.kind==='pok'?G.ncup[f.c].res:isFecK(f.kind)?G.fec.res:isBclK(f.kind)?G.bcl.res:isEcK(f.kind)?G.ec.res:isNlK(f.kind)?G.nl[f.lg].res:isBihK(f.kind)?G.bih.res:isKlsK(f.kind)?G.kls.res:isD2K(f.kind)?G.dom2.res:isDomK(f.kind)?G.dom.res:G.res).push([r.h,r.a,r.hs,r.as,f.kind,G.rseq=(G.rseq||0)+1]);
@@ -5572,7 +5572,7 @@ function preLabel(g){g=g||(G.pre&&G.pre.games[G.pre.i]);if(!g)return 'Pre-season
   return g.t==='nba'?'NBA Preseason':g.t==='gl'?'G League exhibition':g.t==='tsf'?`${T.name} · Semi-final`:g.t==='tf'?`${T.name} · Final`:g.t==='t3'?`${T.name} · 3rd place`:'Pre-season friendly';}
 function preApply(m,g){restDone();const P=G.pre,ui=m.s[0].tid===G.user?0:1,me=m.s[ui],op=m.s[1-ui],won=me.pts>op.pts;injTickTeam(G.teams[G.user]);
   for(const p of me.ord){const b=me.box[p.id];if(!b||b.sec<=0)continue;p.energy=clamp(p.energy-b.sec/60*.35,25,100);
-    if(Math.random()<.0025*(b.sec/1200)){p.inj=rnd(1,3);msg('Team Doctor',`${pname(p)} injured`,`${pname(p)} picked up a knock in the pre-season game and misses ${p.inj} game${p.inj>1?'s':''}.`,'med');}
+    if(Math.random()<.0025*(b.sec/1200)){p.inj=rnd(1,3);msg('Team Doctor',`${pname(p)} injured`,`${pname(p)} picked up a knock in the pre-season game and misses ${p.inj} game${p.inj>1?'s':''}.`,'med',{inj:1,pid:p.id,g:p.inj,t:'knock',sev:'min',pre:1});}
     if(p.age<=23&&b.sec>=600&&p.o<p.pot&&Math.random()<.3){const k=pick(ATTR);if(p.a[k]<99){p.a[k]++;upd(p);}}}
   if(ui===0&&!g.neutral&&g.t!=='gl'){const gate=Math.round(attendance()*G.fin.ticket*.25);G.fin.bal+=gate;G.fin.season.gate+=gate;}
   P.res.push({h:m.s[0].tid,a:m.s[1].tid,hs:m.s[0].pts,as:m.s[1].pts,t:g.t,lbl:preLabel(g)});
