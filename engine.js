@@ -2303,7 +2303,8 @@ function aiTransfers(win){if(!G||!G.teams)return [];const S=G.season,summer=win=
     if(b.t.fin)b.t.fin.bal-=fee;if(sT.fin)sT.fin.bal+=fee;b.bud-=fee;b.inn++;b.n++;sI.out++;sI.n--;if(b.t.order.length>17){const w=roster(b.t.id).filter(q=>!q.loan&&q!==p&&q.newAt!==S).sort((x,y)=>x.o-y.o)[0];if(w){toFA(w);b.n--;b.t.order=autoOrder(b.t.order);}}sellOnPay(p,fee);deals.push({p:p.id,from:sT.id,to:b.t.id,fee});}
   for(const d of deals){const t=G.teams[d.from];if(t.order.length<12){aiFix(t);t.order=autoOrder(t.order);}}
   if(deals.length){const L=deals.slice().sort((a,b)=>b.fee-a.fee).slice(0,12).map(d=>`${pname(G.players[d.p])} (${G.players[d.p].o}): ${G.teams[d.from].name} → ${G.teams[d.to].name}, ${eur(d.fee)}`);
-    msg('Transfer News',summer?'Summer transfers':'Winter transfer window',`${deals.length} players moved for a fee. The biggest deals: ${L.join('. ')}.`,'board');}
+    const top=deals.slice().sort((a,b)=>b.fee-a.fee).slice(0,12);
+    msg('Transfer News',summer?'Summer transfers':'Winter transfer window',`${deals.length} players moved for a fee. The biggest deals: ${L.join('. ')}.`,'board',{trw:1,n:deals.length,sum:deals.reduce((s,d)=>s+d.fee,0),d:top.map(d=>[d.p,d.from,d.to,d.fee,G.players[d.p].o])});}
   (G.trfLog||(G.trfLog=[])).push({s:S,win,n:deals.length,sum:deals.reduce((a,d)=>a+d.fee,0)});if(G.trfLog.length>20)G.trfLog.shift();
   return deals;}
 function sellToRich(p,from,pct){
