@@ -4441,6 +4441,18 @@ Object.assign(ACT,{
     else{UI.modal=null;render();toast(`+${stM(K.amt)} from the owner${tm}`);}
     window.BM_ANALYTICS?.('store_purchase',{sku,test:r==='test'});}
 });
+// PostHog: how many players open the Shop and click each offer (cloud/analytics.js, production only).
+// shop_viewed: the Shop tab opened. shop_star_list: "Choose your star" opened. shop_star_opened: a player's deal card.
+// shop_offer_clicked: a Buy button (opens Stripe), with offer = star, tr2..tr10, wg5..wg50. store_delivered: paid and arrived.
+{const ev=(e,p)=>{try{window.BM_ANALYTICS?.(e,p||{});}catch(x){}};
+ const price=sku=>{const K=STORE_SKU[sku];return K?parseFloat(String(K.usd).replace(/[^0-9.]/g,'')):null;};
+ const A={tab:ACT.tab,stpick:ACT.stpick,stdeal:ACT.stdeal,stbuy:ACT.stbuy};
+ ACT.tab=function(t){if(t==='store'&&UI.tab!=='store'&&stOn())ev('shop_viewed');return A.tab.apply(this,arguments);};
+ ACT.stpick=function(){if(stOn()&&!(UI.modal&&UI.modal.kind==='stdeal'))ev('shop_star_list',{from:UI.tab==='store'?'shop':'other'});return A.stpick.apply(this,arguments);};
+ ACT.stdeal=function(pid){const p=G&&G.players[+pid];if(stOn()&&p)ev('shop_star_opened',{player:pname(p),ovr:p.o,from:UI.modal&&UI.modal.kind==='stpick'?'shop_list':'player_profile'});return A.stdeal.apply(this,arguments);};
+ ACT.stbuy=function(sku,pid){if(stOn()&&!UI.stBusy&&STORE_SKU[sku]){const p=sku==='star'&&G.players[+pid];
+   ev('shop_offer_clicked',{offer:sku,kind:STORE_SKU[sku].k||'star',price_usd:price(sku),...(p?{player:pname(p),ovr:p.o}:{}),credit:sku==='star'&&(G.starCredit||0)>0});}
+   return A.stbuy.apply(this,arguments);};}
 // Paid store orders arrive from cloud.js (window.BM_STORE) after Stripe confirms them. Each order is delivered once per career
 // (G.storeDone). A superstar who cannot be signed any more (roster full, player gone) becomes a saved, already paid signing.
 window.BM_STORE_APPLY=function(o){if(!G||G.demo||UI.view==='start'||UI.view==='match')return 'wait';G.storeDone=G.storeDone||[];if(G.storeDone.includes(o.id))return 'done';
