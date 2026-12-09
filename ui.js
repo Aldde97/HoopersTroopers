@@ -1225,18 +1225,79 @@ function coursesCard(){const C=G.coach;if(!C)return '';const cur=C.course;
 
 /* ===================== Salary negotiation window ===================== */
 function negStep(N){const v=Math.max(N.offer,(G.coach&&G.coach.sal)||0);return v>=1e6?50000:v>=3e5?20000:10000;}
-function negModalHTML(){const N=G.neg;if(!N){UI.modal=null;return '';}const t=G.teams[N.tid],step=negStep(N);
-  if(UI.negAmt==null)UI.negAmt=Math.round(N.offer*1.15/1e4)*1e4;if(UI.negYrs==null)UI.negYrs=N.yrs;
-  const log=N.log.map((l,i)=>`<p style="margin:0 0 6px;${i===N.log.length-1?'font-weight:600':''}">${esc(l)}</p>`).join('');
-  let ctl='';
-  if(N.over)ctl=`<div class="btns"><button class="btn p" data-act="negdone">${N.agreed?'Sign the contract':'Close'}</button></div>`;
-  else if(N.final)ctl=`<div class="btns"><button class="btn p" data-act="negacc">Accept ${eur(N.offer)}</button>${N.early?'<button class="btn" data-act="negwalk">Keep my current contract</button>':'<button class="btn" data-act="negleave">Leave the club</button>'}</div>`;
-  else ctl=`<div class="kv"><span>Your demand per season</span><b style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-act="negamt:-${step*5}">−−</button><button class="btn sm" data-act="negamt:-${step}">−</button><span style="min-width:90px;text-align:center">${eur(UI.negAmt)}</span><button class="btn sm" data-act="negamt:${step}">+</button><button class="btn sm" data-act="negamt:${step*5}">++</button></b></div>
-    <div class="kv"><span>Contract length</span><b><span class="seg">${[1,2,3].map(y=>`<button class="${UI.negYrs===y?'on':''}" data-act="negyrs:${y}">${yrsTxt(y)}</button>`).join('')}</span></b></div>
-    ${N.bud?`<div class="kv"><span>Extra transfer budget</span><b><span class="seg">${[0,1,2,3].map(k=>`<button class="${(UI.negTb||0)===k*N.tbStep?'on':''}" data-act="negtb:${k*N.tbStep}">${k?'+'+eur(k*N.tbStep):'None'}</button>`).join('')}</span></b></div><div class="kv"><span>Wage budget</span><b><span class="seg">${[0,.05,.1,.15].map(x=>`<button class="${Math.abs((UI.negWr||0)-x)<1e-6?'on':''}" data-act="negwr:${x}">${x?'+'+Math.round(x*100)+'%':'As planned'}</button>`).join('')}</span></b></div>`:''}
-    <div class="btns" style="margin-top:10px"><button class="btn p" data-act="negprop">Propose ${eur(UI.negAmt)}</button><button class="btn" data-act="negacc">Accept ${eur(N.offer)}</button><button class="btn" data-act="${N.kind==='ext'&&!N.early?'negleave':'negwalk'}">${N.kind==='ext'&&!N.early?'Leave the club':'Walk away'}</button></div>
-    <p class="mut" style="font-size:12.5px;margin-top:8px">A short contract earns a little more per season, a long one a little less. Ask for too much and the club breaks off the talks. Your Negotiation course level raises what clubs will pay.${N.bud?' The club can also put money into the squad: ask for an extra transfer budget or a bigger wage budget, but ask for too much and they walk away.':''}${N.round>0?` Round ${N.round+1} of 3.`:''}</p>`;
-  return `<div class="ovl" data-act="ovl"><div class="modal" role="dialog" aria-modal="true" aria-label="Contract talks"><div class="ch"><h3>Contract talks · ${esc(t.name)}</h3>${N.over||N.kind==='job'?'<button class="lnk" data-act="negclose">Close ✕</button>':''}</div><div class="sec"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span class="lw" style="width:48px;height:60px">${crest(t)}</span><div><b>${esc(t.name)}</b><small style="display:block" class="mut">${N.early?'Early extension':N.kind==='ext'?'Contract extension':'Job offer'} · current offer ${eur(N.offer)} per season, ${yrsTxt(N.yrs)}${N.bud&&(N.tb||N.wr)?` + ${negExtra(N.tb,N.wr)}`:''}</small>${G.coach?`<small style="display:block" class="mut">You earn ${eur(G.coach.sal)} now</small>`:''}</div></div>${log}${ctl}</div></div></div>`;}
+function negModalHTML(){const N=G.neg;if(!N){UI.modal=null;return '';}const t=G.teams[N.tid],step=negStep(N),fg=tcol(t),ext=N.kind==='ext',who=ext?'The board':t.name;
+  if(N.rz==null)N.rz=rf(.9,1.1);
+  const yrs=UI.negYrs==null?(UI.negYrs=N.yrs):UI.negYrs,lo=Math.max(10000,Math.round(N.offer*.9/step)*step),hi=Math.max(Math.round(N.offer*1.6/step)*step,lo+step*10);
+  if(UI.negAmt==null)UI.negAmt=Math.round(N.offer*1.15/1e4)*1e4;UI.negAmt=clamp(UI.negAmt,lo,hi);
+  const B=x=>esc(x).replace(/€ ?[\d.,]+[MK]?/g,m=>`<b>${m.replace(' ','')}</b>`);
+  const club=x=>x.replace(new RegExp('^'+who.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' offer '),'We offer ').replace(/^The board offer a new contract/,'We offer you a new contract')
+    .replace(/^.+? agree\.$/,'Agreed. We have a deal.').replace(/^.+? counter with /,'We can go to ').replace(/^.+? break off the talks and withdraw their offer\./,'That is too much. We break off the talks and withdraw our offer.')
+    .replace('The board will not go further: their last offer is','We will not go further. Our last offer is').replace('then they decide','then we decide').replace('the most they can add','the most we can add');
+  const me=x=>x.replace(/^You ask for /,'I want ').replace(/^You walk away from the talks\./,'I am walking away from the talks.').replace(/^You accept /,'I accept ');
+  const bub=[];N.log.forEach((l,i)=>{if(/^You /.test(l)){const k=[' '+who+' ',' The board '].map(z=>l.indexOf(z)).filter(z=>z>0)[0];if(k){bub.push(['me',l.slice(0,k)]);bub.push(['them',l.slice(k+1)]);}else bub.push(['me',l]);}else bub.push(['them',l]);
+    if(i===0&&!ext&&G.coach)bub.push(['me',`I earn ${eur(G.coach.sal)} at ${G.teams[G.user]?G.teams[G.user].name:'my club'} now.`,1]);});
+  const av=G.mgr?esc(String(G.mgr).trim()[0]||'C').toUpperCase():'C';
+  const chat=bub.map(([k,x,sys],i)=>{const rp=i&&bub[i-1][0]===k;return k==='them'?`<div class="ngb-m them">${crest(t,'ngb-av')}<div>${rp?'':`<small>${esc(who)}</small>`}<p>${B(club(x))}</p></div></div>`:`<div class="ngb-m me"><div>${rp?'':'<small>You</small>'}<p>${B(sys?x:me(x))}</p></div><span class="ngb-me">${av}</span></div>`;}).join('');
+  const rd=N.over?'':`<div class="ngb-rd">${[0,1,2].map(i=>`<i class="${i<N.round?'u':i===N.round?'on':''}"></i>`).join('')}<span>${N.final?'Final offer':`Round ${N.round+1} of 3`}</span></div>`;
+  const P=v=>((clamp(v,lo,hi)-lo)/(hi-lo)*100).toFixed(1),rz=clamp(negMax(N,yrs)*N.rz,lo,hi),gap=Math.round((UI.negAmt/N.offer-1)*100);
+  let comp;
+  if(N.over)comp=`<div class="ngb-res ${N.agreed?'ok':'no'}"><b>${N.agreed?'Deal agreed':'Talks over'}</b><span>${N.agreed?`${eur(N.offer).replace(' ','')} per season · ${yrsTxt(N.yrs)}${N.bud&&(N.tb||N.wr)?` + ${negExtra(N.tb,N.wr)}`:''}`:`${esc(t.name)} withdrew the offer.`}</span></div><div class="ngb-btns one"><button class="ngb-go" data-act="negdone">${N.agreed?'Sign the contract':'Close'}</button></div>`;
+  else if(N.final)comp=`<div class="ngb-btns"><button class="ngb-go" data-act="negacc">Accept ${eur(N.offer).replace(' ','')}</button><button class="ngb-ok" data-act="${N.early?'negwalk':'negleave'}">${N.early?'Keep my contract':'Leave the club'}</button></div>`;
+  else comp=`<div class="ngb-amt"><small>Your demand</small><b id="ngbA">${eur(UI.negAmt).replace(' ','')}</b><em id="ngbG">${gap>=0?'+':''}${gap}% on their offer</em></div>
+    <div class="ngb-sl" style="--p:${P(UI.negAmt)}%"><div class="ngb-tr"><i class="f"></i><i class="z" style="left:${P(rz)}%"></i></div><input id="ngbR" type="range" min="${lo}" max="${hi}" step="${step}" value="${UI.negAmt}" aria-label="Your demand per season"></div>
+    <div class="ngb-ends"><span>${eur(lo).replace(' ','')}</span><span class="hot">risky · they may walk</span><span>${eur(hi).replace(' ','')}</span></div>
+    <div class="ngb-chips">${[1,2,3].map(y=>`<button class="${yrs===y?'on':''}" data-act="negyrs:${y}">${yrsTxt(y)}</button>`).join('')}</div>
+    ${N.bud?`<div class="ngb-x"><small>Extra transfer budget</small><div class="ngb-chips sm">${[0,1,2,3].map(k=>`<button class="${(UI.negTb||0)===k*N.tbStep?'on':''}" data-act="negtb:${k*N.tbStep}">${k?'+'+eur(k*N.tbStep).replace(' ',''):'None'}</button>`).join('')}</div><small>Wage budget</small><div class="ngb-chips sm">${[0,.05,.1,.15].map(x=>`<button class="${Math.abs((UI.negWr||0)-x)<1e-6?'on':''}" data-act="negwr:${x}">${x?'+'+Math.round(x*100)+'%':'As planned'}</button>`).join('')}</div></div>`:''}
+    <div class="ngb-btns"><button class="ngb-go" data-act="negprop">Send <span id="ngbS">${eur(UI.negAmt).replace(' ','')}</span> ➤</button><button class="ngb-ok" data-act="negacc">Accept ${eur(N.offer).replace(' ','')}</button></div>
+    <button class="ngb-walk" data-act="${ext&&!N.early?'negleave':'negwalk'}">${ext&&!N.early?'Leave the club':'Walk away'}</button>
+    <p class="ngb-tip">1 season pays a little more per season, 3 a little less. Your Negotiation course level raises what clubs will pay.</p>`;
+  const sub=`${N.early?'Early extension':ext?'Contract extension':'Job offer'} · ${esc(jobLg(t))}`;
+  return `<div class="ovl" data-act="ovl"><div class="modal ngb" role="dialog" aria-modal="true" aria-label="Contract talks with ${esc(t.name)}"><div class="ngb-h" style="background:${t.c1};color:${fg}">${crest(t,'ngb-cr')}<div class="ngb-ht"><span>Contract talks</span><b>${esc(t.name)}</b><small>${sub}</small></div>${N.over||N.kind==='job'?`<button class="ngb-x0" style="color:${fg}" data-act="negclose" aria-label="Close">✕</button>`:''}</div>
+    <div class="ngb-chat" id="negchat">${chat}${rd}</div><div class="ngb-comp">${comp}</div></div></div>`;}
+document.addEventListener('input',e=>{if(e.target.id!=='ngbR'||!G.neg)return;const v=+e.target.value;UI.negAmt=v;const w=e.target.parentNode,P=(v-e.target.min)/(e.target.max-e.target.min)*100,g=Math.round((v/G.neg.offer-1)*100),f=eur(v).replace(' ','');
+  w.style.setProperty('--p',P+'%');const a=document.getElementById('ngbA'),gg=document.getElementById('ngbG'),sn=document.getElementById('ngbS');if(a)a.textContent=f;if(sn)sn.textContent=f;if(gg)gg.textContent=`${g>=0?'+':''}${g}% on their offer`;});
+(function(){const st=document.createElement('style');st.textContent=`
+.modal.ngb{padding:0;overflow:auto;display:flex;flex-direction:column;color:#15181c;background:#fff}
+.ngb-h{display:flex;align-items:center;gap:14px;padding:16px 18px;flex:none}
+.ngb-cr{width:54px;height:54px;flex:none;border-radius:50%;background:#fff;padding:6px;box-sizing:border-box;object-fit:contain}
+.ngb-ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.ngb-ht span{font:800 11px var(--fd);letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.ngb-ht b{font:900 24px/1.05 var(--fd);text-transform:uppercase}.ngb-ht small{font:600 12.5px var(--fb);opacity:.85}
+.ngb-x0{align-self:flex-start;border:0;background:none;font:800 20px var(--fd);cursor:pointer;opacity:.85;padding:2px 4px}
+.ngb-chat{background:#f2f3f5;padding:14px 14px 10px;display:flex;flex-direction:column;gap:10px;max-height:min(300px,38vh);overflow:auto;flex:none}
+.ngb-m{display:flex;align-items:flex-end;gap:8px;max-width:88%}.ngb-m.me{align-self:flex-end}
+.ngb-av{width:32px;height:32px;flex:none;border-radius:50%;background:#fff;padding:3px;box-sizing:border-box;object-fit:contain;box-shadow:0 1px 3px #0002}
+.ngb-me{width:32px;height:32px;flex:none;border-radius:50%;background:#ee7531;color:#fff;display:flex;align-items:center;justify-content:center;font:900 15px var(--fd)}
+.ngb-m small{display:block;font:800 10px var(--fd);letter-spacing:.12em;text-transform:uppercase;color:#8a919c;margin:0 0 3px 2px}.ngb-m.me small{text-align:right}
+.ngb-m p{margin:0;padding:9px 12px;background:#fff;border-radius:14px 14px 14px 4px;font:500 14px/1.4 var(--fb);box-shadow:0 1px 2px #0001;color:#15181c}
+.ngb-m.me p{background:#15181c;color:#fff;border-radius:14px 14px 4px 14px}
+.ngb-rd{align-self:center;display:flex;align-items:center;gap:5px;padding:2px 0}.ngb-rd i{width:20px;height:5px;background:#dde0e5}.ngb-rd i.on{background:#ee7531}.ngb-rd i.u{background:#15181c}
+.ngb-rd span{margin-left:6px;font:800 11px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#6b7380}
+.ngb-comp{padding:14px 18px 16px;border-top:1px solid #e6e8ec}
+.ngb-amt{display:flex;flex-direction:column;align-items:center}.ngb-amt small{font:800 11px var(--fd);letter-spacing:.16em;text-transform:uppercase;color:#6b7380}
+.ngb-amt b{font:italic 900 38px/1.05 var(--fd);color:#ee7531}.ngb-amt em{font:700 12px var(--fb);font-style:normal;color:#6b7380}
+.ngb-sl{position:relative;height:30px;margin:12px 6px 0}
+.ngb-tr{position:absolute;left:0;right:0;top:10px;height:10px;border-radius:5px;background:#e3e6ea;overflow:hidden}
+.ngb-tr .z{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(45deg,#f0c9c9 0 6px,#f7dede 6px 12px)}
+.ngb-tr .f{position:absolute;left:0;top:0;bottom:0;width:var(--p);background:#ee7531;z-index:1}
+.ngb-sl input{position:absolute;left:-14px;right:-14px;width:calc(100% + 28px);top:0;height:30px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+.ngb-sl input::-webkit-slider-runnable-track{height:30px;background:none}.ngb-sl input::-moz-range-track{height:30px;background:none}
+.ngb-sl input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid #ee7531;box-sizing:border-box;box-shadow:0 2px 6px #0003}
+.ngb-sl input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid #ee7531;box-shadow:0 2px 6px #0003}
+.ngb-sl input:focus-visible::-webkit-slider-thumb{outline:3px solid #15181c;outline-offset:2px}
+.ngb-ends{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:6px;font:900 13px var(--fd);color:#15181c}.ngb-ends span:last-child{text-align:right}
+.ngb-ends .hot{color:#c93c3c;font:800 10.5px var(--fd);letter-spacing:.12em;text-transform:uppercase;align-self:center}
+.ngb-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.ngb-chips button{border:2px solid #e3e6ea;background:#fff;border-radius:20px;padding:7px 14px;font:800 13px var(--fd);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#15181c}
+.ngb-chips button.on{background:#15181c;border-color:#15181c;color:#fff}.ngb-chips.sm{margin-top:4px}.ngb-chips.sm button{padding:5px 11px;font-size:12px}
+.ngb-x{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:2px}.ngb-x small{font:800 10.5px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#6b7380;margin-top:6px}
+.ngb-btns{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:16px}.ngb-btns.one{grid-template-columns:1fr}
+.ngb-btns button{border:0;border-radius:0;padding:15px 10px;font:900 16px var(--fd);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.ngb-go{background:#ee7531;color:#fff;box-shadow:inset 0 -4px 0 #b9521a}.ngb-go:hover{background:#e0661f}.ngb-ok{background:#15181c;color:#fff}
+.ngb-walk{display:block;margin:6px auto 0;border:0;background:none;font:800 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#8a919c;cursor:pointer;padding:8px}
+.ngb-tip{margin:6px 0 0;text-align:center;font:500 12px/1.4 var(--fb);color:#8a919c}
+.ngb-res{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;text-align:center}.ngb-res b{font:900 26px var(--fd);text-transform:uppercase}.ngb-res span{font:600 14px var(--fb);color:#4a515c}
+.ngb-res.ok b{color:#1d8a5c}.ngb-res.no b{color:#c93c3c}
+@media(max-width:640px){.ngb-h{padding:14px}.ngb-cr{width:46px;height:46px}.ngb-ht b{font-size:20px}.ngb-comp{padding:12px 14px 14px}.ngb-amt b{font-size:34px}}`;document.head.appendChild(st);})();
 function contractCard(){if(!extDue())return '';const C=G.coach;
   return card('Your contract',`<div class="cb"><div class="kv"><span>Contract ends</span><b>Summer ${C.until}</b></div><div class="kv"><span>Current salary</span><b>${eur(C.sal)} per season</b></div>${meetDue()?`<p style="margin-top:8px">The board decide about a new contract at the season review (board confidence now ${Math.round(G.board)}%).</p><div class="btns"><button class="btn p" data-act="meetgo">Go to the season review</button></div>`:extRefused()?`<p style="margin-top:8px">The board will not renew your contract. You leave the club this summer; other clubs will make you offers.</p><div class="btns"><button class="btn p" data-act="negleave">Leave and see offers</button></div>`:`<p style="margin-top:8px">The board want to talk about a new contract before next season.</p><div class="btns"><button class="btn p" data-act="extneg">Negotiate</button></div>`}</div>`);}
 
@@ -1996,12 +2057,12 @@ const ACT={
   jobneg(tid,mid){negStart(+tid,'job',mid==null?null:+mid);UI.negAmt=null;UI.negYrs=null;UI.negTb=0;UI.negWr=0;UI.modal={kind:'neg'};render();},
   extneg(){if(extRefused())return;if(!(G.neg&&G.neg.kind==='ext'&&!G.neg.over))negStart(G.user,'ext');UI.negAmt=null;UI.negYrs=null;UI.modal={kind:'neg'};render();},
   negamt(d){UI.negAmt=Math.max(10000,(UI.negAmt||0)+(+d));render();},
-  negyrs(y){UI.negYrs=+y;render();},
-  negtb(v){UI.negTb=+v;render();},
-  negwr(v){UI.negWr=+v;render();},
-  negprop(){negPropose(UI.negAmt,UI.negYrs||2,UI.negTb||0,UI.negWr||0);if(G.neg&&!G.neg.over)UI.negAmt=Math.max(UI.negAmt-negStep(G.neg),G.neg.offer+negStep(G.neg));render();},
-  negacc(){negAccept();render();},
-  negwalk(){if(G.neg){G.neg.over=true;G.neg.walked=true;G.neg.log.push('You walk away from the talks.');}render();},
+  negyrs(y){UI.negYrs=+y;render();scrollChat();},
+  negtb(v){UI.negTb=+v;render();scrollChat();},
+  negwr(v){UI.negWr=+v;render();scrollChat();},
+  negprop(){negPropose(UI.negAmt,UI.negYrs||2,UI.negTb||0,UI.negWr||0);if(G.neg&&!G.neg.over)UI.negAmt=Math.max(UI.negAmt-negStep(G.neg),G.neg.offer+negStep(G.neg));render();scrollChat();},
+  negacc(){negAccept();render();scrollChat();},
+  negwalk(){if(G.neg){G.neg.over=true;G.neg.walked=true;G.neg.log.push('You walk away from the talks.');}render();scrollChat();},
   negclose(){if(G.neg&&!G.neg.over&&G.neg.kind==='ext'){UI.modal=null;render();return;}const u0=G.user,r=negApply();UI.modal=null;if(G.user!==u0){UI.view='main';UI.tab='home';UI.sel=null;window.scrollTo(0,0);}render();if(r)toast(r);},
   negdone(){const sacked=G.sacked,u0=G.user;const r=negApply();UI.modal=null;if((sacked&&!G.sacked)||G.user!==u0){UI.view='main';UI.tab='home';UI.sel=null;window.scrollTo(0,0);}render();if(r)toast(r);},
   negleave(){G.neg=null;UI.modal=null;leaveExpired();render();window.scrollTo(0,0);},
