@@ -227,6 +227,16 @@
     if (slot === 'single' && !IDB_OK) ACT.load();
     else await slDoLoad(slot === 'single' ? SLOT_ID : slot);
   });
+  // Older game versions also print "Test mode ... unlocks for free" under the button when payments did not load.
+  if (typeof paywallHTML === 'function') {
+    const originalPaywall = paywallHTML;
+    paywallHTML = function (...args) {
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      return originalPaywall.apply(this, args).replace('Test mode: payment is not connected yet, the button unlocks for free',
+        local ? 'Test mode on this computer: the button unlocks for free'
+              : 'Payments could not load. Check your connection or ad blocker, then reload the page.');
+    };
+  }
   // Paywall guard for every game version: when the payment script cannot load (ad blocker, offline, CDN down),
   // older paywalls unlocked the full game for free. Unlock now asks for a reload instead; test mode stays on this computer.
   if (typeof ACT === 'object' && typeof ACT.pwbuy === 'function') {
