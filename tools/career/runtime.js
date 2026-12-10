@@ -227,4 +227,17 @@
     if (slot === 'single' && !IDB_OK) ACT.load();
     else await slDoLoad(slot === 'single' ? SLOT_ID : slot);
   });
+  // Paywall guard for every game version: when the payment script cannot load (ad blocker, offline, CDN down),
+  // older paywalls unlocked the full game for free. Unlock now asks for a reload instead; test mode stays on this computer.
+  if (typeof ACT === 'object' && typeof ACT.pwbuy === 'function') {
+    const originalBuy = ACT.pwbuy;
+    ACT.pwbuy = function (...args) {
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      if (!local && !(window.BM_PAY && window.BM_PAY.buy)) {
+        toast('Payments could not load. Check your connection or ad blocker, then reload the page.');
+        return;
+      }
+      return originalBuy.apply(this, args);
+    };
+  }
 })();

@@ -2954,7 +2954,8 @@ Object.assign(ACT,{
   pwclose(){UI.modal=null;UI.pwBusy=0;render();},
   async pwbuy(){if(UI.pwBusy)return;const pay=window.BM_PAY;let ok=false;
     if(pay&&pay.buy){UI.pwBusy=1;render();try{ok=await pay.buy();}catch(e){console.error('pay',e);}UI.pwBusy=0;}
-    else ok=true;
+    else if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))ok=true;   // test mode only on this computer
+    else{toast('Payments could not load. Check your connection or ad blocker, then reload the page.');return;}
     if(ok==='signin'){render();return;}
     if(!ok){render();toast('The payment did not go through. Nothing was charged.');return;}
     gamePaid(true);UI.modal=null;render();toast(pay?'Full game unlocked. Thank you!':'Unlocked (test mode, no payment)');},
