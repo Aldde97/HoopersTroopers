@@ -896,7 +896,7 @@ function rookieSal(slot){return slot<=30?r5k((10.5*Math.exp(-(slot-1)/9)+1.9)*1e
 // pick. A drafted international player either comes over now (his club gets a buyout) or is stashed: he stays with his club and the NBA
 // team keeps his rights, then brings him over in a later summer once he is ready. Players already drafted for real (2022-26) have rights
 // and do not enter again (window.NBA_DRAFTED).
-const eeNorm=s=>String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const eeNC=new Map(),eeNorm=s=>{const k=String(s||'');let r=eeNC.get(k);if(r===undefined){r=k.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();eeNC.set(k,r);}return r;};   // v503: cached per name
 const eeYear=()=>G.season+1;
 const eeAgeY=p=>p.age+(eeYear()-G.season);
 function eeOK(p){if(p&&p.tid!=null&&isCol(G.teams[p.tid]))return !p.prospect&&!p.nbaR&&!p.loan&&!p.draft&&eeAgeY(p)>=19&&!(window.NBA_DRAFTED||[]).includes(eeNorm(pname(p)));if(!p||p.tid==null||p.prospect||p.nat==='USA'||p.draft||p.nbaR||p.yth!=null||p.loan)return false;const t=G.teams[p.tid];
@@ -3628,9 +3628,13 @@ function ageFix(){if(!G||G.agefx)return;G.agefx=1;for(const p of Object.values(G
   if((p.f+' '+p.l)==='Elie Hanna'||(p.f+' '+p.l)==='Peter Dekermedjian')p.pos='PG';}
   for(const p of Object.values(G.players))if(p.tid!=null&&(p.age<16||p.age>60)){p.age=25;}}
 function acbSync(){const S=window.ACB_SYNC||{},R=window.ACB_SYNC_REP||{};
-  const nz=x=>String(x||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\b(jr|ii|iii|iv)\b/g,' ').trim().split(/\s+/).filter(Boolean);
+  // v503: name parts are cached per string (start-up compared every roster row with all ~14,000 players and re-cleaned both names
+  // each time, seconds on a phone). The cached arrays are never changed: callers read the last part instead of pop().
+  const nzC=new Map();
+  const nz=x=>{const k=String(x||'');let r=nzC.get(k);if(!r){r=k.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\b(jr|ii|iii|iv)\b/g,' ').trim().split(/\s+/).filter(Boolean);nzC.set(k,r);}return r;};
   const lev=(a,b)=>{const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let prev=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t;}}return m[b.length];};
-  const same=(p,f,l)=>{const pf=nz(p.f)[0]||'',pl=nz(p.l).pop()||'',ff=nz(f)[0]||'',ll=nz(l).pop()||'';return pl&&ll&&lev(pl,ll)<=(ll.length>5?2:1)&&pf.slice(0,3)===ff.slice(0,3);};
+  // same answer as before; the cheap checks (first letters, length gap) run before the edit distance
+  const same=(p,f,l)=>{const pf=nz(p.f)[0]||'',ff=nz(f)[0]||'';if(pf.slice(0,3)!==ff.slice(0,3))return false;const A=nz(p.l),B=nz(l),pl=A[A.length-1]||'',ll=B[B.length-1]||'';if(!pl||!ll)return false;const mx=ll.length>5?2:1;return Math.abs(pl.length-ll.length)<=mx&&lev(pl,ll)<=mx;};
   for(const [sh,rows] of Object.entries(S)){const t=G.teams.find(x=>x.short===sh);if(!t||t.acbSync)continue;t.acbSync=1;const rep=R[sh]||t.rep;
     const cur=t.order.map(i=>G.players[i]).filter(Boolean),hit=new Set();
     for(const r of rows){const [no,f,l,pos,nat,by,ht,,,of,ol]=r;
@@ -4267,9 +4271,11 @@ function glNext(L,P,W){const U=G.user,C=NLCFG.GL,o=(a,b)=>nlOrd(L,a,b);
   news(`${G.teams[L.champ].name}: G League champions`,`${G.teams[L.champ].name} won the ${seasonStr()} G League Finals.`);}
 // real camp roster (GL_ROSTERS): G League contracts on the club; two-way players go to the NBA parent (moved there if the game has
 // them elsewhere, created if not) and come back to the affiliate through glAssign. The parent's other two-way flags are dropped.
-const glKey=s=>s.normalize('NFKD').replace(/[^A-Za-z]/g,'').toLowerCase();
+const glKC=new Map(),glKey=s=>{let r=glKC.get(s);if(r===undefined){r=s.normalize('NFKD').replace(/[^A-Za-z]/g,'').toLowerCase();glKC.set(s,r);}return r;};   // v503: cached, see acbSync
+// a player's key, kept with the player until his name changes (saves joining and hashing ~14,000 names per roster row)
+const glPKC=new WeakMap(),glPKey=p=>{const c=glPKC.get(p);if(c&&c[0]===p.f&&c[1]===p.l)return c[2];const k=glKey(p.f+p.l);glPKC.set(p,[p.f,p.l,k]);return k;};
 function glRealRoster(t){G.glR=1;const rows=(window.GL_ROSTERS||{})[t.short]||[],P=G.teams.find(x=>x.short===t.parent&&isNBA(x)),twK=[];
-  for(const r of rows){const k=glKey(r[1]+r[2]),dup=Object.values(G.players).find(p=>glKey(p.f+p.l)===k);
+  for(const r of rows){const k=glKey(r[1]+r[2]),dup=Object.values(G.players).find(p=>glPKey(p)===k);
     if(r[9]){if(!P)continue;twK.push(k);
       if(dup&&dup.tid===P.id){dup.tw=1;continue;}
       if(dup&&dup.tid===G.user)continue;
@@ -4278,7 +4284,7 @@ function glRealRoster(t){G.glR=1;const rows=(window.GL_ROSTERS||{})[t.short]||[]
       realPlayer(r.slice(0,9),P);const p=G.players[P.order[P.order.length-1]];p.tw=1;p.sal=r5k(640000*capF());p.yrs=rnd(1,2);continue;}
     if(dup){if(dup.tid===G.user||(dup.tid!=null&&isNBA(G.teams[dup.tid])))continue;if(dup.tid!=null)leave(dup);G.fa=G.fa.filter(i=>i!==dup.id);delete G.players[dup.id];}
     realPlayer(r.slice(0,9),t);const p=G.players[t.order[t.order.length-1]];p.sal=r5k(clamp(salaryFor(p)*.15,40000,120000));p.yrs=1;}
-  if(P&&twK.length)for(const p of Object.values(G.players))if(p.tw&&(p.tid===P.id||(p.loan&&p.loan.from===P.id))&&!twK.includes(glKey(p.f+p.l))){
+  if(P&&twK.length)for(const p of Object.values(G.players))if(p.tw&&(p.tid===P.id||(p.loan&&p.loan.from===P.id))&&!twK.includes(glPKey(p))){
     if(p.loan&&p.loan.gl){leave(p);delete p.loan;join(p,P);}p.tw=0;}
   t.order=autoOrder(t.order);}
 // saves that got the G League with generated squads: AI clubs with a published camp roster swap them once (the generated players
