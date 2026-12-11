@@ -200,6 +200,17 @@
     if(switching || S.user?.id!==id)return;
     hide();try{if(typeof render==='function')render();}catch(e){}payReturn();storeReturn();window.BM_RESUME_NEW_CAREER?.();}
   // ---------- cloud saves ----------
+  // v502: when the login could not be renewed (for example after the laptop slept or the connection dropped), supabase-js sent
+  // requests as an anonymous visitor and the database refused them (cloud save upload, shop orders), with nothing shown to the player.
+  // Background jobs now check the login first and try to renew it once; if that fails they pause and the player is told to sign in again.
+  let lostTold=false;
+  async function liveSession(quiet){if(!boundUser)return false;
+    try{const {data}=await sb.auth.getSession();let s=data&&data.session;
+      if(!s||s.user?.id!==boundUser||(s.expires_at&&s.expires_at*1000<Date.now()+5000)){const r=await sb.auth.refreshSession();s=r&&r.data&&r.data.session;}
+      if(s&&s.user&&s.user.id===boundUser){if(lostTold){lostTold=false;S.err='';}return true;}}catch(e){}
+    S.err='Your login has expired. Reload the page and sign in again to save online. This career is still saved in this browser.';
+    if(!lostTold&&!quiet){lostTold=true;if(typeof toast==='function')toast('Your login has expired. Reload the page and sign in again to keep saving online.');}
+    return false;}
   const path=id=>`${boundUser}/${id}.gz`;
   async function pull(){if(typeof SAVE_READY!=='undefined')await SAVE_READY;if(typeof IDB_OK==='undefined'||!IDB_OK)return;
     const {data:rows,error}=await sb.from('saves').select('slot_id,meta,updated_at').eq('user_id',boundUser).order('updated_at',{ascending:false});if(error||!rows)return;
@@ -212,6 +223,7 @@
     if(newest&&(!SLOT_ID||!G)){SLOT_ID=newest;lsSet(SLOT_ACT,newest);try{SAVE_TXT=await slotTxt(newest);}catch(e){}}
     for(const r of rows)S.up[r.slot_id]=(r.meta&&r.meta.savedAt)||Date.parse(r.updated_at);S.lastOk=rows.length?Date.parse(rows[0].updated_at):S.lastOk;}
   async function upload(force){if(switching||!boundUser||S.user?.id!==boundUser||S.upBusy)return;const ids=Object.keys(S.dirty);if(!ids.length)return;if(!force&&Date.now()-S.last<60000)return;
+    if(!(await liveSession(force))){S.last=Date.now();return;}
     S.upBusy=true;S.last=Date.now();
     try{for(const id of ids){const meta=S.dirty[id];delete S.dirty[id];const rec=await idbTx(['data'],'readonly',d=>d.get(id));if(!rec)continue;
         const z=rec.z||(rec.txt?await gz(rec.txt):null);if(!z)continue;
@@ -311,7 +323,7 @@
   // An order made in another career waits until that career is open; one whose career was deleted goes to the open career.
   async function openOrders(){const {data,error}=await sb.from('store_orders').select('id,sku,pid,slot').eq('user_id',boundUser).is('claimed_at',null).order('paid_at');if(error)throw error;return data||[];}
   let stBusy=false;
-  async function deliverOrders(){if(stBusy||!S.user||!boundUser||typeof window.BM_STORE_APPLY!=='function')return 0;stBusy=true;let n=0;
+  async function deliverOrders(){if(stBusy||!S.user||!boundUser||typeof window.BM_STORE_APPLY!=='function')return 0;if(!(await liveSession()))return 0;stBusy=true;let n=0;
     try{const L=await openOrders();for(const o of L){
       const here=typeof SLOT_ID==='undefined'||!SLOT_ID||!o.slot||o.slot===SLOT_ID||!(SVL||[]).some(x=>x.id===o.slot);if(!here)continue;
       if(window.BM_STORE_APPLY(o)!=='done')continue;n++;
