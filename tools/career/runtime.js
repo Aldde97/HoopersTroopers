@@ -227,12 +227,13 @@
     if (slot === 'single' && !IDB_OK) ACT.load();
     else await slDoLoad(slot === 'single' ? SLOT_ID : slot);
   });
-  // Older game versions also print "Test mode ... unlocks for free" under the button when payments did not load.
+  // Older game versions also print "Test mode ... unlocks for free" under the button when payments did not load,
+  // and the old trust line about card details; both get today's text.
   if (typeof paywallHTML === 'function') {
     const originalPaywall = paywallHTML;
     paywallHTML = function (...args) {
       const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-      return originalPaywall.apply(this, args).replace('Test mode: payment is not connected yet, the button unlocks for free',
+      return originalPaywall.apply(this, args).replace('Your card details go to Stripe, never to us.', 'Secure, encrypted payment with Stripe.').replace('Test mode: payment is not connected yet, the button unlocks for free',
         local ? 'Test mode on this computer: the button unlocks for free'
               : 'Payments could not load. Check your connection or ad blocker, then reload the page.');
     };
