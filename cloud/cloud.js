@@ -10,7 +10,19 @@
    - Settings > Account: email, last cloud save, Save to cloud now, Sign out, Delete account (files, rows and the account). */
 (function(){
   const C=window.BM_CLOUD||{};if(!C.url||!C.anon||!window.supabase||!window.supabase.createClient)return;
-  const sb=window.supabase.createClient(C.url,C.anon,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  // v503: supabase-js waits for the browser's login lock with no time limit. When another tab held it (on iPhone a frozen background
+  // tab, or the page left for Stripe), the game stayed on "Loading…" for good. Same lock, but after 4 s the login check goes on without it
+  // (and later checks do not wait again while it stays taken).
+  // The library's "skip if busy" calls (wait 0) and its own time limits behave exactly as before.
+  let lockStuck=false;
+  const bmLock=async(name,wait,fn)=>{const L=globalThis.navigator&&navigator.locks;if(!L||!L.request)return await fn();
+    if(wait===0)return await L.request(name,{mode:'exclusive',ifAvailable:true},async l=>{if(!l){const e=new Error('Auth lock busy');e.isAcquireTimeout=true;throw e;}return await fn();});
+    if(wait<0&&lockStuck)return await L.request(name,{mode:'exclusive',ifAvailable:true},async l=>{if(l)lockStuck=false;return await fn();});   // stuck before: no second wait
+    const ac=new AbortController();let got=false;const tm=setTimeout(()=>{if(!got)ac.abort();},wait>0?wait:4000);
+    try{return await L.request(name,{mode:'exclusive',signal:ac.signal},async()=>{got=true;clearTimeout(tm);return await fn();});}
+    catch(e){if(got||!e||e.name!=='AbortError')throw e;if(wait>0){const x=new Error('Auth lock timed out');x.isAcquireTimeout=true;throw x;}
+      lockStuck=true;console.warn('login lock busy (another tab?), going on without it');return await fn();}};
+  const sb=window.supabase.createClient(C.url,C.anon,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:bmLock}});
   const S={user:null,busy:false,sent:null,err:'',up:{},last:0,lastOk:null,dirty:{},consentNeeded:false};
   window.BM_CLOUD_STATE=S;
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -120,7 +132,7 @@
     if(a==='eye'){const i=b.previousElementSibling;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';b.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');return;}
     S.err='';S.ok='';
     if(a==='google')google();else if(a==='toup')viewSignUp();else if(a==='toin'){S.resend=null;viewSignIn();}else if(a==='forgot')viewForgot();
-    else if(a==='resend')resend();else if(a==='agree')agree();else if(a==='signout')signOut();else if(a==='cancelpw'){S.pwFromGame=false;hide();}}
+    else if(a==='resend')resend();else if(a==='agree')agree();else if(a==='signout')signOut();else if(a==='cancelpw'){S.pwFromGame=false;hide();}else if(a==='reload')location.reload();}
   const back=()=>location.origin+location.pathname;
   async function submit(f){if(S.busy)return;S.err='';S.ok='';const em=val('bmEmail').trim(),pw=val('bmPw');
     const busy=on=>{S.busy=on;const g=gate&&gate.querySelector('#bmGo');if(g){g.disabled=on;if(on)g.textContent={in:'Signing in…',up:'Creating account…',fg:'Sending…',np:'Saving…'}[f];}};
@@ -506,6 +518,9 @@ Object.assign(ACT,{
   // ---------- start ----------
   try{const q=new URLSearchParams(location.search);if(q.get('reset')==='1'){S.recovery=true;q.delete('reset');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}}catch(e){}
   viewLoading('Loading…');
+  // v503: never a dead end: if the first login check has not answered after 15 s, offer a reload
+  setTimeout(()=>{try{if(gate&&!boundUser&&!switching&&((gate.querySelector('h1')||{}).textContent||'').trim()==='Loading…')
+    show(`<div class="ba">${brand}<h1>Still loading…</h1><p>This is taking longer than usual. Reloading the page usually fixes it.</p><button type="button" class="bp" data-a="reload">Reload</button></div>`);}catch(e){}},15000);
   sb.auth.onAuthStateChange((ev,session)=>{if(switching||identityChanged(session?.user))return;if(ev==='PASSWORD_RECOVERY'){S.recovery=true;S.user=session&&session.user;viewNewPw();return;}if(ev==='INITIAL_SESSION')return;if(ev==='SIGNED_IN'&&S.user&&session&&session.user&&session.user.id===S.user.id)return;if(ev==='TOKEN_REFRESHED'||ev==='USER_UPDATED')return;onUser(session?session.user:null);});
   sb.auth.getSession().then(({data})=>onUser(data&&data.session?data.session.user:null)).catch(()=>viewEntry());
 })();
