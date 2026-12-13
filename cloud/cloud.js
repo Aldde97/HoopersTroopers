@@ -289,7 +289,11 @@
 .more-b.bmout{color:#e04848}
 .bmacc{border-top:0;border-bottom:1px solid var(--line,#e1e4e8);background:rgba(255,107,0,.06)}
 .bmacc [data-act="cloudout"]{border-color:#d32f2f;color:#d32f2f}`;document.head.appendChild(st2);
-  async function deleteAccount(){try{const ids=(await sb.from('saves').select('slot_id')).data||[];if(ids.length)await sb.storage.from('saves').remove(ids.map(r=>path(r.slot_id)));
+  // v504: with an expired login the delete requests went out as an anonymous visitor and the database refused them
+  // ("permission denied"), so the player only saw "could not be deleted, try again later". The login is now renewed first;
+  // if it cannot be renewed the player is told to sign in again, then delete.
+  async function deleteAccount(){if(!(await liveSession(true))){if(typeof toast==='function')toast('Your login has expired. Sign in again, then delete your account.');UI.accDel=0;viewSignIn();return;}
+    try{const ids=(await sb.from('saves').select('slot_id')).data||[];if(ids.length)await sb.storage.from('saves').remove(ids.map(r=>path(r.slot_id)));
       const {error}=await sb.rpc('delete_my_account');if(error)throw error;}catch(e){if(typeof toast==='function')toast('The account could not be deleted. Try again later.');return;}
     S.dirty={};await wipeLocal();await sb.auth.signOut();S.user=null;UI.accDel=0;UI.modal=null;if(typeof toast==='function')toast('Your account and cloud saves are deleted.');setTimeout(()=>location.reload(),1500);}
   if(typeof ACT==='object')Object.assign(ACT,{
