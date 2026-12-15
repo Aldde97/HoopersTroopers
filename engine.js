@@ -6679,7 +6679,7 @@ function cupCatchUp(){const key=userCup(),ec=key==='ec',fe=key==='fec',C=ec?G.ec
 
 /* ===================== Transfers ===================== */
 function askPrice(p){return Math.round(askPrice0(p)*(1-staffFx().neg)/1e4)*1e4;}
-function askPrice0(p){const t=G.teams[p.tid];const top=roster(t.id).slice().sort((a,b)=>b.o-a.o).slice(0,3).includes(p);return r10k(value(p)*(top?1.45:1.1)*(p.yrs>=2?1.1:1));}
+function askPrice0(p){const t=G.teams[p.tid];if(!t)return r10k(value(p)*1.1*(p.yrs>=2?1.1:1));const top=roster(t.id).slice().sort((a,b)=>b.o-a.o).slice(0,3).includes(p);return r10k(value(p)*(top?1.45:1.1)*(p.yrs>=2?1.1:1));}
 // how an NBA team can fit a new contract: cap space, the mid-level exception (once a season) or a minimum contract
 // the minimum salary grows with experience (about 1.3M for rookies up to 3.6M for veterans of ten years)
 const minFor=p=>r5k(capv().min*(!p?1:p.age>=31?2.75:p.age>=27?1.9:p.age>=24?1.35:1));

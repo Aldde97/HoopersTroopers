@@ -712,7 +712,7 @@ function transfersHTML0(){
   const posf=p=>UI.trPos==='ALL'||p.pos===UI.trPos;
   const q=(UI.trQ||'').trim().toLowerCase(),norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),qn=norm(q),searching=qn.length>=2&&UI.tr!=='mine'&&UI.tr!=='loans';
   if(searching){list=Object.values(G.players).filter(p=>p.tid!==G.user&&!p.ntOnly&&p.yth==null&&!p.prospect&&!(p.loan&&p.loan.dev)&&posf(p)&&(norm(pname(p)).includes(qn)||(p.tid!=null&&(norm(G.teams[p.tid].name).includes(qn)||norm(G.teams[p.tid].short)===qn)))).sort((a,b)=>b.o-a.o);}
-  else if(UI.tr==='market'){const lg=UI.trLg||'ALL';list=G.teams.filter(t=>t.id!==G.user&&t.dom!=='GONE'&&t.dom!=='FOUND'&&(lg==='ALL'||trLgKey(t)===lg)).flatMap(t=>roster(t.id)).filter(p=>!p.loan&&posf(p));}
+  else if(UI.tr==='market'){const lg=UI.trLg||'ALL';list=G.teams.filter(t=>t.id!==G.user&&t.dom!=='GONE'&&t.dom!=='FOUND'&&(lg==='ALL'||trLgKey(t)===lg)).flatMap(t=>roster(t.id).filter(p=>p.tid===t.id)).filter(p=>!p.loan&&posf(p));}
   else if(UI.tr==='fa'){const room=G.fin.wageBudget-wageBill(G.user);list=G.fa.map(i=>G.players[i]).filter(p=>p&&!p.prospect&&(!COL||p.portal)).filter(posf).filter(p=>!UI.faFit||demand(p)<=room).sort((a,b)=>(userNBA()?(!!b.nfa-!!a.nfa):0)||b.o-a.o);}
   else if(UI.tr==='watch'){list=Object.keys(G.watch||{}).map(i=>G.players[i]).filter(p=>p&&posf(p));}
   else if(UI.tr==='loans'){list=loanMarket().map(e=>G.players[e.pid]).filter(p=>p&&posf(p));}
