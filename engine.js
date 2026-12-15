@@ -7943,8 +7943,12 @@ function cupDateFix(){if(!G||!G.teams||!G.teams[G.user]||userIsCup()||userNBA())
   const C=[['ec',G.ec,()=>ecUserIn(),()=>ecFixtures().some(f=>f.h===G.user||f.a===G.user),()=>ecNextDay()],
     ['bcl',G.bcl,()=>bclUserIn(),()=>bclUserGame(),()=>bclNextDay()],['fec',G.fec,()=>fecUserIn(),()=>fecUserGame(),()=>fecNextDay()]];
   for(const [k,X,inn,game,next] of C){try{if(X&&X.phase!=='done'&&inn()&&!(X.phase==='wait'||X.phase==='wait16'||X.phase==='wait2')&&game())return {k,next:next()};}catch(e){}}return null;}
+// v497: a game the user played live is never recorded as a different fixture. When the user played the league game shown on screen,
+// the cup game that fell due is not swapped in for it; it is played next.
+function cupUmOther(um,k){if(!um||!um.s)return false;const fx=k==='ec'?ecFixtures():k==='bcl'?bclFixtures():fecFixtures(),f=fx.find(x=>x.h===G.user||x.a===G.user);
+  return !f||f.h!==um.s[0].tid||f.a!==um.s[1].tid;}
 {const _ss=simStep;simStep=function(um){
-  try{if(G&&!preOn()&&!['ec','bcl','fec'].includes(G.leg)){const c=cupDateFix();if(c&&isFinite(c.next)&&dayNo()>=c.next){G.ecRet=G.leg;G.leg=c.k;}}}catch(e){}
+  try{if(G&&!preOn()&&!['ec','bcl','fec'].includes(G.leg)){const c=cupDateFix();if(c&&isFinite(c.next)&&dayNo()>=c.next&&!cupUmOther(um,c.k)){G.ecRet=G.leg;G.leg=c.k;}}}catch(e){}
   const before=G?dayNo():0,r=_ss.apply(this,arguments);
   try{if(G&&!preOn()&&['ec','bcl','fec'].includes(G.leg)){const c=cupDateFix();if(c&&c.k===G.leg&&isFinite(c.next)){const now=dayNo(),t=Math.max(c.next,before+1);if(t<now)G.day-=now-t;}}}catch(e){}
   return r;};}

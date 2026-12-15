@@ -2064,7 +2064,7 @@ const ACT={
   fintab(k){UI.finTab=k;render();},stafftab(k){UI.staffTab=k;render();},
   staffclub(i){UI.staffClub=+i;render();},staffrole(k){UI.staffRole=k;render();},
   boxside(i){UI.boxSide=+i;if(UI.match)document.getElementById('box').innerHTML=boxHTML(UI.match.m);render();},
-  matchdone(next){if(UI.match&&UI.match.m&&UI.match.m.ntInfo){const m=UI.match.m;clearInterval(UI.match.timer);UI.match=null;ntLiveDone(m);UI.view='main';UI.tab='home';render();window.scrollTo(0,0);toast(G.nt.camp?'Warm-up game complete':!ntPend()&&G.nt.tourSum?'The tournament is over for '+ntName(G.nt.tourSum.c):'International game complete');return;}UI.pressRes=null;const m=UI.match.m;clearInterval(UI.match.timer);UI.match=null;const lbl=simStep(m);UI.view='main';UI.tab=typeof next==='string'?next:'home';render();window.scrollTo(0,0);toast(`${lbl} complete`);},
+  matchdone(next){if(UI.match&&UI.match.m&&UI.match.m.ntInfo){const m=UI.match.m;clearInterval(UI.match.timer);UI.match=null;ntLiveDone(m);UI.view='main';UI.tab='home';render();window.scrollTo(0,0);toast(G.nt.camp?'Warm-up game complete':!ntPend()&&G.nt.tourSum?'The tournament is over for '+ntName(G.nt.tourSum.c):'International game complete');return;}UI.pressRes=null;const M=UI.match,m=M.m;clearInterval(M.timer);liveApply();if(!M.applied){M.applied=true;M.lbl=simStep(m);}UI.match=null;const lbl=M.lbl;UI.view='main';UI.tab=typeof next==='string'?next:'home';if(M.pend!==undefined)UI.modal=M.pend;render();window.scrollTo(0,0);toast(`${lbl} complete`);},
   jobyes(id){const m=G.inbox.find(x=>x.id===+id);if(!m||!m.act)return;G.pendingJob=m.act.tid;for(const x of G.inbox)if(x.type==='job'&&!x.done)x.done=x===m?'Accepted \u00b7 you move next season':'Declined';save();toast(`You take over ${G.teams[m.act.tid].name} next season`);render();},
   newseason(){if(meetDue()){meetStart();UI.modal={kind:'meet'};render();return;}if(extDue()){if(extRefused()){leaveExpired();render();window.scrollTo(0,0);return;}ACT.extneg();toast('Settle your contract first');return;}if(ctDue()){UI.modal={kind:'contracts',gate:true};render();return;}G.ndg=[];newSeason();newsFlush();if(G.pendingJob!=null){const t=G.pendingJob;G.pendingJob=null;takeJob(t);}pledgeApply();preInit();save();UI.view='main';UI.tab='home';render();window.scrollTo(0,0);toast(`Welcome to the ${seasonStr()} season`);},
   meetgo(){if(meetDue())meetStart();UI.modal={kind:'meet'};render();},
@@ -4874,3 +4874,11 @@ function fitHTML(m){const A=m.act,p=G.players[A.pid],cap=s=>s?s[0].toUpperCase()
 @container (max-width:520px){.fit-h{padding:18px 140px 18px 18px;min-height:160px}.fit-h h3{font-size:36px}.fit-h p{font-size:13.5px}
   .fit-ph{width:106px;height:106px;margin-top:-53px;right:16px}.fit-no{right:110px;font-size:130px}
   .fit-s{grid-template-columns:1fr 1fr}.fit-s div:nth-child(3){border-left:0}.fit-s div:nth-child(n+3){border-top:1px solid #eceef1}}`;document.head.appendChild(st);})();
+
+/* v497: a finished game counts at the final buzzer. The result used to be recorded only when the user tapped Continue, so a reload or a
+   closed tab after the buzzer threw the game away and the same fixture came up again. Anything the step opens (a message, the season
+   review) waits until Continue, as before. */
+function liveApply(){const M=UI.match;if(!M||M.applied||!M.m||!M.m.done||M.m.ntInfo||UI.view!=='match')return;M.applied=true;
+  const md=UI.modal;try{M.lbl=simStep(M.m);}catch(e){console.error('live result',e);M.lbl=M.lbl||'Game';}
+  if(UI.modal!==md){M.pend=UI.modal;UI.modal=md;}UI.view='match';try{save();}catch(e){}}
+{const _r=render;render=function(){liveApply();return _r.apply(this,arguments);};}
