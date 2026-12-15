@@ -1743,6 +1743,8 @@ function careerClubs(){const prev=G;let out=[];try{newGame(0,'x');
   finally{G=prev;}return out;}
 
 /* ===================== Inbox / dates ===================== */
+// days one league step moves the calendar on (also used to date upcoming league rounds on the home screen)
+function dayStep(){return nlUser()&&nlUser().code==='NCAA'&&userIsNL()&&nlUser().phase!=='done'?(nlUser().phase==='reg'?3:1):nlUser()&&nlUser().code==='JPN'&&userIsNL()&&nlUser().phase!=='done'?(nlUser().phase==='reg'?2:1):nlUser()&&nlUser().code==='AUS'&&userIsNL()&&nlUser().phase!=='done'?(nlUser().phase==='reg'?2:3):G.phase==='reg'?((domPlaysUser()&&G.dom.phase==='reg')||(nlUser()&&!userIsNL()&&nlUser().phase==='reg')?3:5):G.phase==='qf'?3:G.phase==='f4'?2:3;}
 function gdate(){if(preOn()){const g=G.pre.games[G.pre.i];return new Date(G.season,8,g?g.d:28);}return new Date(G.season,9,1+G.day);}
 function dateStr(d=gdate()){return d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).toUpperCase().replace(/,/g,'');}
 const seasonStr=()=>`${G.season}/${String(G.season+1).slice(2)}`;
@@ -3163,7 +3165,7 @@ function betweenRounds(){
       if(p&&b){const fee=r10k(value(p)*rf(1.05,1.45));msg(b.name,`Bid for ${pname(p)}`,`${b.name} have made an unsolicited bid of ${eur(fee)} for ${pname(p)}. Their sporting director is open to talks about the fee.`,'offer',{pid:p.id,tid:b.id,fee});}}
     if(G.round===29){const ex=roster(G.user).filter(p=>p.yrs<=1);if(ex.length)msg('Sporting Director','Contracts expiring this summer',`These contracts end after the season: ${ex.map(p=>`${pname(p)} (OVR ${p.o})`).join(', ')}. Open a player's profile in Squad to offer an extension, or let them leave for free.`,'fin');}
   }
-  G.day+=nlUser()&&nlUser().code==='NCAA'&&userIsNL()&&nlUser().phase!=='done'?(nlUser().phase==='reg'?3:1):nlUser()&&nlUser().code==='JPN'&&userIsNL()&&nlUser().phase!=='done'?(nlUser().phase==='reg'?2:1):nlUser()&&nlUser().code==='AUS'&&userIsNL()&&nlUser().phase!=='done'?(nlUser().phase==='reg'?2:3):G.phase==='reg'?((domPlaysUser()&&G.dom.phase==='reg')||(nlUser()&&!userIsNL()&&nlUser().phase==='reg')?3:5):G.phase==='qf'?3:G.phase==='f4'?2:3;
+  G.day+=dayStep();
 }
 // AI clubs sign good free agents: each player goes to a club whose level fits him and where he would play
 

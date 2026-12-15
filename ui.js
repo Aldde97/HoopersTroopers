@@ -344,14 +344,40 @@ function nextMatchCard(){
   ${versusHTML(f)}${probHTML(f)}
   ${nmFacts(f,opp)}
   <div class="nm-btns nm-b2"><button class="btn p" data-act="continue">Play match</button><button class="btn" data-act="tab:tactics">Set tactics</button><button class="btn" data-act="tab:squad">Rotation</button></div>`,lnk('gosched','Schedule'));}
+// the user's coming European cup games with their dates, for clubs that play a cup next to their league
+function cupUpcoming(U){const L=[];if(userIsCup())return L;
+  const reg=(C,k,lbl,unit)=>{if(!C||C.phase!=='reg')return;for(let r=C.round+(G.leg===k?1:0);r<C.rounds.length;r++){const R=C.rounds[r],g=R.g.find(x=>x[0]===U||x[1]===U);if(!g)continue;const home=g[0]===U;L.push({d:R.day,lbl:`${lbl} · ${unit} ${R.r}`,o:home?g[1]:g[0],ha:home?'H':'A'});}};
+  reg(G.ec,'ec','EuroCup','Round');reg(G.bcl,'bcl','BCL','Week');reg(G.fec,'fec','Europe Cup','Week');
+  // second group stages: one game per date, the first one is the next step when that cup is on
+  const grp2=(C,k,arr,idx,D,lbl)=>{if(!C||!arr)return;for(let r=idx+(G.leg===k?1:0);r<arr.length&&r<D.length;r++){const g=(arr[r]||[]).find(x=>x[0]===U||x[1]===U);if(!g)continue;const home=g[0]===U;L.push({d:ecDate(D[r]),lbl,o:home?g[1]:g[0],ha:home?'H':'A'});}};
+  if(G.bcl&&G.bcl.phase==='r16')grp2(G.bcl,'bcl',G.bcl.r16,G.bcl.round16,BCLD.r16,'BCL · Round of 16');
+  if(G.fec&&G.fec.phase==='r2')grp2(G.fec,'fec',G.fec.r2,G.fec.round2,FECD.r2,'Europe Cup · Second round');
+  // play-off series: only the next game of the user's open series
+  const po=(C,k,D,lbl,home)=>{if(!C||C.phase!=='po'||!C.po||!D[C.po.stage])return;const s=C.po.ser.find(s=>s.win==null&&s.hi!=null&&s.lo!=null&&(s.hi===U||s.lo===U));if(!s)return;const Ld=D[C.po.stage];
+    // games still certain in the open series: games 1 and 2 before it starts, game 2 while game 1 is the next step
+    const ns=G.leg===k?(s.n===0&&Ld.length>1?[1]:[]):s.n===0&&Ld.length>1?[0,1]:[s.n];
+    for(const n of ns){const h=home(Object.assign({},s,{n}));L.push({d:ecDate(Ld[Math.min(Ld.length-1,n)]),lbl,o:s.hi===U?s.lo:s.hi,ha:h==null?'N':h===U?'H':'A'});}};
+  po(G.ec,'ec',ECPO,'EuroCup Playoffs',s=>s.n!==1?s.hi:s.lo);
+  po(G.bcl,'bcl',BCLD,'BCL Playoffs',s=>G.bcl.po.stage==='sf'||G.bcl.po.stage==='fin'?null:s.n!==1?s.hi:s.lo);
+  po(G.fec,'fec',FECD,'Europe Cup Playoffs',s=>s.n===0?s.lo:s.hi);
+  return L;}
+// league rounds (one every dayStep()+2 days: the league step plus the two rest days) and cup dates in the order the season will play them
+function fxMerge(items,lg){const d=dayNo(),cupNext=['ec','bcl','fec'].includes(G.leg),st=dayStep()+2,U=G.user,all=lg.map(x=>Object.assign({k:d+(cupNext?2:0)+st*x.j,c:0},x)).concat(cupUpcoming(U).map(x=>Object.assign({k:x.d,c:-1},x)));
+  // the national cup game already drawn for the user (it is played as soon as its date or league point comes, before other games)
+  try{const P=pok(),g=P&&pokUserGame(P);if(g&&!pokUserDue()){const C=NCUP[P.c],dd=C.D&&C.D[P.r],UL=nlUser();let k=null;
+    if(dd)k=Math.floor(new Date(G.season+(dd[0]<8?1:0),dd[0],dd[1]).getTime()/864e5);
+    else if(UL&&UL.sched&&C.F)k=d+(cupNext?2:0)+st*(Math.ceil(C.F[P.r]*UL.sched.length)-UL.round)-.5;
+    if(k!=null)all.push({k,c:-2,lbl:`${esc(C.name)} \u00b7 ${C.N[P.r]}`,o:g.h===U?g.a:g.h,ha:pokNt(P,g)?'N':g.h===U?'H':'A'});}}catch(e){}
+  all.sort((a,b)=>a.k-b.k||a.c-b.c);
+  for(const x of all){if(items.length>=5)break;items.push(x.html||`<div><small>${x.lbl}</small><b>${apPre(x.o)}${esc(G.teams[x.o].name)}</b><span>${x.ha}</span></div>`);}}
 function fixturesCard(){
   const U=G.user,UL=nlUser(),past=G.res.concat(G.dom?G.dom.res:[],G.bih?G.bih.res:[],UL?UL.res:[],G.ec?G.ec.res:[],G.bcl?G.bcl.res:[],G.fec?G.fec.res:[]).filter(r=>r[0]===U||r[1]===U).sort((x,y)=>(x[5]||0)-(y[5]||0)).slice(-2),items=[];
   for(const r of past){const home=r[0]===U,opp=G.teams[home?r[1]:r[0]],won=(home?r[2]>r[3]:r[3]>r[2]);items.push(`<div><small>${isNlK(r[4])&&UL?`${NLCFG[UL.code].short}${r[4]==='nlpo'?' Playoffs':''}`:KINDN[r[4]]}</small><b>${apPre(opp.id)}${esc(opp.name)}</b><span>${home?'H':'A'} \u00b7 ${r[2]}\u2013${r[3]}</span><em class="res ${won?'W':'L'}" style="font-style:normal;background:${won?'var(--g)':'var(--r)'}">${won?'W':'L'}</em></div>`);}
-  const nf=userFx();if(nf){const home=nf.h===U;items.push(`<div class="nxt"><small>Next \u00b7 ${stepLabel()}</small><b>${apPre(home?nf.a:nf.h)}${esc(G.teams[home?nf.a:nf.h].name)}</b><span>${nf.neutral?'N':home?'H':'A'} \u00b7 20:30</span></div>`);}
+  const nf=userFx();if(nf){const home=nf.h===U;items.push(`<div class="nxt"><small>Next \u00b7 ${/^(ec|ecpo|bcl|bclpo|fec|fecpo)$/.test(nf.kind||'')&&KINDN[nf.kind]?KINDN[nf.kind]:stepLabel()}</small><b>${apPre(home?nf.a:nf.h)}${esc(G.teams[home?nf.a:nf.h].name)}</b><span>${nf.neutral?'N':home?'H':'A'} \u00b7 20:30</span></div>`);}
   if(userIsCup()&&userCup()==='fec'&&G.fec.phase==='reg'){const F=G.fec;for(let r=F.round+1;r<F.rounds.length&&items.length<5;r++){const g=F.rounds[r].g.find(x=>x[0]===U||x[1]===U);if(!g)continue;const home=g[0]===U;items.push(`<div><small>Europe Cup \u00b7 Week ${F.rounds[r].r}</small><b>${esc(G.teams[home?g[1]:g[0]].name)}</b><span>${home?'H':'A'}</span></div>`);}}
   else if(userIsCup()&&userCup()==='bcl'&&G.bcl.phase==='reg'){const B=G.bcl;for(let r=B.round+1;r<B.rounds.length&&items.length<5;r++){const g=B.rounds[r].g.find(x=>x[0]===U||x[1]===U);if(!g)continue;const home=g[0]===U;items.push(`<div><small>BCL \u00b7 Week ${B.rounds[r].r}</small><b>${esc(G.teams[home?g[1]:g[0]].name)}</b><span>${home?'H':'A'}</span></div>`);}}
   else if(userIsCup()&&G.ec&&G.ec.phase==='reg'){const E=G.ec;for(let r=E.round+1;r<E.rounds.length&&items.length<5;r++){const g=E.rounds[r].g.find(x=>x[0]===U||x[1]===U);if(!g)continue;const home=g[0]===U;items.push(`<div><small>EuroCup \u00b7 Round ${E.rounds[r].r}</small><b>${esc(G.teams[home?g[1]:g[0]].name)}</b><span>${home?'H':'A'}</span></div>`);}}
-  else if(userIsNL()){if(UL.phase==='reg')for(let r=UL.round+1;r<UL.sched.length&&items.length<5;r++){const g=UL.sched[r].find(x=>(x[0]===U||x[1]===U)&&x[0]>=0&&x[1]>=0);if(!g)continue;const home=g[0]===U;items.push(`<div><small>${NLCFG[UL.code].short} \u00b7 Round ${r+1}</small><b>${esc(G.teams[home?g[1]:g[0]].name)}</b><span>${home?'H':'A'}</span></div>`);}}
+  else if(userIsNL()){const lg=[];if(UL.phase==='reg'){const r0=UL.round+(nf&&!preOn()&&!pokFx()&&!['ec','bcl','fec'].includes(G.leg)?1:0);for(let r=r0;r<UL.sched.length&&lg.length<5;r++){const g=UL.sched[r].find(x=>(x[0]===U||x[1]===U)&&x[0]>=0&&x[1]>=0);if(!g)continue;const home=g[0]===U;lg.push({j:r-UL.round,lbl:`${NLCFG[UL.code].short} \u00b7 Round ${r+1}`,o:home?g[1]:g[0],ha:home?'H':'A'});}}fxMerge(items,lg);}
   else if(userIsKls()&&G.kls.phase==='reg'){const K=G.kls;for(let r=K.round+1;r<K.sched.length&&items.length<5;r++){const g=K.sched[r].find(x=>(x[0]===U||x[1]===U)&&x[0]>=0&&x[1]>=0);if(!g)continue;const home=g[0]===U;items.push(`<div><small>KLS \u00b7 Round ${r+1}</small><b>${esc(G.teams[home?g[1]:g[0]].name)}</b><span>${home?'H':'A'}</span></div>`);}}
   else if(userIsBih()&&G.bih.phase==='reg'){const B=G.bih;for(let r=B.round+1;r<B.sched.length&&items.length<5;r++){const g=B.sched[r].find(x=>(x[0]===U||x[1]===U)&&x[0]>=0&&x[1]>=0);if(!g)continue;const home=g[0]===U;items.push(`<div><small>Liga 14 \u00b7 Round ${r+1}</small><b>${esc(G.teams[home?g[1]:g[0]].name)}</b><span>${home?'H':'A'}</span></div>`);}}
   else if(G.phase==='reg'){const D=domPlaysUser()&&G.dom.phase==='reg'?G.dom:UL&&UL.phase==='reg'?UL:null,dl=D&&D===UL?NLCFG[UL.code].short:'ABA',onD=G.leg==='dom'||G.leg==='nl';const seq=[];
