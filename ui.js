@@ -1515,7 +1515,7 @@ function ptModalHTML(){
   if(n.deal)ctl=`<div class="sec"><div class="res-ok">Agreement${n.club?`: fee ${eur(n.club.agreed)},`:':'} ${eur(n.deal.wage)} per season ${typeof n.deal.yrs==='string'?`\u00b7 ${SHORTK[n.deal.yrs].toLowerCase()}`:`for ${n.deal.yrs} year${n.deal.yrs>1?'s':''}`}.</div>${M.err?`<div class="res-no">${esc(M.err)}</div>`:''}<div class="btns"><button class="btn p" data-act="ptsign">Sign ${esc(p.l)}</button><button class="btn" data-act="close">Not now</button></div></div>`;
   else if(n.over)ctl=`<div class="sec"><div class="btns"><button class="btn" data-act="close">Close</button></div></div>`;
   else if(n.stage==='club'){const a=Math.max(10000,r10k(n.club.ask*.03)),b=Math.max(50000,r10k(n.club.ask*.1));
-    ctl=`<div class="sec" style="padding-block:10px"><span class="lbl">Transfer fee offer</span><div class="feeRow">${[-b,-a].map(d=>`<button class="btn sm" data-act="ptfee:${d}">\u2212${eur(-d).replace(CUR()+' ','')}</button>`).join('')}<b style="font:800 24px var(--fd);min-width:120px;text-align:center">${eur(n.club.fee)}</b>${[a,b].map(d=>`<button class="btn sm" data-act="ptfee:${d}">+${eur(d).replace(CUR()+' ','')}</button>`).join('')}</div><div class="btns"><button class="btn p" data-act="ptclub">Make offer</button><button class="btn" data-act="close">Walk away</button></div></div>`;}
+    ctl=`<div class="sec" style="padding-block:10px"><span class="lbl">Transfer fee offer</span>${ptFeeCtl(n,a)}<div class="btns"><button class="btn p" data-act="ptclub">Make offer</button><button class="btn" data-act="close">Walk away</button></div></div>`;}
   else{const a=Math.max(5000,r5k(n.demand*.02)),b=Math.max(20000,r5k(n.demand*.08));
     ctl=`<div class="sec" style="padding-block:10px"><span class="lbl">Convince him</span><div class="seg">${Object.entries(PTOPICS).map(([k,l])=>`<button ${n.used.includes(k)?'disabled style="opacity:.4"':''} data-act="pttalk:${k}">${l}</button>`).join('')}</div></div>
     <div class="sec" style="padding-block:10px"><span class="lbl">Contract offer</span>${ptWageCtl(n,a)}
@@ -1922,7 +1922,7 @@ const ACT={
   watch(id){watchToggle(+id);render();},
   ptclause(){const n=UI.modal.n;n.clauseOn=!n.clauseOn;render();},
   exhire(id,k){const e=exHire(id,k);toast(e||'Welcome to the staff');render();},
-  bidamt(id,d){UI.bidAsk=UI.bidAsk||{};const m=G.inbox.find(x=>x.id===+id);if(!m)return;UI.bidAsk[+id]=Math.max(m.act.fee+10000,(UI.bidAsk[+id]||m.act.fee)+(+d));render();},
+  bidamt(id,d){UI.bidAsk=UI.bidAsk||{};const m=G.inbox.find(x=>x.id===+id);if(!m)return;const A=m.act,st=bidStep(A.fee);UI.bidAsk[+id]=clamp((UI.bidAsk[+id]||A.fee)+(+d),A.fee+st,bidHi(A.fee,value(G.players[A.pid]),st));render();},
   bidask(id){const e=bidCounter(+id,(UI.bidAsk||{})[+id]||0);if(e)toast(e);render();},
   retstay(id,k){const e=retTalk(+id,+k===1);if(e)toast(e);render();},
   retok(id){const m=G.inbox.find(x=>x.id===+id);if(m){m.done='Decision accepted';if(m.act&&G.players[m.act.pid])G.players[m.act.pid].retOk=G.season;save();}render();},
@@ -1970,7 +1970,7 @@ const ACT={
   sheet(a){const [mid,m]=a.split(':'),msg0=G.inbox.find(x=>x.id===+mid);if(!msg0)return;const e=sheetDecide(msg0.act.pid,m==='1');toast(e||(m==='1'?'Offer sheet matched':'He leaves'));render();},
   tracc(id){const e=acceptTradeMsg(+id);toast(e||'Trade completed');render();},
   offer(id){const p=G.players[+id];if(!p)return;if(p.prospect){toast(`${pname(p)} is in the ${p.prospect} ${p.pdp?'PBA':'NBA'} Draft.`);return;}if(nbaLocked(p)){toast(NBA_TXT(p));return;}if(userNBA()&&p.tid!=null&&isNBA(G.teams[p.tid])){ACT.trade(id);return;}if(justJoined(p)){toast(JUST_TXT(p));return;}if(G.phase!=='reg'){toast('The transfer window is closed until next season.');return;}if(G.faBid&&G.faBid[+id]){toast('He is deciding on your offer.');return;}UI.modal={kind:'ptalk',n:ptStart(+id)};render();},
-  ptfee(d){const c=UI.modal.n.club;c.fee=Math.max(0,c.fee+(+d));render();},
+  ptfee(d){const c=UI.modal.n.club,R=ptFeeRange(c);c.fee=clamp(c.fee+(+d),Math.min(R.lo,c.fee),Math.max(R.hi,c.fee));render();},
   ptclub(){ptClubOffer(UI.modal.n);render();scrollChat();},
   ptmatchfee(v){UI.modal.n.club.fee=+v;ptClubOffer(UI.modal.n);render();scrollChat();},
   pttalk(k){ptTalk(UI.modal.n,k);render();scrollChat();},
@@ -3632,9 +3632,9 @@ ACT.gosched=function(){const inEL=!G.teams[G.user].dom,lk=inEL?'table':myLeagueK
 /* Transfer bid as a deal card (v534, design "A · Deal card"): buyer crest -> player portrait, the bid large,
    a bar with their bid / market value / your ask, round dots, the counter stepper and the actions. Same actions as before. */
 function bidCardHTML(m){const A=m.act,p=G.players[A.pid],b=G.teams[A.tid],nba=userNBA();
-  const st=A.fee>=1e6?50000:A.fee>=3e5?20000:10000;UI.bidAsk=UI.bidAsk||{};if(UI.bidAsk[m.id]==null||UI.bidAsk[m.id]<=A.fee)UI.bidAsk[m.id]=Math.round(A.fee*1.15/st)*st;const ask=UI.bidAsk[m.id];
+  const st=bidStep(A.fee);UI.bidAsk=UI.bidAsk||{};if(UI.bidAsk[m.id]==null||UI.bidAsk[m.id]<=A.fee)UI.bidAsk[m.id]=Math.round(A.fee*1.15/st)*st;const ask=UI.bidAsk[m.id];
   const open=!m.done,neg=open&&!A.final&&!A.agreed&&!nba,mv=value(p),yrs=p.yrs||1;
-  const top=Math.max(mv,A.fee,neg?ask:0)*1.25,pc=v=>Math.max(1.5,Math.min(98.5,v/top*100));
+  const hiA=bidHi(A.fee,mv,st),top=neg?hiA:Math.max(mv,A.fee)*1.25,pc=v=>Math.max(1.5,Math.min(98.5,v/top*100));
   const rd=Math.min(3,(A.round||0)+(neg?1:0)),dots=[0,1,2].map(i=>`<i class="${i<rd?'on':''}"></i>`).join('');
   const flag=typeof ntFlag==='function'&&p.nat?ntFlag(p.nat,16):'';
   const state=m.done?`<span class="bdc-st">${esc(m.done)}</span>`:A.agreed?'<span class="bdc-st ok">Agreed</span>':A.final?'<span class="bdc-st fin">Final offer</span>':'';
@@ -3648,10 +3648,10 @@ function bidCardHTML(m){const A=m.act,p=G.players[A.pid],b=G.teams[A.tid],nba=us
    </div>
    <div class="bdc-body">
      <div class="bdc-big"><div><small>Their bid</small><b>${eur(A.fee)}</b>${state}</div>${nba?'':`<div class="bdc-rd"><small>Round</small><span>${dots}</span></div>`}</div>
-     <div><div class="bdc-bar"><div class="bdc-fill" style="width:${pc(A.fee)}%"></div><div class="bdc-mk mv" style="left:${pc(mv)}%"></div>${neg?`<div class="bdc-mk ask" style="left:${pc(ask)}%"></div>`:''}</div>
-       <div class="bdc-leg">${leg('var(--or)','Their bid',A.fee)}${leg('#8a929d','Market value',mv)}${neg?leg('var(--tx)','Your ask',ask):''}</div></div>
+     <div><div class="bdc-bar"><div class="bdc-fill" style="width:${pc(A.fee)}%"></div><div class="bdc-mk mv" style="left:${pc(mv)}%"></div>${neg?`<div class="bdc-mk ask" id="bdcM-${m.id}" style="left:${pc(ask)}%"></div>`:''}</div>
+       <div class="bdc-leg">${leg('var(--or)','Their bid',A.fee)}${leg('#8a929d','Market value',mv)}${neg?`<span><i style="background:var(--tx)"></i>Your ask <b id="bdcL-${m.id}">${eur(ask)}</b></span>`:''}</div></div>
      ${lg?`<ul class="bdc-log">${lg}</ul>`:''}
-     ${neg?`<div class="bdc-neg"><div><small>Counter with</small><div class="bdc-step"><button data-act="bidamt:${m.id}:-${st*5}" aria-label="Lower a lot">−−</button><button data-act="bidamt:${m.id}:-${st}" aria-label="Lower">−</button><b>${eur(ask)}</b><button data-act="bidamt:${m.id}:${st}" aria-label="Raise">+</button><button data-act="bidamt:${m.id}:${st*5}" aria-label="Raise a lot">++</button></div><span class="bdc-hint">Ask too much and they may walk away</span></div><button class="bdc-cta" data-act="bidask:${m.id}">Counter-offer</button></div>`:''}
+     ${neg?`<div class="bdc-neg"><div class="bdc-cw"><small>Counter with</small>${bidCtl(m,A,mv,st,top,pc)}<span class="bdc-hint">Ask too much and they may walk away</span></div><button class="bdc-cta" data-act="bidask:${m.id}">Counter-offer</button></div>`:''}
      ${open?`<div class="bdc-btns"><button class="p" data-act="accept:${m.id}">Accept ${eur(A.fee)}</button>${p.age<=24&&!nba?`<button data-act="acceptso:${m.id}">${eur(r10k(A.fee*.9))} + 20% sell-on</button>`:''}<button data-act="decline:${m.id}">Decline</button><button class="g" data-act="prof:${p.id}">View player</button></div>`:''}
    </div></div>`;}
 (function(){const st=document.createElement('style');st.textContent=`
@@ -4908,13 +4908,21 @@ function careerSec(p){const H=(p.h||[]).slice(),c=carSum(p);const rows=H.map(r=>
    His ask is marked on the track; -/+ buttons step by a small amount for fine tuning. */
 function ptRange(n){const lo=Math.max(5000,r5k(n.demand*.5)),hi=Math.max(lo+20000,r5k(n.demand*2));return{lo,hi};}
 function ptGapTxt(w,d){const g=Math.round((w/d-1)*100);return g===0?'Exactly his ask':g<0?`${-g}% under his ask`:`${g}% over his ask`;}
-function ptWageCtl(n,a){const R=ptRange(n),P=v=>((clamp(v,R.lo,R.hi)-R.lo)/(R.hi-R.lo)*100).toFixed(1),M=x=>eur(x).replace(' ','');
-  return `<div class="ptw"><div class="ptw-row"><button class="ptw-st" data-act="ptwage:${-a}" aria-label="Lower the offer">−${M(a).replace(CUR(),'')}</button><div class="ptw-amt"><b id="ptwA">${M(n.wage)}</b><em id="ptwG" class="${n.wage<n.demand?'lo':''}">${ptGapTxt(n.wage,n.demand)}</em></div><button class="ptw-st" data-act="ptwage:${a}" aria-label="Raise the offer">+${M(a).replace(CUR(),'')}</button></div>
-  <div class="ngb-sl ptw-sl" style="--p:${P(n.wage)}%"><div class="ngb-tr"><i class="f"></i></div><i class="ptw-ask" style="left:${P(n.demand)}%"><span>His ask ${M(n.demand)}</span></i><input id="ptwR" type="range" min="${R.lo}" max="${R.hi}" step="5000" value="${clamp(n.wage,R.lo,R.hi)}" aria-label="Wage offer per season"></div>
-  <div class="ptw-ends"><span>${M(R.lo)}</span><span>per season</span><span>${M(R.hi)}</span></div></div>`;}
-document.addEventListener('input',e=>{if(e.target.id!=='ptwR'||!UI.modal||!UI.modal.n)return;const n=UI.modal.n,v=+e.target.value;n.wage=v;
+// generic money slider: big amount, a gap line, -/+ fine steps, and a range with a reference marker (his ask / their price)
+const SLK={};
+function slCtl(o){const P=v=>((clamp(v,o.lo,o.hi)-o.lo)/(o.hi-o.lo)*100).toFixed(1),E=v=>{const p=+P(v);return p<18?' l':p>82?' r':'';},M=x=>eur(x).replace(' ',''),g=o.gap(o.val);SLK[o.k]=o;
+  return `<div class="ptw"><div class="ptw-row"><button class="ptw-st" data-act="${o.act}:${-o.fine}" aria-label="Lower">−${M(o.fine).replace(CUR(),'')}</button><div class="ptw-amt"><b id="slA-${o.k}">${M(o.val)}</b><em id="slG-${o.k}" class="${g[1]}">${g[0]}</em></div><button class="ptw-st" data-act="${o.act}:${o.fine}" aria-label="Raise">+${M(o.fine).replace(CUR(),'')}</button></div>
+  <div class="ngb-sl ptw-sl" style="--p:${P(o.val)}%"><div class="ngb-tr"><i class="f"></i></div><i class="ptw-ask${E(o.ref)}" style="left:${P(o.ref)}%"><span>${o.refLbl} ${M(o.ref)}</span></i>${(o.marks||[]).map(([v,l])=>`<i class="ptw-ask b${E(v)}" style="left:${P(v)}%"><span>${l} ${M(v)}</span></i>`).join('')}<input type="range" data-sl="${o.k}" min="${o.lo}" max="${o.hi}" step="${o.step}" value="${clamp(o.val,o.lo,o.hi)}" aria-label="${o.aria}"></div>
+  <div class="ptw-ends"><span>${M(o.lo)}</span><span>${o.unit||''}</span><span>${M(o.hi)}</span></div></div>`;}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.sl,o=k&&SLK[k];if(!o)return;let v=+e.target.value;if(o.minV!=null&&v<o.minV){v=o.minV;e.target.value=v;}o.set(v);
   e.target.parentNode.style.setProperty('--p',((v-e.target.min)/(e.target.max-e.target.min)*100)+'%');
-  const A=document.getElementById('ptwA'),G2=document.getElementById('ptwG');if(A)A.textContent=eur(v).replace(' ','');if(G2){G2.textContent=ptGapTxt(v,n.demand);G2.className=v<n.demand?'lo':'';}});
+  const A=document.getElementById('slA-'+k),Gd=document.getElementById('slG-'+k),g=o.gap(v);if(A)A.textContent=eur(v).replace(' ','');if(Gd){Gd.textContent=g[0];Gd.className=g[1];}});
+function ptWageCtl(n,a){const R=ptRange(n);return slCtl({k:'pt',act:'ptwage',fine:a,lo:R.lo,hi:R.hi,step:5000,val:n.wage,ref:n.demand,refLbl:'His ask',unit:'per season',aria:'Wage offer per season',
+  set:v=>{n.wage=v;},gap:v=>[ptGapTxt(v,n.demand),v<n.demand?'lo':'']});}
+// transfer fee offer to another club: half to 1.5x their asking price
+function ptFeeRange(c){const lo=r10k(c.ask*.5),hi=Math.max(lo+50000,r10k(c.ask*1.5));return{lo,hi};}
+function ptFeeCtl(n,a){const c=n.club,R=ptFeeRange(c);return slCtl({k:'fee',act:'ptfee',fine:a,lo:R.lo,hi:R.hi,step:10000,val:c.fee,ref:c.ask,refLbl:'Their valuation',unit:'transfer fee',aria:'Transfer fee offer',
+  set:v=>{c.fee=v;},gap:v=>{const g=Math.round((v/c.ask-1)*100);return [g===0?'Their valuation':g<0?`${-g}% under their valuation`:`${g}% over their valuation`,g<0?'lo':''];}});}
 (function(){const st=document.createElement('style');st.textContent=`
 .ptw{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px}
 .ptw-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
@@ -4928,4 +4936,21 @@ document.addEventListener('input',e=>{if(e.target.id!=='ptwR'||!UI.modal||!UI.mo
 .ptw-ask span{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;font:800 10.5px var(--fd);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
 .ptw-ends{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin:4px 0 0;font:800 12px var(--fd);opacity:.7}
 .ptw-ends span:last-child{text-align:right}
+`;document.head.appendChild(st);})();
+
+/* incoming bid: drag the bar itself to set your counter-offer (from just above their bid to double the market value) */
+function bidStep(fee){return fee>=1e6?50000:fee>=3e5?20000:10000;}
+function bidHi(fee,mv,st){return Math.ceil(Math.max(mv,fee)*2/st)*st;}
+function bidGap(v,fee){return `+${Math.round((v/fee-1)*100)}% on their bid`;}
+function bidCtl(m,A,mv,st,top,pc){const id=m.id,ask=UI.bidAsk[id];
+  return slCtl({k:'bid'+id,act:'bidamt:'+id,fine:st,lo:Math.max(0,Math.floor(Math.min(A.fee,mv)*.8/st)*st),hi:top,step:st,minV:A.fee+st,val:ask,ref:A.fee,refLbl:'Their bid',marks:[[mv,'Market value']],aria:'Your counter-offer',
+    set:v=>{UI.bidAsk[id]=v;const mk=document.getElementById('bdcM-'+id),l=document.getElementById('bdcL-'+id);if(mk)mk.style.left=pc(v)+'%';if(l)l.textContent=eur(v);},gap:v=>[bidGap(v,A.fee),'']});}
+(function(){const st=document.createElement('style');st.textContent=`
+.bdc-neg{flex-direction:column;align-items:stretch}
+.bdc-cw small{display:block;margin-bottom:4px}
+.bdc-cw .ptw-amt em{color:var(--tx)}
+.bdc-cw .ptw-sl{margin-bottom:22px}
+.ptw-ask.b span{bottom:auto;top:calc(100% + 3px)}
+.ptw-ask.l span{left:-2px;transform:none}.ptw-ask.r span{left:auto;right:-2px;transform:none}
+.bdc-cw .ptw-ask.b{background:#8a929d}
 `;document.head.appendChild(st);})();
