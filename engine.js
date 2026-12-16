@@ -3444,7 +3444,7 @@ function newSeason(){
   // keep the best 40 plus a pool of cheaper players for ABA-level clubs
   if(G.fa.length>90){const s=G.fa.map(i=>G.players[i]).sort((a,b)=>b.o-a.o),keep=new Set(s.slice(0,40).map(p=>p.id).concat((G.exp||[]).map(e=>e.id)).concat(s.filter(p=>p.portal).map(p=>p.id)).concat(s.filter(p=>p.o>=62&&p.age<=33).map(p=>p.id)).concat(s.filter(p=>p.real&&p.age<=32&&p.o>=50).slice(0,160).map(p=>p.id)).concat(s.filter(p=>p.real&&p.age>32&&p.age<=38&&p.o>=55).slice(0,80).map(p=>p.id)));for(const p of s.slice(40).filter(p=>!keep.has(p.id)).slice(0,50))keep.add(p.id);for(const id of G.fa)if(!keep.has(id))delete G.players[id];G.fa=G.fa.filter(id=>keep.has(id));}
   while(G.fa.filter(i=>G.players[i].o<=64).length<30){const p=genPlayer(rnd(52,63),pick(POS),pick(['SRB','SRB','CRO','MNE','BIH','SLO','USA','USA']),rnd(20,32));p.sal=salaryFor(p);G.fa.push(p.id);}
-  lrefEnsure();{G.lnow={};const by={};for(const t of G.teams){if(!t.order||t.order.length<8||t.dom==='GONE'||t.dom==='FOUND')continue;(by[t.dom||'EL']=by[t.dom||'EL']||[]).push(teamLevel(t));}for(const c in by)G.lnow[c]=+avg(by[c]).toFixed(1);}if(G.staffFA&&G.staffFA.length>140){G.staffFA.sort((a,b)=>(b.o||0)-(a.o||0));G.staffFA.length=140;}slimPlayers();ensureStaff();for(const t of G.teams)for(const x of t.staff||[]){x.age++;if(t.dom)continue;x.yrs--;if(x.yrs<=0)x.yrs=rnd(1,3);}for(const x of G.staffFA)x.age++;
+  lrefEnsure();{G.lnow={};const by={};for(const t of G.teams){if(!t.order||t.order.length<8||t.dom==='GONE'||t.dom==='FOUND')continue;(by[t.dom||'EL']=by[t.dom||'EL']||[]).push(teamLevel(t));}for(const c in by)G.lnow[c]=+avg(by[c]).toFixed(1);}if(G.staffFA&&G.staffFA.length>180){G.staffFA.sort((a,b)=>(b.o||0)-(a.o||0));G.staffFA.length=180;}slimPlayers();ensureStaff();for(const t of G.teams)for(const x of t.staff||[]){x.age++;if(t.dom)continue;x.yrs--;if(x.yrs<=0)x.yrs=rnd(1,3);}for(const x of G.staffFA)x.age++;
   G.round=0;G.phase='reg';G.day=0;G.po=null;G.res=[];G.lastResults=null;G.lastGame=null;G.uRes={};G.listed=[];
   try{elSwap();}catch(e){}G.schedule=genSchedule(ELT().map(t=>t.id));G.obj=objective();try{summerCoaches();}catch(e){}nlApplyMoves();prMarket();try{dfinBook(.5);dfinSummer();}catch(e){}try{aiTransfers('summer');}catch(e){}domInit();dom2Init();klsInit();bihInit();nlInitAll();nbaPicksEnsure();nbaClassEnsure();pdEnsure();nbaStaffEnsure();try{cupDraw();}catch(e){G.cupX=null;}ecInit();bclInit();fecInit();if(userIsNL()){G.obj='dom';G.leg='nl';}if(userIsCup()){G.obj='dom';G.leg=userCup()||'ec';}if(userIsDom()){G.obj='dom';G.leg='dom';}if(userIsKls()){G.obj='dom';G.leg='kls';}if(userIsBih()){G.obj='dom';G.leg='bih';}if(userIs2()){G.obj='dom';G.leg='dom2';}
   if(G.fin.wfund){G.fin.bal+=G.fin.wfund;G.fin.wfund=0;}if(G.fin.wconv){G.fin.wageBudget-=G.fin.wconv;G.fin.wconv=0;}if(nilOn())G.fin.wageBudget=nilSum(nilParts());else G.fin.wageBudget=Math.max(G.fin.wageBudget,Math.round(wageBill(G.user)*1.02/1e5)*1e5);nbaFinanceSync();
@@ -3459,6 +3459,7 @@ function newSeason(){
   if(G.devRep&&G.devRep.length){const R=G.devRep.map(x=>({p:G.players[x.id],...x})).filter(x=>x.p).sort((a,b)=>b.m-a.m);msg('Assistant Coach','Young players: summer development',`How playing time shaped our young players: ${R.map(x=>`${pname(x.p)} (${x.p.age}, ${x.m} min a game: ${x.ex>0?`+${x.ex} extra`:x.ex<0?'stalled':'normal growth'}, now OVR ${x.p.o}, POT ${x.p.pot})`).join('; ')}. Young players who play 24 minutes or more grow fastest and can raise their potential; those under 6 minutes stall.`,'staff');}G.devRep=null;
   if(retired.length)msg('Club President','Retirements',`${retired.join(', ')} retired from professional basketball.`,'board');
   try{mktDigest(mkSnap);}catch(e){}
+  try{staffSummer();}catch(e){console.error('staffSummer',e);}
   exTick();
   try{ntSummer();}catch(e){}
 }
@@ -7048,7 +7049,7 @@ function exDest(st,T,excl){const room=t=>t&&t.staff&&!t.bankrupt&&t.dom!=='GONE'
   if(room(T))opts.push([T,4]);
   const nat=C.filter(t=>t!==T&&t.nat===st.nat);if(nat.length)opts.push([wpick(nat,t=>1/(1+Math.abs(t.rep-ref)/6)),3]);
   const any=C.filter(t=>t!==T&&t.rep<=st.o+25);if(any.length)opts.push([wpick(any,t=>1/(1+Math.abs(t.rep-ref)/8)),1.2]);
-  opts.push([null,1]);return wpick(opts,o=>o[1])[0];}
+  opts.push([null,3.5]);return wpick(opts,o=>o[1])[0];}
 const exRoleTxt=st=>st.role==='TM'?'an assistant GM':st.role==='SC'?'a scout':'an assistant coach';
 // the user turned down his own retiring player: he looks elsewhere straight away
 function exElsewhere(sid){const st=G.staffFA.find(x=>x.id===sid);if(!st||!st.ex)return;st.ex.u=false;const D=exDest(st,G.teams[G.user],G.user);if(!D)return;
@@ -7153,7 +7154,7 @@ function rtEnd(n,ok){const p=G.players[n.pid],nm=pname(p);for(const m of G.inbox
   else{if(n.w<20)moodAdd(p,-4);msg('Sporting Director',`${nm} retires at the end of the season`,`${nm} keeps his decision: this is his last season as a player.`,'fin');}save();}
 
 function afterCareer(p){if((p.o<58&&!(p.acProm&&p.tid===G.user))||p.prospect)return;ensureStaff();const T=p.tid!=null?G.teams[p.tid]:null,mine=T&&T.id===G.user,P=persOf(p);
-  if(!mine&&Math.random()>.07+(p.o>=70?.08:0)+(p.o>=78?.15:0)+(p.a.pas>=75?.05:0)+(P==='pro'?.04:P==='ego'?-.03:0))return;
+  if(!mine&&Math.random()>.16+(p.o>=70?.1:0)+(p.o>=78?.15:0)+(p.a.pas>=75?.05:0)+(P==='pro'?.04:P==='ego'?-.03:0))return;
   const pot=clamp(Math.round(62+(p.a.pas-60)*.35+(p.o-65)*.25+(P==='pro'?4:P==='ego'?-3:0)+rnd(-6,10)),60,92),st=genStaff(['AC',p.f,p.l,p.nat,G.season-p.age,''],50);
   {const k=p.phk||pname(p);if(p.age>=18&&(window.PHOTOS||{})[k])st.phk=k;}st.o=clamp(pot-rnd(14,22),42,66);st.ex={c:T?T.name:(p.last||''),o:p.o,s:G.season,pot,fa:0,u:!!mine};st.age=p.age;exSetRole(st,(z=>z<(P==='ego'?.15:.2)?'TM':z<.45?'SC':'AC')(Math.random()));const nm=`${st.f} ${st.l}`;
   if(mine&&p.acProm&&staffOf(G.user,'AC').length<ROLEMAX.AC){exSetRole(st,'AC');st.yrs=2;G.teams[G.user].staff.push(st);msg(nm,'Ready for the next chapter',`As we agreed a year ago, I hang up my shoes and join your staff as an assistant coach. Thank you for believing in me, coach.`,'staff');return;}
@@ -7169,9 +7170,27 @@ function exHC(x,t,from){const old=staffOf(t.id,'HC')[0];const b=x.r;x.r=x.role==
   t.staff=t.staff.filter(q=>q!==old);t.staff.unshift(x);if(from&&from.id!==G.user&&old&&!from.staff.some(q=>q.role==='HC'))from.staff.unshift(old);else if(old){old.from=t.name;G.staffFA.push(old);}
   if(from&&from.id!==G.user&&!from.staff.some(q=>q.role==='HC'))hirePermanent(from);
   const nm=`${x.f} ${x.l}`;if(x.ex.u)msg('Club President',`${nm} is now head coach of ${t.name}`,`Your former player has come a long way since he retired. ${t.name} have made him their head coach.`,'board');else if(t.rep>=78||x.ex.o>=80)news(`${t.name} name ${nm} head coach`,`The former player takes over at ${t.name}.`);}
+// every summer the staff market turns over: some assistants, doctors, scouts and team managers leave AI clubs and look for work,
+// clubs refill those places (mostly from the market, sometimes with a new face), people unwanted for three summers leave the
+// market, and a few new names from around the basketball world appear. Arrivals are marked with mkS so the market can show "New".
+const MKCAP={AC:40,DOC:30,SC:16,TM:10};
+function staffSummer(){if(!G.staffFA)return;const S=G.season,clubs=exClubs().filter(t=>t.id!==G.user&&!isNBA(t)),inMk=x=>{x.mkS=S;x.mk=0;G.staffFA.push(x);};
+  const NK=Object.keys(NAMES).filter(k=>NAMES[k]&&NAMES[k].f&&NAMES[k].l),fresh=(role,nat,o)=>{const k=NAMES[nat]?nat:pick(NK),N=NAMES[k],x=genStaff([role,pick(N.f),pick(N.l),k,S-rnd(33,58)],70);
+    if(o){const d=clamp(o+rnd(-6,6),45,86)-x.o;for(const q in x.r)x.r[q]=clamp(x.r[q]+d,40,99);exRate(x);}return x;};
+  for(const x of G.staffFA.slice()){if(x.ex||x.role==='HC')continue;x.mk=(x.mk||0)+1;if(x.mk>=3||x.age>=68)G.staffFA=G.staffFA.filter(q=>q!==x);}
+  const gaps=[];
+  for(const t of clubs)for(const x of (t.staff||[]).slice()){if(x.role==='HC'||x.interim||(x.ex&&S-x.ex.s<2))continue;
+    if(Math.random()<.14){t.staff=t.staff.filter(q=>q!==x);x.from=t.name;x.yrs=rnd(1,3);inMk(x);gaps.push([t,x.role,x.o]);}}
+  for(const [t,role,o] of shuffle(gaps)){if(staffOf(t.id,role).length>=ROLEMAX0[role])continue;
+    const pool=G.staffFA.filter(x=>x.role===role&&x.from!==t.name&&!(x.ex&&x.ex.u&&x.ex.fa<2)&&Math.abs(x.o-o)<=8).sort((a,b)=>(b.nat===t.nat)-(a.nat===t.nat)||b.o-a.o);
+    const nw=pool.length&&Math.random()<.75?pick(pool.slice(0,3)):fresh(role,Math.random()<.6?t.nat:null,o);
+    G.staffFA=G.staffFA.filter(q=>q!==nw);nw.from='';nw.yrs=rnd(1,3);if(nw.ex)nw.ex.fa=0;t.staff.push(nw);}
+  const add={AC:5,DOC:4,SC:3,TM:2};for(const r in add)for(let i=0;i<add[r];i++)inMk(fresh(r,null,rnd(52,80)));
+  for(const r in MKCAP){const L=G.staffFA.filter(x=>x.role===r&&!x.ex).sort((a,b)=>b.o-a.o);for(const x of L.slice(MKCAP[r]))G.staffFA=G.staffFA.filter(q=>q!==x);}
+  const n=G.staffFA.filter(x=>x.mkS===S&&x.role!=='HC').length;if(n)news(`Staff market: ${n} new names this summer`,'Assistant coaches, doctors, scouts and team managers looking for a club.');}
 function exTick(){if(!G.staffFA)return;{const me=G.teams[G.user];if(me.staff)for(const x of me.staff.filter(q=>q.role==='HC')){me.staff=me.staff.filter(q=>q!==x);G.staffFA.push(x);}}const clubs=exClubs(),hcs=clubs.filter(t=>t.id!==G.user&&staffOf(t.id,'HC').some(h=>!h.interim));const yrs=x=>G.season-x.ex.s;
   const grow=x=>{let up=false;for(const k in x.r)if(x.r[k]<x.ex.pot){x.r[k]=Math.min(99,x.r[k]+rnd(1,3));up=true;}if(up)exRate(x);};
-  for(const x of G.staffFA.slice()){if(!x.ex)continue;grow(x);x.ex.fa++;if(x.ex.fa>=3||x.age>=66){G.staffFA=G.staffFA.filter(q=>q!==x);continue;}if(x.role==='HC'||(x.ex.u&&x.ex.fa<2))continue;
+  for(const x of G.staffFA.slice()){if(!x.ex)continue;grow(x);x.ex.fa++;if(x.ex.fa>=3||x.age>=66){G.staffFA=G.staffFA.filter(q=>q!==x);continue;}if(x.role==='HC'||x.ex.fa<2)continue;
     if(Math.random()<.5){const o=shuffle(clubs.filter(t=>t.id!==G.user&&t.rep<=x.o+20&&staffOf(t.id,x.role).length<ROLEMAX[x.role])).sort((a,b)=>(b.nat===x.nat)-(a.nat===x.nat))[0];if(o){G.staffFA=G.staffFA.filter(q=>q!==x);x.ex.fa=0;x.from='';o.staff.push(x);}}}
   for(const t of clubs)for(const x of t.staff.slice()){if(!x.ex)continue;grow(x);if((x.age>=66||(x.role!=='HC'&&yrs(x)>=8&&Math.random()<.15))&&t.id!==G.user){t.staff=t.staff.filter(q=>q!==x);if(x.role==='HC')hirePermanent(t);continue;}
     if(x.role==='AC'&&yrs(x)>=3&&x.o>=62&&Math.random()<.3){const o=hcs.filter(c=>c!==t&&c.rep<=x.o-5&&staffOf(c.id,'HC')[0].o<x.o+4&&!staffOf(c.id,'HC')[0].ex).sort((a,b)=>b.rep-a.rep)[0];
