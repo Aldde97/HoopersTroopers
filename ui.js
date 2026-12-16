@@ -2537,7 +2537,10 @@ function chStartHTML(){const D=csData(),all=D.nats.flatMap(x=>x.clubs),B=chBest(
 {const _s=startHTML;startHTML=function(){if(UI.csMode==='ch')return chStartHTML();return _s().replace('<div class="cs-crumb">',chModeTabs('car')+'<div class="cs-crumb">');};}
 
 // apply the challenge's starting conditions to a new career
-function chSetup(c){if(c.bal!=null){G.fin.bal=c.bal;G.fin.hist=[{l:'Start',bal:G.fin.bal}];}
+function chSetup(c){if(c.bal!=null){G.fin.bal=c.bal;G.fin.hist=[{l:'Start',bal:G.fin.bal}];
+    // the sporting director's start message was written before the challenge set the balance: say the real amount
+    const bm=(G.inbox||[]).find(m=>m.subj==='Your budget for the season');
+    if(bm)bm.body=String(bm.body).replace(/^You have .*? to spend on transfer fees and /,c.bal>0?`You have ${eur(c.bal)} to spend on transfer fees and `:c.bal<0?`The club is ${eur(-c.bal)} in debt, so there is no money for transfer fees. You have `:`The club has no money for transfer fees. You have `);}
   G.ch={id:c.id,club:c.club,s0:G.season,h0:G.history.length,lg0:chLg(),res:null,seen:false};
   msg('Club President','Your challenge: '+c.t,`${c.d} Goal: ${chGoalText(c)}, within ${c.n} season${c.n>1?'s':''}.`,'board');}
 // checks the goal; runs after every render and after the season change
