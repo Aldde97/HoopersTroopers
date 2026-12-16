@@ -3209,6 +3209,10 @@ function lgDrift(p){if(p.tid==null||!G.lnow||!G.lref)return 0;const t=G.teams[p.
 const impTop=(t,p)=>{if(!t.dom||p.nat===t.nat)return 0;lforEnsure();const f=G.lfor[t.dom];return f!=null?f+3:0;};
 function lcap(t){if(!G.lref)lrefEnsure();const c=t.dom||'EL';if(c==='NBA'||c==='NCAA'||G.lref[c]==null)return 99;return G.lref[c]+5+clamp(((t.rep||60)-(G.lrep[c]||60))*.25,-4,6);}
 // an empty value does not need to be stored for every player
+// career history: one compact row per finished season for every player who played club games:
+// [season, club id (-1 none), games, points, rebounds, assists]; national team games are not included.
+const carSum=p=>{const o={gp:0,pts:0,reb:0,ast:0};for(const k of ['st','dst','est','pst']){const x=p[k];if(x&&x.gp){o.gp+=x.gp;o.pts+=x.pts;o.reb+=x.reb;o.ast+=x.ast;}}return o;};
+function carKeep(p){const c=carSum(p);if(!c.gp)return;const h=p.h||(p.h=[]),S=G.season-1;if(h.length&&h[h.length-1][0]===S)return;h.push([S,p.tid!=null?p.tid:-1,c.gp,c.pts,c.reb,c.ast]);if(h.length>25)h.splice(0,h.length-25);}
 function slimPlayers(){for(const p of Object.values(G.players)){for(const k of ['dst','est','kst'])if(p[k]&&!p[k].gp)delete p[k];for(const k of ['fragile','rm','ld','dvm','dvt'])if(p[k]==null||p[k]===0)delete p[k];}}
 
 /* ===================== Finances of domestic AI clubs ===================== */
@@ -3427,6 +3431,7 @@ function newSeason(){
   for(const id of Object.keys(G.players)){const p=G.players[id];
     if(p.tid!=null&&isNBA(G.teams[p.tid])&&!p.tw)p.exp=(p.exp||0)+1;
     if(p.kst&&p.kst.gp)p.kprev={gp:(p.kreg||p.kst).gp,pir:+per(p.kreg||p.kst,'pir').toFixed(2)};else delete p.kprev;delete p.kreg;
+    try{carKeep(p);}catch(e){}
     lsnKeep(p);p.age++;delete p.ld;p.st=blank();delete p.dst;delete p.est;delete p.kst;delete p.pst;p.energy=100;p.inj=0;delete p.fragile;delete p.rm;p.offR=-1;
     const g=(p.age<=22?rnd(1,5):p.age<=25?rnd(0,3):p.age<=29?rnd(-1,1):p.age<=32?rnd(-3,0):rnd(-5,-1))+(p.age>=30&&p.age<=34&&p.o>=80&&Math.random()<.3?1:0)+(p.age>=30&&p.age<=34&&p.o>=85&&Math.random()<.15?1:0)+lgDrift(p)+devSummer(p)-(gDrift>.15&&p.age>=23?(Math.random()<clamp(gDrift*1.5,0,.95)*clamp((84-p.o)/14,0,1)?1:0)+(gDrift>1&&p.o<80&&Math.random()<.5?1:0):0)+(gDrift<-.2&&p.age<=24&&Math.random()<clamp(-gDrift*1.2,0,.9)?1:0);
     for(let i=0;i<Math.abs(g)*2;i++){const k=pick(ATTR);if(g>0&&p.o<p.pot)p.a[k]=Math.min(99,p.a[k]+1);else if(g<0)p.a[k]=Math.max(25,p.a[k]-1);upd(p);}
@@ -6268,11 +6273,10 @@ function ownerSeason(){const o=ensureOwn();if(!o)return;const lines=[];
 // a majority owner who coaches his own club cannot be sacked by its board
 function ownerProtect(){if(!G||!G.sacked||G.resigned||G.bankrupt||G.expired)return;if(stake(G.user)>50){G.sacked=false;G.relegated=false;G.board=Math.max(G.board,30);msg('Club President','You stay','As majority owner you cannot be dismissed. The board grumbles, but you remain head coach.','board');}}
 function coachOwnClub(tid){const t=G.teams[tid];if(stake(tid)<=50)return 'You need a majority to coach this club yourself.';if(tid===G.user)return 'You already coach this club.';
-  if(t.dom==='FOUND')return 'Your club only starts playing next season. You can take over then.';
   const deal={sal:coachSalFor(t),yrs:3};
   if(G.sacked||G.bankrupt){takeJob(tid,deal);save();return null;}
-  if(seasonOver()){G.pendingJob=tid;G.pendingDeal=deal;msg('Agent',`You coach ${t.name} next season`,`You leave ${G.teams[G.user].name} at the end of the season and take over your own club ${t.name}.`,'fin');save();return null;}
-  return 'You can switch to your own club when the season is over.';}
+  if(G.pendingJob===tid)return `You already take over ${t.name} next season.`;
+  G.pendingJob=tid;G.pendingDeal=deal;for(const x of G.inbox)if(x.type==='job'&&!x.done)x.done='Declined';msg('Agent',`You coach ${t.name} next season`,`You ${seasonOver()?'leave':'finish this season at'} ${G.teams[G.user].name}${seasonOver()?'':','} and take over your own club ${t.name} when the new season starts.`,'fin');save();return null;}
 
 /* ===================== BKT EuroCup ===================== */
 // 2026-27 format (euroleaguebasketball.net): 32 clubs in four groups of eight, double round robin on the real dates (14 rounds),
