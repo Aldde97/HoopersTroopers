@@ -1518,7 +1518,7 @@ function ptModalHTML(){
     ctl=`<div class="sec" style="padding-block:10px"><span class="lbl">Transfer fee offer</span><div class="feeRow">${[-b,-a].map(d=>`<button class="btn sm" data-act="ptfee:${d}">\u2212${eur(-d).replace(CUR()+' ','')}</button>`).join('')}<b style="font:800 24px var(--fd);min-width:120px;text-align:center">${eur(n.club.fee)}</b>${[a,b].map(d=>`<button class="btn sm" data-act="ptfee:${d}">+${eur(d).replace(CUR()+' ','')}</button>`).join('')}</div><div class="btns"><button class="btn p" data-act="ptclub">Make offer</button><button class="btn" data-act="close">Walk away</button></div></div>`;}
   else{const a=Math.max(5000,r5k(n.demand*.02)),b=Math.max(20000,r5k(n.demand*.08));
     ctl=`<div class="sec" style="padding-block:10px"><span class="lbl">Convince him</span><div class="seg">${Object.entries(PTOPICS).map(([k,l])=>`<button ${n.used.includes(k)?'disabled style="opacity:.4"':''} data-act="pttalk:${k}">${l}</button>`).join('')}</div></div>
-    <div class="sec" style="padding-block:10px"><span class="lbl">Contract offer</span><div class="feeRow">${[-b,-a].map(d=>`<button class="btn sm" data-act="ptwage:${d}">\u2212${eur(-d).replace(CUR()+' ','')}</button>`).join('')}<b style="font:800 24px var(--fd);min-width:120px;text-align:center">${eur(n.wage)}</b>${[a,b].map(d=>`<button class="btn sm" data-act="ptwage:${d}">+${eur(d).replace(CUR()+' ','')}</button>`).join('')}<span class="mut" style="font-size:13px">per season</span></div>
+    <div class="sec" style="padding-block:10px"><span class="lbl">Contract offer</span>${ptWageCtl(n,a)}
     <div class="seg" style="flex-wrap:wrap">${[1,2,3].map(y=>`<button class="${n.yrs===y?'on':''}" data-act="ptyrs:${y}">${y} year${y>1?'s':''}</button>`).join('')}${!t&&!userNBA()?['mo','ss'].concat(jokerNeed().length?['jk']:[]).map(k=>`<button class="${n.yrs===k?'on':''}" data-act="ptyrs:${k}">${k==='mo'?'1 month':k==='ss'?'Rest of season':'Medical joker'}</button>`).join(''):''}</div>${typeof n.yrs==='string'?`<p class="mut" style="font-size:13px">${n.yrs==='jk'?`Replaces ${esc(pname(jokerNeed()[0]||{f:'',l:'an injured player'}))} (out ${(jokerNeed()[0]||{}).inj||0} games); allowed with a full roster, ends when he is fit again.`:n.yrs==='mo'?'One month, then he is a free agent again unless you offer a full contract.':'Until the end of the season.'} Short deals cost a premium on the season rate (+${n.yrs==='mo'?30:n.yrs==='jk'?20:10}%), paid only while he is with you.</p>`:''}
     ${!userNBA()&&typeof n.yrs!=='string'?`<div class="btns"><button class="btn sm ${n.clauseOn?'p':''}" data-act="ptclause">Release clause ${eur(clauseFor(p))}${n.clauseOn?' \u2713':''}</button></div><p class="mut" style="font-size:13px">He asks about 7% less, but other clubs can then trigger the clause.</p>`:''}<div class="btns"><button class="btn p" data-act="ptoffer">Make offer</button><button class="btn" data-act="close">Walk away</button></div></div>`;}
   return `<div class="ovl" data-act="ovl"><div class="modal" role="dialog" aria-modal="true" aria-label="Transfer talks" style="max-width:640px"><div class="ch"><h3>Transfer talks</h3><button class="lnk" data-act="close">Close \u2715</button></div>${head}${steps}${boxes}${forWarn(p)}${meter}${chat}${ctl}</div></div>`;}
@@ -1974,7 +1974,7 @@ const ACT={
   ptclub(){ptClubOffer(UI.modal.n);render();scrollChat();},
   ptmatchfee(v){UI.modal.n.club.fee=+v;ptClubOffer(UI.modal.n);render();scrollChat();},
   pttalk(k){ptTalk(UI.modal.n,k);render();scrollChat();},
-  ptwage(d){const n=UI.modal.n;n.wage=Math.max(80000,n.wage+(+d));render();},
+  ptwage(d){const n=UI.modal.n,R=ptRange(n);n.wage=clamp(n.wage+(+d),R.lo,Math.max(R.hi,n.wage));render();},
   ptyrs(y){UI.modal.n.yrs=isNaN(+y)?y:+y;render();},
   ptmatch(v){UI.modal.n.wage=+v;ptOffer(UI.modal.n);render();scrollChat();},
   ptoffer(){ptOffer(UI.modal.n);render();scrollChat();},
@@ -4902,3 +4902,30 @@ function careerSec(p){const H=(p.h||[]).slice(),c=carSum(p);const rows=H.map(r=>
   return `<div class="sec car"><div class="lbl">Career</div><div class="tw"><table class="car-t"><thead><tr><th>Season</th><th>Club</th><th class="n">GP</th><th class="n">PTS</th><th class="n">REB</th><th class="n">AST</th></tr></thead><tbody>${rows.slice(0,15).map(r=>{const t=r.tid>=0?G.teams[r.tid]:null;
     return `<tr${r.now?' class="car-now"':''}><td>${lbl(r.s)}${r.now?' <span class="pill o">Now</span>':''}</td><td><span class="car-c">${t?`<span class="car-cr">${crest(t)}</span><span>${esc(t.short||t.name)}</span>`:'<span class="mut">Free agent</span>'}</span></td><td class="n">${r.gp}</td><td class="n"><b>${f(r.pts,r.gp)}</b></td><td class="n">${f(r.reb,r.gp)}</td><td class="n">${f(r.ast,r.gp)}</td></tr>`;}).join('')}</tbody></table></div><p class="mut" style="margin:6px 0 0;font-size:12px">Per game, club games only${(p.h||[]).length?'':' · past seasons are recorded from now on'}</p></div>`;}
 (()=>{const st=document.createElement('style');st.textContent=`.car-t td,.car-t th{padding-block:6px}.car-c{display:inline-flex;align-items:center;gap:8px}.car-cr{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;flex:none}.car-cr img,.car-cr svg,.car-cr .crest{width:22px!important;height:22px!important;object-fit:contain}.car-now td{background:var(--orS)}`;document.head.appendChild(st);})();
+
+/* ===================== Player contract offer: wage slider =====================
+   The wage runs from half to double what the player asks (league-independent, so smaller leagues are not pushed up to a fixed floor).
+   His ask is marked on the track; -/+ buttons step by a small amount for fine tuning. */
+function ptRange(n){const lo=Math.max(5000,r5k(n.demand*.5)),hi=Math.max(lo+20000,r5k(n.demand*2));return{lo,hi};}
+function ptGapTxt(w,d){const g=Math.round((w/d-1)*100);return g===0?'Exactly his ask':g<0?`${-g}% under his ask`:`${g}% over his ask`;}
+function ptWageCtl(n,a){const R=ptRange(n),P=v=>((clamp(v,R.lo,R.hi)-R.lo)/(R.hi-R.lo)*100).toFixed(1),M=x=>eur(x).replace(' ','');
+  return `<div class="ptw"><div class="ptw-row"><button class="ptw-st" data-act="ptwage:${-a}" aria-label="Lower the offer">−${M(a).replace(CUR(),'')}</button><div class="ptw-amt"><b id="ptwA">${M(n.wage)}</b><em id="ptwG" class="${n.wage<n.demand?'lo':''}">${ptGapTxt(n.wage,n.demand)}</em></div><button class="ptw-st" data-act="ptwage:${a}" aria-label="Raise the offer">+${M(a).replace(CUR(),'')}</button></div>
+  <div class="ngb-sl ptw-sl" style="--p:${P(n.wage)}%"><div class="ngb-tr"><i class="f"></i></div><i class="ptw-ask" style="left:${P(n.demand)}%"><span>His ask ${M(n.demand)}</span></i><input id="ptwR" type="range" min="${R.lo}" max="${R.hi}" step="5000" value="${clamp(n.wage,R.lo,R.hi)}" aria-label="Wage offer per season"></div>
+  <div class="ptw-ends"><span>${M(R.lo)}</span><span>per season</span><span>${M(R.hi)}</span></div></div>`;}
+document.addEventListener('input',e=>{if(e.target.id!=='ptwR'||!UI.modal||!UI.modal.n)return;const n=UI.modal.n,v=+e.target.value;n.wage=v;
+  e.target.parentNode.style.setProperty('--p',((v-e.target.min)/(e.target.max-e.target.min)*100)+'%');
+  const A=document.getElementById('ptwA'),G2=document.getElementById('ptwG');if(A)A.textContent=eur(v).replace(' ','');if(G2){G2.textContent=ptGapTxt(v,n.demand);G2.className=v<n.demand?'lo':'';}});
+(function(){const st=document.createElement('style');st.textContent=`
+.ptw{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px}
+.ptw-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.ptw-st{min-width:58px;height:40px;border:2px solid currentColor;background:none;color:inherit;font:900 13px var(--fd);cursor:pointer;border-radius:0}
+.ptw-amt{display:flex;flex-direction:column;align-items:center;line-height:1}
+.ptw-amt b{font:900 30px var(--fd)}
+.ptw-amt em{font:800 11px var(--fd);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:#1f9d55;margin-top:4px}
+.ptw-amt em.lo{color:#c93c3c}
+.ptw-sl{margin:28px 6px 0}
+.ptw-ask{position:absolute;top:4px;width:3px;height:22px;margin-left:-1.5px;background:#15181c;z-index:2;pointer-events:none}
+.ptw-ask span{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;font:800 10.5px var(--fd);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.ptw-ends{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin:4px 0 0;font:800 12px var(--fd);opacity:.7}
+.ptw-ends span:last-child{text-align:right}
+`;document.head.appendChild(st);})();
