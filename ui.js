@@ -2572,7 +2572,7 @@ function chShareText(){const C=G.ch,c=chDef(C.id),t=G.teams[G.user];return `Chal
 Object.assign(ACT,{
   csmode(k){UI.csMode=k==='ch'?'ch':'car';render();window.scrollTo(0,0);},
   chsel(id){UI.chSel=id;render();},
-  chgo(){const c=chDef(UI.chSel);if(!c)return;UI.csSel=c.club;const had=G;ACT.startgame();if(G&&G!==had&&G.teams[G.user]&&G.teams[G.user].short===c.club){chSetup(c);save();render();}},
+  async chgo(){const c=chDef(UI.chSel);if(!c)return;UI.csSel=c.club;const had=G;await ACT.startgame();if(G&&G!==had&&G.teams[G.user]&&G.teams[G.user].short===c.club){chSetup(c);save();render();}},
   chshare(){const s=chShareText(),ok=()=>toast('Result copied. Paste it anywhere to share.');
     try{if(navigator.share){navigator.share({text:s}).catch(()=>{});return;}}catch(e){}
     try{navigator.clipboard.writeText(s).then(ok,()=>{UI.modal={kind:'chshare',s};render();});}catch(e){UI.modal={kind:'chshare',s};render();}},

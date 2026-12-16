@@ -2521,7 +2521,7 @@ function takeJob(tid,deal){
 const TOPICS={ambition:'Our ambitions',dev:'Player development',stability:'Stability & finances',role:'His role on the bench'};
 const strHash=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);};
 function persona(st){
-  const base={HC:{ambition:.4,dev:.15,stability:.15,role:.3},AC:{ambition:.3,dev:.35,stability:.2,role:.15},DOC:{ambition:.1,dev:.15,stability:.55,role:.2},TM:{ambition:.25,dev:.05,stability:.5,role:.2}}[st.role];
+  const base={HC:{ambition:.4,dev:.15,stability:.15,role:.3},AC:{ambition:.3,dev:.35,stability:.2,role:.15},DOC:{ambition:.1,dev:.15,stability:.55,role:.2},TM:{ambition:.25,dev:.05,stability:.5,role:.2},SC:{ambition:.25,dev:.3,stability:.2,role:.25}}[st.role]||{ambition:.25,dev:.25,stability:.25,role:.25};
   const h=strHash(st.f+st.l),w={};let t=0;Object.keys(base).forEach((k,i)=>{w[k]=base[k]*(.55+((h>>(i*5))%90)/100);t+=w[k];});for(const k in w)w[k]/=t;return w;
 }
 function clubScore(topic,st){
