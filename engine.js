@@ -2124,6 +2124,14 @@ function loanOffers(pid){
   if(p.age<=23)list.push({tid:-1,dev:true,role:'Starter',pct:30,fee:0,club:DEVCLUB[G.teams[G.user].nat]||'Mega Superbet'});
   G.loanOffers[pid]={day:G.day,list};return list;
 }
+// development loans are not a real roster: give the player a believable game line from his rating and position
+function devGame(p){const r=(a,b)=>a+Math.random()*(b-a),lv=clamp((p.o-55)/20,.15,1.3),P=p.pos||'SF';
+  const min=clamp(22+lv*8+r(-5,5),12,38),sh={PG:.42,SG:.45,SF:.35,PF:.2,C:.05}[P]||.3;
+  const fga=Math.max(1,Math.round(min*(.3+.12*lv)*r(.65,1.35))),tpa=Math.round(fga*sh*r(.7,1.3)),fg2=fga-tpa;
+  const tpm=[...Array(tpa)].filter(()=>Math.random()<.31+.05*lv).length,f2m=[...Array(fg2)].filter(()=>Math.random()<.47+.05*lv).length;
+  const fta=Math.round(fga*.25*r(0,2)),ftm=[...Array(fta)].filter(()=>Math.random()<.72).length;
+  const k=(m)=>Math.max(0,Math.round(min*m*(.8+.4*lv)*r(.5,1.5)));
+  return {sec:Math.round(min*60),pts:2*f2m+3*tpm+ftm,reb:k({PG:.1,SG:.13,SF:.17,PF:.25,C:.3}[P]||.17),ast:k({PG:.2,SG:.11,SF:.09,PF:.07,C:.05}[P]||.09),stl:k(.03),blk:k({PG:.005,SG:.008,SF:.015,PF:.03,C:.05}[P]||.015),to:k(.055),fgm:f2m+tpm,fga,tpm,tpa,ftm,fta};}
 function loanOut(pid,i){
   const p=G.players[pid],c=(G.loanOffers||{})[pid];
   if(!p||p.tid!==G.user)return 'He is not in your squad.';
@@ -2146,8 +2154,8 @@ function returnLoan(p,early){
   else{leave(p);const t=G.teams[L.to];if(t)t.order=autoOrder(t.order);}
   p.tid=null;delete p.loan;join(p,G.teams[G.user]);
   if(!G.teams[G.user].order.some(id=>id!==p.id&&G.players[id].no===L.no))p.no=L.no;
-  const ls=p.lst||blank(),line=!L.dev&&ls.gp?` He averaged ${per(ls,'pts').toFixed(1)} points and ${per(ls,'pir').toFixed(1)} PIR in ${ls.gp} games.`:'';
-  if(!L.dev)p.lastLoan={name:L.name,season:early?seasonStr():`${G.season-1}/${String(G.season).slice(2)}`,gp:ls.gp,pts:+per(ls,'pts').toFixed(1),reb:+per(ls,'reb').toFixed(1),ast:+per(ls,'ast').toFixed(1),pir:+per(ls,'pir').toFixed(1)};delete p.lst;
+  const ls=p.lst||blank(),line=ls.gp?` He averaged ${per(ls,'pts').toFixed(1)} points and ${per(ls,'pir').toFixed(1)} PIR in ${ls.gp} games.`:'';
+  if(!L.dev||ls.gp)p.lastLoan={name:L.name,season:early?seasonStr():`${G.season-1}/${String(G.season).slice(2)}`,gp:ls.gp,pts:+per(ls,'pts').toFixed(1),reb:+per(ls,'reb').toFixed(1),ast:+per(ls,'ast').toFixed(1),pir:+per(ls,'pir').toFixed(1)};delete p.lst;
   if(L.gl)msg('General Manager',`${pname(p)} ${early?'recalled from':'back from'} the G League`,`${pname(p)} is back from the ${L.name}. His overall rating is now ${p.o}.`,'fin');
   else msg('Sporting Director',`${pname(p)} ${early?'recalled from':'returns from'} loan`,`${pname(p)} is back from ${L.name}.${line} His overall rating is now ${p.o}.`,'fin');
 }
@@ -3138,6 +3146,7 @@ function simStep0(um){
 const fatigueRisk=e=>e>=80?1:e>=65?1.5:e>=50?2.3:3.5;
 function betweenRounds(){
   const reg=G.phase==='reg',tr=G.training,SF=staffFx();
+  if(reg)for(const id of G.devLoans||[]){const p=G.players[id];if(!p||!p.loan||!p.loan.dev||p.inj>0||Math.random()>.8)continue;const l=p.lst||(p.lst=blank()),g=devGame(p);for(const k in g)l[k]+=g[k];l.gp++;}
   const rec=22+(tr.focus==='conditioning'?6:0)+({light:6,normal:0,hard:-6})[tr.intensity];
   for(const id in G.players){const p=G.players[id];
     if(p.tid==null){if(p.inj>0)p.inj--;p.energy=clamp(p.energy+22,0,100);}
