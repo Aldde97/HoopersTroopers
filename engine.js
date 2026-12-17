@@ -7385,7 +7385,8 @@ function shortTick(){if(!G||!G.teams)return;
     if(s.k==='mo'&&G.day>=s.until)why='His one-month contract has ended.';
     if(s.k==='jk'){const q=G.players[s.for];if(!q||q.tid!==G.user||q.inj<=0)why=`${q?pname(q):'The injured player'} is fit again, so the medical joker contract ends.`;}
     if(why){delete p.short;toFA(p);p.sal=salaryFor(p);G.teams[G.user].order=autoOrder(G.teams[G.user].order);msg('Sporting Director',`${pname(p)} leaves`,`${why} ${pname(p)} is a free agent again; you can offer him a new contract.`,'fin');}}
-  const T=G.trial;if(T&&G.day>T.day){G.trial=null;const p=G.players[T.pid];if(!p)return;
+  // the report comes after the next game day; pre-season friendlies do not move G.day, so also count the steps played
+  const T=G.trial;if(T)T.n=(T.n||0)+1;if(T&&(G.day>T.day||T.n>=1)){G.trial=null;const p=G.players[T.pid];if(!p)return;
     if(p.tid!=null){msg('Assistant Coach',`${pname(p)} has signed elsewhere`,`${pname(p)} signed for ${G.teams[p.tid].name} before his trial with us was over.`,'staff');return;}
     const me=G.teams[G.user],role=loanRole(me,p),liked=role!=='Reserve'&&Math.random()<.75,fit=p.energy>=80?'in good shape':'not fully fit';
     if(liked)p.tdisc={s:G.season,t:G.user};
