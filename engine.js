@@ -1755,6 +1755,9 @@ function inboxTrim(){const I=G.inbox,isN=m=>m.from==='EuroLeague News',cut=f=>{f
 
 /* ===================== Match engine ===================== */
 const PACE={slow:3,normal:0,fast:-3};
+// Europe and the rest of the world (not the NBA, G League, CBA or PBA): about 72 possessions a team, the opponent's pace counts less,
+// and in a blowout (gt points ahead in the 4th) the clock runs: longer possessions and the benches come in.
+const SIMBAL={p:.8,opp:.25,gt:22,gtp:3,gtb:25};
 const ftp=p=>clamp(.55+p.a.sht*.0035,.5,.92);
 const SHOT2=[n=>`${n} scores on the drive`,n=>`${n} hits the mid-range jumper`,n=>`${n} finishes at the rim`,n=>`${n} with the floater`,n=>`${n} scores off the pick and roll`,n=>`${n} hook shot \u2013 good`,n=>`${n} slams it home`];
 // Crunch-time plays for the user's next possession. The same play twice in a row is easier to read for the defense.
@@ -1838,6 +1841,8 @@ class Match{
     for(const s of this.s){
       if(s.man&&s.on.length)continue;
       const E=s.ord.filter(p=>!s.out[p.id]);
+      const mg=Math.abs(this.s[0].pts-this.s[1].pts),eu=this.bx&&!this.bx.k&&this.bx!==LGBOX.GL&&this.bx!==LGBOX.CBA&&this.bx!==LGBOX.PBA;
+      if(eu&&st>=6&&st<100&&mg>=(st>=7?SIMBAL.gt:SIMBAL.gtb)&&E.length>=8){const B=E.slice(5);s.on=B.slice(0,5).concat(E.slice(0,5).reverse()).slice(0,5);continue;}
       if(st>=7)s.on=E.slice(0,5);
       else s.on=E.sort((x,y)=>(this.trouble(s,x)-this.trouble(s,y))||((s.tgt[y.id]-s.box[y.id].sec)-(s.tgt[x.id]-s.box[x.id].sec))||(s.ord.indexOf(x)-s.ord.indexOf(y))).slice(0,5);
     }
@@ -1862,7 +1867,8 @@ class Match{
     const before=[this.s[0].pts,this.s[1].pts],fl=this.foulDue(oi),lead=o.pts-d.pts,late=this.q>=4&&this.clock<=60;let pl=fl?null:this.play[oi];this.pa[oi]=false;
     if(pl&&this.log&&LIVEPLAY[pl])this.add(oi,'period',`Play call: ${LIVEPLAY[pl].n}`);
     if(!pl&&!fl&&!late&&this.pb&&Math.random()<PB_RATE){pl=pbAuto(this,oi);if(pl)this.pa[oi]=true;}
-    let dur=clamp(Math.round(rf(11,21)+this.bx.p+(PACE[o.tac.pace]+PACE[d.tac.pace]*.4)*(this.bx.pk||1)+GPD(this.gp[oi],1)+GPD(this.gp[1-oi],.5)),4,24);
+    const eu=!this.bx.k&&this.bx!==LGBOX.GL&&this.bx!==LGBOX.CBA&&this.bx!==LGBOX.PBA,gtm=eu&&this.q>=4&&Math.abs(lead)>=SIMBAL.gt;
+    let dur=clamp(Math.round(rf(11,21)+this.bx.p+(eu&&this.bx!==LGBOX.EL?SIMBAL.p:0)+(PACE[o.tac.pace]+PACE[d.tac.pace]*(eu?SIMBAL.opp:.4))*(this.bx.pk||1)+GPD(this.gp[oi],1)+GPD(this.gp[1-oi],.5)+(gtm?SIMBAL.gtp:0)),4,24);
     this.nsf=!fl&&!(pl&&!this.pa[oi])&&!late&&Math.random()<0.15*this.bx.f;
     if(fl)dur=rnd(2,5);else if(this.nsf)dur=rnd(2,6);else if(pl==='hold')dur=rnd(20,24);else if(pl==='quick')dur=rnd(4,7);else if(this.q>=4&&this.clock<=24&&lead<0&&oi===this.manual)dur=rnd(4,8);else if(late&&oi!==this.manual)dur=lead>0?(this.clock<=24?this.clock:rnd(16,24)):lead<0?rnd(5,11):dur;
     if(dur>this.clock)dur=this.clock;
