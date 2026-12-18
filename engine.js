@@ -7873,7 +7873,7 @@ function posFix(){if(!G||G.posFixV===7)return;G.posFixV=7;let n=0;for(const p of
 /* nationality of NBA players who play for another country (FIBA national team records, Dec 2026); the height must match */
 const NBANAT={"Matas Buzelis":["LTU",203],"Danny Wolf":["ISR",211],"Alpha Diallo":["GUI",201],"Alex Morales":["PUR",198]};
 function natFix(){if(!G||G.natFixV===1)return;G.natFixV=1;for(const p of Object.values(G.players)){if(!p.real)continue;const g=NBANAT[pname(p)];if(g&&Math.abs((p.ht||0)-g[1])<=2)p.nat=g[0];}}
-{const _dd=dedupePlayers;dedupePlayers=function(){const r=_dd.apply(this,arguments);try{posFix()}catch(e){}try{natFix()}catch(e){}return r};}
+{const _dd=dedupePlayers;dedupePlayers=function(){const r=_dd.apply(this,arguments);try{posFix()}catch(e){}try{natFix()}catch(e){}try{mcInit()}catch(e){}return r};}
 
 /* Smaller saves (v450): G.players is stored column by column (all ages together, all heights together...), which gzip packs far
    better than 15,000 separate player objects; long decimals in player data keep 6 significant digits. Everything else in G is saved
@@ -8009,3 +8009,46 @@ function ntNewCoach(c){if(!G||!G.nt)return null;const old=ntCoachRow(c),bad=new 
   if(!row)return null;(G.nt.hcx=G.nt.hcx||{})[c]=row;
   try{news(`${ntName(c)} appoint ${row[0]} ${row[1]}`,`${row[0]} ${row[1]} is the new head coach of the ${ntName(c)} national team.`);}catch(e){}
   return row;}
+/* ===================== Manager career (v1): clubs coached, records and trophies =====================
+   G.mc.rows: one row per spell at a club {c:tid, s0, s1, w, l, from}; w/l count official games (no friendlies) from the
+   moment the career was first tracked. G.mc.tr: trophies [season, label, kind, tid]. Saves from before the update are
+   filled in from G.history: seasons before the current job show as an earlier club without a record. */
+const MC_ON=()=>G&&G.teams&&G.user!=null&&G.teams[G.user];
+function mcFirst(){const n=G.history.length+(G.history[0]&&G.history[0].season===seasonStr()?0:1);return G.season-n+1;}
+function mcInit(){if(!MC_ON()||G.mc)return G&&G.mc;const first=mcFirst(),js=G.jobStart==null?first:Math.max(first,G.jobStart),rows=[];
+  if(js>first)rows.push({c:null,s0:first,s1:js-1,w:null,l:null});
+  let w=0,l=0;try{const m=/(\d+)\u2013(\d+)/.exec(slRecOf(G)||'');if(m){w=+m[1];l=+m[2];}}catch(e){}
+  rows.push({c:G.user,s0:js,s1:G.season,w,l,from:js<G.season||w+l>0?G.season:null});
+  G.mc={v:1,rows,tr:[]};
+  // titles already in the history (league titles and Coach of the Year; cups were not kept before this update)
+  for(const h of G.history.slice().reverse()){const y=+String(h.season).slice(0,4),club=h.club!=null?h.club:y>=js?G.user:null;if(club==null)continue;
+    if(h.champ===club)mcTr(y,h.league?(h.dom&&h.dom.name)||mcLgName(club,h.league):isNBA(G.teams[club])?'NBA championship':'EuroLeague','league',club);
+    if(h.dom&&h.dom.champ===club&&h.dom.champ!==h.champ)mcTr(y,h.dom.name,'league',club);}
+  for(const [S,k] of G.coachAw||[])mcTr(+String(S).slice(0,4),'Coach of the Year','award',G.user,k);
+  return G.mc;}
+function mcLgName(club,lg){const t=G.teams[club];try{return jobLg(t);}catch(e){return lg;}}
+function mcTr(y,label,kind,tid,sub){const M=G.mc;if(!M||!label)return;if(M.tr.some(x=>x[0]===y&&x[1]===label))return;M.tr.push([y,label,kind,tid,sub||null]);}
+function mcRow(){const M=mcInit();if(!M)return null;let r=M.rows[M.rows.length-1];
+  // a spell with no game yet (the career was set up before the club was chosen) just takes the new club
+  if(r&&r.c!==G.user&&r.c!=null&&!r.w&&!r.l&&r.s0===G.season&&M.rows.length===1){r.c=G.user;r.from=null;}
+  if(!r||r.c!==G.user){r={c:G.user,s0:G.season,s1:G.season,w:0,l:0};M.rows.push(r);}if(r.s1<G.season)r.s1=G.season;return r;}
+// every official game of the user's club (crepGame runs once per game and skips friendlies)
+{const _cg=crepGame;crepGame=function(won,op){try{if(G&&op&&!preOn()&&!G.sacked){const r=mcRow();if(r){if(r.w==null){r.w=0;r.l=0;r.from=G.season;}won?r.w++:r.l++;}}}catch(e){}return _cg.apply(this,arguments);};}
+// end of season (all leagues): tag the history entry with the club, then collect every title the club won
+{const _cs=crepSeason;crepSeason=function(met){try{mcSeasonEnd();}catch(e){console.error('mc',e);}return _cs.apply(this,arguments);};}
+function mcSeasonEnd(){const M=mcInit(),h=G.history[0];if(!M||!h)return;const y=G.season,U=G.user,cur=G.teams[U];if(h.club==null)h.club=U;mcRow();
+  const got=(o,l,k)=>{if(o&&o.champ===U)mcTr(y,l,k,U);};
+  if(G.po&&G.po.champ===U&&(!cur.dom||isNBA(cur)))mcTr(y,isNBA(cur)?'NBA championship':'EuroLeague','league',U);
+  got(G.dom,'ABA League','league');got(G.dom2,'ABA League 2','league');got(G.kls,'Serbian League','league');got(G.bih,'Bosnian League','league');
+  for(const L of Object.values(G.nl||{}))if(L&&L.champ===U)mcTr(y,(NLCFG[L.code]||{}).name||L.code,'league',U);
+  got(G.ec,'EuroCup','euro');got(G.bcl,'Champions League','euro');got(G.fec,'FIBA Europe Cup','euro');
+  try{for(const P of ncups())if(P&&P.champ===U&&(P.s==null||P.s===G.season))mcTr(y,NCUP[P.c].name,'cup',U);}catch(e){}
+  if(G.cup&&G.cup.champ===U)mcTr(y,'NBA Cup','cup',U);
+  if(h.champ===U&&h.league&&!M.tr.some(x=>x[0]===y&&x[2]==='league'))mcTr(y,(h.dom&&h.dom.name)||mcLgName(U,h.league),'league',U);
+  for(const [S,k] of G.coachAw||[])mcTr(+String(S).slice(0,4),'Coach of the Year','award',U,k);}
+// totals for the page
+function mcStats(){const M=mcInit();if(!M)return null;const R=M.rows,w=R.reduce((a,r)=>a+(r.w||0),0),l=R.reduce((a,r)=>a+(r.l||0),0);
+  const seasons=new Set(G.history.map(h=>h.season)).size+(G.history[0]&&G.history[0].season===seasonStr()?0:1);
+  const ORD=['Champions','Runner-up','Final Four','Quarter-finals','Play-In'],rk=x=>{const k=ORD.indexOf(String(x));return k<0?99:k;};
+  const el=G.history.filter(h=>h.obj!=='dom'),pool=el.length?el:G.history,best=pool.map(h=>h.finish).filter(Boolean).sort((a,b)=>rk(a)-rk(b))[0]||null,bestL=el.length?(isNBA(G.teams[G.user])?'Best NBA finish':'Best EuroLeague finish'):'Best league finish';
+  return {gp:w+l,w,l,pct:w+l?w/(w+l):null,seasons,clubs:new Set(R.filter(r=>r.c!=null).map(r=>r.c)).size+(R.some(r=>r.c==null)?1:0),titles:M.tr.filter(x=>x[2]!=='award').length,awards:M.tr.filter(x=>x[2]==='award').length,met:G.history.filter(h=>h.met).length,best,bestL};}

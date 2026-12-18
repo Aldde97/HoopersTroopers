@@ -165,6 +165,7 @@ const NI={
   league:'<path d="M5 5h14M5 10h14M5 15h14M5 20h9"/>',
   match:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8M3 12h18"/>',
   store:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 016 0V8"/>',
+  mgr:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M15.5 16.5l1.6 1.6 3.4-3.6"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   save:'<path d="M7 19h10.5a4.5 4.5 0 0 0 .6-8.96A6.5 6.5 0 0 0 5.6 9.2 5 5 0 0 0 7 19z"/><path d="M9.3 14l2 2 3.8-3.9"/>',
 };
@@ -176,7 +177,7 @@ function navGroups(){const nt=typeof ntMode==='function'&&ntMode(),on=k=>UI.view
   const un=G.inbox.filter(m=>!m.read).length,inj=roster(G.user).filter(p=>p.inj>0).length,lk=myLeagueKey(),scOn=on('transfers')&&UI.trScouting&&UI.tr===(userNBA()?'market':'watch'),lgOn=on('comp')&&lk&&(UI.comp||'table')===lk;
   return [[null,[['home','Home','tab:home',on('home'),0],['inbox','Inbox','tab:inbox',on('inbox'),un]]],
     ['Team',[['squad','Squad','tab:squad',on('squad'),0],['tactics','Tactics','tab:tactics',on('tactics'),0],['training','Training','tab:training',on('training'),0],['medical','Medical','tab:medical',on('medical'),inj]]],
-    ['Club',[['staff','Staff','tab:staff',on('staff'),0],['finances','Finances','tab:finances',on('finances'),0],['business','Business','tab:business',on('business'),0],['club','Club','tab:club',on('club'),0],...(stOn()?[['store','Shop','tab:store',on('store'),0]]:[])]],
+    ['Club',[['mgr','Manager','tab:mgr',on('mgr'),0],['staff','Staff','tab:staff',on('staff'),0],['finances','Finances','tab:finances',on('finances'),0],['business','Business','tab:business',on('business'),0],['club','Club','tab:club',on('club'),0],...(stOn()?[['store','Shop','tab:store',on('store'),0]]:[])]],
     ['Market',[['transfers','Transfers','navgo:transfers',on('transfers')&&!scOn,0],['scout','Scouting','navgo:scout',scOn,0]]],
     ['World',[['comp','Competitions','navgo:comp',on('comp')&&!lgOn,0],['league','League','navgo:league',lgOn,0],['feed','Social','tab:feed',on('feed'),feedUnread()]]]];}
 const navBtn=([k,l,a,o,n],cls)=>`<button class="${cls}${o?' on':''}" data-act="${a}" title="${l}"${o?' aria-current="page"':''}>${nIc(k)}<span>${l}</span>${n?`<em${k==='medical'?' class="o"':''}>${n}</em>`:''}</button>`;
@@ -205,7 +206,7 @@ function render0(){
   else if(UI.view==='match'&&UI.match)body=matchHTML();
   else if(UI.view==='season'&&seasonOver())body=seasonHTML();
   else if(ntMode()){UI.view='main';if(!NT_TABS.some(x=>x[0]===UI.tab))UI.tab='home';if(UI.tab==='comp')UI.comp='nt';body=({home:ntModeHome,squad:()=>ntPend()?(ntPend().camp?ntCampPanel():ntRotHTML()):ntMyHTML(),tactics:ntTacHTML,training:ntCampHTML,staff:ntStaffHTML,comp:compHTML,inbox:inboxHTML})[UI.tab]();}
-  else{UI.view='main';if(UI.tab!=='feed')UI.fdSeen0=null;body=({feed:socialFeedHTML,home:homeHTML,squad:squadHTML,medical:medicalHTML,tactics:tacticsHTML,training:trainingHTML,staff:staffHTML,transfers:transfersHTML,finances:financesHTML,club:clubTabHTML,business:businessHTML,comp:compHTML,inbox:inboxHTML,store:storeHTML})[UI.tab]();}
+  else{UI.view='main';if(UI.tab!=='feed')UI.fdSeen0=null;body=({feed:socialFeedHTML,home:homeHTML,squad:squadHTML,medical:medicalHTML,tactics:tacticsHTML,training:trainingHTML,staff:staffHTML,transfers:transfersHTML,finances:financesHTML,club:clubTabHTML,business:businessHTML,mgr:mgrHTML,comp:compHTML,inbox:inboxHTML,store:storeHTML})[UI.tab]();}
   app.innerHTML=headerHTML()+`<div class="shell">`+navHTML()+`<main class="main gut"><div class="inner">${G&&G.demo?'<div style="background:#fff4cc;border:1px solid #e0c060;color:#5a4500;padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:14px"><b>Demo career</b> \u00b7 nothing is saved. The demo jumps straight to the event, so the club side still shows a day in November; in a real career tournaments are played in the summer, before the club pre-season. Open the game without the <code>#nt-…</code> ending to return to your own career.</div>':''}${body}</div></main></div>`+bnavHTML()+modalHTML();try{ntTheme();}catch(e){}
   if(UI.view==='match')updMatch();
   if(UI.view==='main'&&UI.tab==='club'&&window.arena3dMount)arena3dMount();
@@ -5087,4 +5088,56 @@ let cmpQT=null;document.addEventListener('input',e=>{if(e.target.id!=='cmpQ')ret
 .cmp-c .avatar{width:28px;height:28px;font-size:11px;box-shadow:0 0 0 2px var(--or)}.sqs-t .sqs-ph{box-shadow:0 0 0 2px var(--or)}.cmp-c b{font:700 13px var(--fb);white-space:nowrap}.cmp-c small{color:var(--mut);font:700 10.5px var(--fd)}
 .cmp-c.on{border-color:var(--or);background:#ee75311a}
 @media (max-width:560px){.cmp-r{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr)}.cmp-s b{min-width:40px;font-size:13px}.cmp-l{font-size:10.5px}.cmp-av{width:56px;height:56px}.cmp-p b{font-size:15px}.cmp-top,.cmp-b,.cmp-pick{padding-left:12px;padding-right:12px}}
+`;document.head.appendChild(st);})();
+
+/* ===================== Manager profile: career timeline, trophy cabinet, milestones ===================== */
+const mgrSeason=y=>`${y}/${String(y+1).slice(2)}`;
+const mgrTrophy=(k,sz=46)=>{const C={league:['#f5c542','#b98a12'],cup:['#dfe4ea','#8f98a3'],euro:['#ffb066','#d9640a'],award:['#9ec5ff','#2f6fd6']}[k]||['#ccc','#888'];
+  return k==='award'?`<svg viewBox="0 0 48 48" width="${sz}" height="${sz}" aria-hidden="true"><path d="M16 4h16l-4 12h-8z" fill="${C[1]}"/><circle cx="24" cy="29" r="13" fill="${C[0]}" stroke="${C[1]}" stroke-width="2.5"/><path d="M24 21l2.6 5.3 5.8.8-4.2 4.1 1 5.8L24 34.3 18.8 37l1-5.8-4.2-4.1 5.8-.8z" fill="#fff"/></svg>`
+  :`<svg viewBox="0 0 48 48" width="${sz}" height="${sz}" aria-hidden="true"><path d="M14 6h20v10a10 10 0 01-20 0z" fill="${C[0]}" stroke="${C[1]}" stroke-width="2"/><path d="M14 9H7c0 6 3 9 7.5 9M34 9h7c0 6-3 9-7.5 9" fill="none" stroke="${C[1]}" stroke-width="2.4"/><path d="M21 26h6v7h-6z" fill="${C[1]}"/><path d="M15 34h18v6H15z" fill="${C[0]}" stroke="${C[1]}" stroke-width="2"/><path d="M18 10v6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"/></svg>`;};
+function mgrHTML(){let M,S;try{mcRow();M=G.mc;S=mcStats();}catch(e){console.error(e);}
+  if(!M||!S)return card('Manager','<div class="empty">Your career record starts with your first game.</div>');
+  const t=G.teams[G.user],ini=String(G.mgr||'Coach').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),rep=G.crep!=null?Math.round(G.crep):null;
+  const pct=x=>x==null?'–':Math.round(x*100)+'%';
+  const hero=`<div class="mg-hero" style="--c1:${t.c1||'#ff6b00'};--c2:${t.c2||'#111'}"><div class="mg-mono">${esc(ini)}</div><div class="mg-id"><small>Head coach</small><h2>${esc(G.mgr||'Coach')}</h2><span>${crest(t,'sm')}<em>${esc(t.name)}${G.coach&&G.coach.until?` · contract until ${G.coach.until}`:''}</em></span></div>
+    ${rep!=null?`<div class="mg-rep"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="t"/><circle cx="32" cy="32" r="27" class="v" stroke-dasharray="${(rep/99*169.6).toFixed(1)} 170"/></svg><b>${rep}</b><small>${esc(crepLbl(rep))}</small></div>`:''}</div>`;
+  const tile=(v,l,extra='',cls='')=>`<div class="mg-t ${cls}">${extra}<b>${v}</b><small>${l}</small></div>`;
+  const ring=S.pct==null?'':`<svg class="mg-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="t"/><circle cx="20" cy="20" r="16" class="v" stroke-dasharray="${(S.pct*100.5).toFixed(1)} 101"/></svg>`;
+  const tiles=`<div class="mg-tiles">${tile(S.gp,'Games coached')}${tile(`${S.w}<i>–</i>${S.l}`,'Wins – losses')}${tile(pct(S.pct),'Win rate',ring)}${tile(S.seasons,S.seasons===1?'Season':'Seasons')}${tile(S.clubs,S.clubs===1?'Club':'Clubs')}${tile(S.titles,S.titles===1?'Title':'Titles')}${tile(esc(S.best||'–'),S.bestL,'','txt')}${tile(`${S.met}<i>/</i>${G.history.length}`,'Objectives met')}</div>`;
+  const tr=M.tr.slice().sort((a,b)=>b[0]-a[0]);
+  const cab=tr.length?`<div class="mg-cab">${tr.map(([y,l,k,tid,sub])=>{const T=G.teams[tid];return `<div class="mg-tr k-${k}">${mgrTrophy(k)}<b>${esc(l)}</b><small>${mgrSeason(y)}${sub&&k==='award'?' · '+esc(sub):''}</small>${T&&k!=='award'?`<span class="mg-trc">${crest(T,'xs')}</span>`:''}</div>`;}).join('')}</div>`
+    :`<div class="mg-cab"><div class="mg-tr mg-none">${mgrTrophy('cup')}<b>Your first trophy goes here</b><small>Leagues, cups and Coach of the Year</small></div></div>`;
+  const rows=M.rows.slice().reverse();
+  const tl=`<div class="mg-tl">${rows.map((r,i)=>{const T=r.c!=null?G.teams[r.c]:null,now=i===0&&r.c===G.user&&!G.sacked,n=(r.w||0)+(r.l||0),wp=n?r.w/n:null,cups=M.tr.filter(x=>x[3]===r.c&&x[2]!=='award'&&x[0]>=r.s0&&x[0]<=r.s1).length;
+    return `<div class="mg-sp${now?' now':''}"><i class="mg-dot"></i><div class="mg-sc">${T?crest(T,'sm'):'<span class="mg-q">?</span>'}<div class="mg-sn"><b>${T?esc(T.name):'Earlier clubs'}</b><small>${mgrSeason(r.s0)}${r.s1>r.s0||now?` – ${now?'now':mgrSeason(r.s1)}`:''}${cups?` · ${cups} ${cups===1?'title':'titles'}`:''}</small></div>
+      ${r.w!=null?`<div class="mg-rec"><b>${r.w}–${r.l}</b><span class="mg-bar"><u style="width:${wp==null?0:Math.round(wp*100)}%"></u></span><small>${wp==null?'No games yet':pct(wp)+' wins'}${r.from&&r.from>r.s0?` · since ${mgrSeason(r.from)}`:''}</small></div>`:'<div class="mg-rec"><small>Record not kept</small></div>'}</div></div>`;}).join('')}</div>`;
+  return `<div class="mg">${hero}${card('Milestones',tiles)}${card('Trophy cabinet',cab)}${card('Career history',tl)}</div>`;}
+(function(){const st=document.createElement('style');st.textContent=`
+.mg{display:grid;gap:16px}
+.mg-hero{display:flex;align-items:center;gap:18px;padding:22px;border-radius:3px;color:#fff;background:linear-gradient(120deg,#15181c 0%,#15181c 55%,var(--c1) 160%);box-shadow:0 8px 22px #0000001a;position:relative;overflow:hidden}
+.mg-hero:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:26px solid var(--c1);opacity:.18}
+.mg-mono{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:italic 900 34px var(--fd);background:var(--c1);color:#fff;box-shadow:0 0 0 4px #ffffff22,0 0 0 7px var(--c1)}
+.mg-id{flex:1;min-width:0}.mg-id small{font:700 12px var(--fd);letter-spacing:.2em;text-transform:uppercase;color:#ffb066}.mg-id h2{font:900 30px/1.05 var(--fd);text-transform:uppercase;margin:2px 0 6px;overflow-wrap:anywhere}
+.mg-id span{display:flex;align-items:flex-start;gap:6px;font-size:14px;color:#c9cfd6}.mg-id em{font-style:normal;flex:1;min-width:0}.mg-id .crest{width:20px;height:20px}
+.mg-rep{flex:none;position:relative;width:86px;text-align:center;z-index:1}.mg-rep svg{width:86px;height:86px;transform:rotate(-90deg)}.mg-rep circle{fill:none;stroke-width:6}.mg-rep .t{stroke:#ffffff22}.mg-rep .v{stroke:#ff8a1f;stroke-linecap:round}
+.mg-rep b{position:absolute;left:0;right:0;top:24px;font:900 28px var(--fd)}.mg-rep small{display:block;margin-top:2px;font:700 11px var(--fd);letter-spacing:.12em;text-transform:uppercase;color:#c9cfd6}
+.mg-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px}
+.mg-t{background:var(--soft);border-radius:10px;padding:12px 10px;text-align:center;position:relative;min-width:0}.mg-t b{display:block;font:900 28px/1.05 var(--fd);overflow-wrap:anywhere}.mg-t b i{font-style:normal;color:var(--mut);margin:0 2px}
+.mg-t.txt b{font-size:22px;line-height:1.1;padding-top:3px}.mg-t small{display:block;margin-top:4px;font:700 11px var(--fd);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.mg-ring{position:absolute;right:8px;top:8px;width:26px;height:26px;transform:rotate(-90deg)}.mg-ring circle{fill:none;stroke-width:5}.mg-ring .t{stroke:var(--line)}.mg-ring .v{stroke:var(--g)}
+.mg-cab{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:16px;background:linear-gradient(#f7f3ea,#efe7d6)}
+.mg-tr{position:relative;background:#fff;border-radius:12px;padding:14px 10px 12px;text-align:center;box-shadow:0 2px 0 #d8ccb2,0 8px 18px #0000000d}
+.mg-tr b{display:block;margin-top:6px;font:800 15px/1.15 var(--fd);text-transform:uppercase}.mg-tr small{display:block;margin-top:3px;font-size:12px;color:var(--mut)}
+.mg-trc{position:absolute;right:8px;top:8px}.mg-trc .crest{width:18px;height:18px}
+.mg-none{grid-column:1/-1;opacity:.75}.mg-none svg{filter:grayscale(1);opacity:.5}
+.mg-tl{padding:12px 16px 16px;position:relative}
+.mg-sp{position:relative;padding:0 0 12px 26px}.mg-sp:before{content:"";position:absolute;left:7px;top:14px;bottom:-2px;width:2px;background:var(--line)}.mg-sp:last-child:before{display:none}
+.mg-dot{position:absolute;left:0;top:18px;width:16px;height:16px;border-radius:50%;background:var(--card);border:3px solid var(--line)}.mg-sp.now .mg-dot{border-color:var(--or);box-shadow:0 0 0 4px #ff6b0022}
+.mg-sc{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:12px;padding:12px 14px}.mg-sp.now .mg-sc{background:#fff4ea;box-shadow:inset 3px 0 0 var(--or)}
+.mg-sc>.crest{width:40px;height:40px;flex:none}.mg-q{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--line);font:900 20px var(--fd);color:var(--mut)}
+.mg-sn{flex:1;min-width:0}.mg-sn b{display:block;font:800 17px/1.15 var(--fd);text-transform:uppercase}.mg-sn small{color:var(--mut);font-size:13px}
+.mg-rec{flex:none;width:150px;text-align:right}.mg-rec b{font:900 22px var(--fd)}.mg-rec small{display:block;color:var(--mut);font-size:12px}
+.mg-bar{display:block;height:6px;border-radius:3px;background:var(--line);margin:4px 0 3px;overflow:hidden}.mg-bar u{display:block;height:100%;background:var(--g)}
+@media(max-width:700px){.mg-hero{padding:16px;gap:12px}.mg-mono{width:56px;height:56px;font-size:24px}.mg-id h2{font-size:24px}.mg-rep,.mg-rep svg{width:66px}.mg-rep svg{height:66px}.mg-rep b{top:17px;font-size:22px}
+  .mg-tiles{grid-template-columns:repeat(2,1fr);padding:12px;gap:8px}.mg-cab{grid-template-columns:repeat(2,1fr);padding:12px;gap:8px}.mg-sc{flex-wrap:wrap}.mg-rec{width:100%;text-align:left;padding-left:52px}.mg-rec b{font-size:18px}}
 `;document.head.appendChild(st);})();
