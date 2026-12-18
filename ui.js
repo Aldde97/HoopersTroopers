@@ -646,7 +646,8 @@ function exCard(){const E=(G.exp||[]);if(!E.length)return `<div style="margin-to
   return `<div style="margin-top:20px">${card(`Former players · ${UI.exAll?E.length:`last season · ${recent.length}`}`,!V.length?'<p class="mut" style="padding:12px 16px">Nobody has left since last season.</p>':`<div class="tw"><table><thead><tr><th>Player</th><th>Pos</th><th class="n">Age</th><th class="n">OVR</th><th>Left</th><th>Now at</th></tr></thead><tbody>${rows}</tbody></table></div>`,E.length>recent.length?`<button class="lnk" data-act="exall">${UI.exAll?'Last season only':`Show all ${E.length}`} ›</button>`:'')}</div>`;}
 function loanCard(){const L=loanedOut();if(!L.length)return '';return `<div style="margin-top:20px">${card(`${userNBA()?'In the G League':'Out on loan'} \u00b7 ${L.length}`,`<div class="tw"><table><thead><tr><th>Player</th><th>Pos</th><th class="n">Age</th><th class="n">OVR</th><th>Club</th><th class="n">They pay</th><th class="n">GP</th><th class="n">PTS</th><th class="n">PIR</th><th></th></tr></thead><tbody>${L.map(p=>`<tr class="click" data-act="prof:${p.id}"><td><b>${esc(pname(p))}</b></td><td>${p.pos}</td><td class="n">${p.age}</td><td class="n">${ovb(ovrEst(p))}</td><td>${p.loan.dev?esc(p.loan.name)+` <span class="pill k">${p.loan.gl?'G League':'Development'}</span>`:mini(G.teams[p.loan.to])+esc(p.loan.name)}</td><td class="n">${p.loan.pct}%</td><td class="n">${p.loan.dev&&!(p.lst&&p.lst.gp)?'\u2013':(p.lst||blank()).gp}</td><td class="n">${p.loan.dev&&!(p.lst&&p.lst.gp)?'\u2013':per(p.lst||blank(),'pts').toFixed(1)}</td><td class="n">${p.loan.dev&&!(p.lst&&p.lst.gp)?'\u2013':per(p.lst||blank(),'pir').toFixed(1)}</td><td class="r"><button class="btn sm" data-act="recall:${p.id}" ${G.phase!=='reg'?'disabled':''}>Recall</button></td></tr>`).join('')}</tbody></table></div>`)}</div>`;}
 function toBlk(p){if(p.tid!==G.user||!(p.opts||[]).some(o=>o[1]==='TO'&&o[0]===G.season+1))return '';const o=p.opts.find(o=>o[1]==='TO'&&o[0]===G.season+1);return `<div class="sec"><div class="kv"><span>Team option ${o[0]}/${String(o[0]+1).slice(2)}</span><b>${p.toDec==='dec'?'Will be declined':'Will be exercised'}</b></div><div class="btns"><button class="btn sm ${p.toDec!=='dec'?'p':''}" data-act="todec:${p.id}:ex">Exercise</button><button class="btn sm ${p.toDec==='dec'?'p':''}" data-act="todec:${p.id}:dec">Decline \u00b7 he becomes a free agent</button></div></div>`;}
-function profileHTML(p){return (p.tid!==G.user?`<div class="btns" style="margin:0 0 12px"><button class="btn sm" data-act="cmp:${p.id}">Compare</button></div>`:'')+profileHTML0(p);}
+// Compare sits with the other profile actions (added in the action row below, for every player)
+function profileHTML(p){return profileHTML0(p);}
 const eeBanner=p=>p.prospect&&p.ee?`<p style="margin:0"><span class="pill k">NBA Draft</span> ${p.eeAuto?'Automatically eligible for':'Declared for'} the ${p.prospect} NBA Draft${p.eeAuto?'':' \u00b7 can withdraw until mid June'}</p>`:p.nbaR&&G.teams[p.nbaR.tid]?`<p style="margin:0"><span class="pill k">NBA rights</span> ${esc(G.teams[p.nbaR.tid].name)} \u00b7 #${p.nbaR.slot} in the ${p.nbaR.y} draft</p>`:'';
 function profileHTML0(p){
   const mine=p.tid===G.user,t=p.tid!=null?G.teams[p.tid]:null,SS=statsShown(p),s=SS.s;
@@ -2888,6 +2889,7 @@ const PACT_IC={
   retopen:'M4 5h16v11H9l-5 4z',
   scoutp:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5'
 };
+PACT_IC.cmp='M4 20V10M10 20V4M14 20v-7M20 20V8';
 function pactIcon(act){const k=(act||'').split(':')[0],d=PACT_IC[k]||'M12 8v8M8 12h8';
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;}
 const _profileHTMLv456=profileHTML;
@@ -2906,6 +2908,7 @@ profileHTML=function(p){
       if((b.dataset.act||'').startsWith('release:'))b.classList.add('bad');});
     const top=[...a.children].filter(e=>e.classList.contains('btns'));
     if(top.length>1){top.slice(1).forEach(g=>{[...g.children].forEach(x=>top[0].appendChild(x));g.remove();});}
+    if(top[0]&&!top[0].querySelector('[data-act^="cmp:"]')){const c=document.createElement('button');c.className='btn';c.dataset.act='cmp:'+p.id;c.innerHTML=pactIcon('cmp:')+'<span>Compare</span>';top[0].appendChild(c);}
     head.after(a);
     return t.innerHTML;
   }catch(e){console.error('pacts',e);return html;}
