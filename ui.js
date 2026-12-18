@@ -5147,3 +5147,57 @@ function mgrHTML(){let M,S;try{mcRow();M=G.mc;S=mcStats();}catch(e){console.erro
 @media(max-width:700px){.mg-hero{padding:16px;gap:12px}.mg-mono{width:56px;height:56px;font-size:24px}.mg-id h2{font-size:24px}.mg-rep,.mg-rep svg{width:66px}.mg-rep svg{height:66px}.mg-rep b{top:17px;font-size:22px}
   .mg-tiles{grid-template-columns:repeat(2,1fr);padding:12px;gap:8px}.mg-cab{grid-template-columns:repeat(2,1fr);padding:12px;gap:8px}.mg-sc{flex-wrap:wrap}.mg-rec{width:100%;text-align:left;padding-left:52px}.mg-rec b{font-size:18px}}
 `;document.head.appendChild(st);})();
+
+/* ===================== Competition history pages and club honours ===================== */
+function rollKeyOf(c){c=c||'table';if(/^(sched|po|ldr|fin|hist)$/.test(c))c='table';if(c==='nt')return null;if(c==='pok'){try{const P=pok();return P?'nc'+P.c:null;}catch(e){return null;}}return c;}
+function rollName(k){const x=rollComps().find(o=>o.k===k);return x?x.name:k==='table'?'EuroLeague':k;}
+const rollKind=k=>/^(table|ec|bcl|fec)$/.test(k)?'euro':/^nc|nbacup/.test(k)?'cup':'league';
+const rollCrest=(n,t,cls)=>t?crest(t,cls):`<span class="hx-mono ${cls||''}">${esc(n.split(/\s+/).map(w=>w[0]).join('').slice(0,3))}</span>`;
+function rollHTML(k){try{rollInit();}catch(e){}const R=(G.roll&&G.roll.d[k])||[],L=rollLeaders(k),RL=REAL_LAST[k],kind=rollKind(k),me=G.teams[G.user].name,y0=G.season;
+  const rows=R.map(([y,w,l,sc])=>({y:mgrSeason(y),w:G.teams[w],wn:G.teams[w].name,l:l!=null?G.teams[l]:null,ln:l!=null?G.teams[l].name:null,sc}));
+  if(RL)rows.push({y:'2025/26',w:G.teams.find(t=>t.name===RL[0]),wn:RL[0],l:RL[1]?G.teams.find(t=>t.name===RL[1]):null,ln:RL[1],sc:RL[2],real:1});
+  const holder=rows[0];
+  const hero=`<div class="hx-hero k-${kind}">${mgrTrophy(kind,64)}<div class="hx-hi"><small>${esc(rollName(k))} \u00b7 ${holder?'holder':'no champion yet'}</small><h2>${holder?esc(holder.wn):'Season one is under way'}</h2>${holder?`<span>${holder.y}${holder.ln?` \u00b7 beat ${esc(holder.ln)}${holder.sc?' '+esc(holder.sc):''}`:''}${L.length?` \u00b7 ${(L.find(x=>x.n===holder.wn)||{c:1}).c} titles all-time`:''}</span>`:''}</div>${holder?`<span class="hx-hc">${rollCrest(holder.wn,holder.w,'')}</span>`:''}</div>`;
+  const max=L.length?L[0].c:1;
+  const lead=L.length?`<div class="hx-ld">${L.slice(0,UI.rlAll?99:10).map((x,i)=>`<div class="hx-lr${x.n===me?' me':''}"><b class="hx-rk">${i+1}</b>${rollCrest(x.n,x.t,'sm')}<span class="hx-nm">${esc(x.n)}</span><span class="hx-bar"><span class="hx-fill" style="width:${Math.max(4,Math.round(x.c/max*100))}%"></span></span><b class="hx-ct">${x.c}</b></div>`).join('')}${L.length>10?`<button class="lnk hx-more" data-act="rlall">${UI.rlAll?'Show the top 10':`Show all ${L.length} clubs`}</button>`:''}</div>`
+    :`<div class="empty"><p class="mut">The first champion is crowned at the end of this season.</p></div>`;
+  const myN=(L.find(x=>x.n===me)||{c:0}).c,above=L.filter(x=>x.c>myN&&x.n!==me),ahead=above.length?above[above.length-1]:null;
+  const goal=G.teams[G.user]&&L.length?`<p class="hx-goal">${myN?`<b>${esc(me)}</b>: ${myN} ${myN===1?'title':'titles'}.`:`<b>${esc(me)}</b> has never won it.`}${ahead?` ${ahead.c-myN+1} more to pass ${esc(ahead.n)} (${ahead.c}).`:myN?' The most of any club.':''}</p>`:'';
+  const past=rows.length?`<div class="hx-pw">${rows.map(r=>`<div class="hx-pr${r.wn===me?' me':''}"><span class="hx-y">${r.y}</span>${rollCrest(r.wn,r.w,'sm')}<b class="hx-w">${esc(r.wn)}</b><span class="hx-l">${r.ln?`${r.sc?`<em>${esc(r.sc)}</em> `:''}${esc(r.ln)}`:''}</span></div>`).join('')}</div>`:`<div class="empty"><p class="mut">Champions are added at the end of each season.</p></div>`;
+  return `<div class="rl">${hero}<div class="hx-g">${card('All-time title leaders',goal+lead)}${card('Past winners',past)}</div></div>`;}
+ACT.rlall=()=>{UI.rlAll=!UI.rlAll;render();};
+ACT.rlv=v=>{UI.rlv=v==='1';UI.rlAll=false;render();};
+{const _c=compHTML;compHTML=function(){const k=rollKeyOf(UI.comp);if(!k)return _c.apply(this,arguments);
+  const seg=`<div class="seg hx-seg"><button class="${UI.rlv?'':'on'}" data-act="rlv:0">This season</button><button class="${UI.rlv?'on':''}" data-act="rlv:1">History</button></div>`;
+  return UI.rlv?compNav()+seg+rollHTML(k):_c.apply(this,arguments).replace(/(<\/section>)/,'$1'+seg);};}
+// club honours: real and in-game titles of every competition
+function clubHonours(t){const out=[];const keys=new Set(Object.keys(REAL_TITLES).concat(Object.keys((G.roll&&G.roll.d)||{})));
+  for(const k of keys){const x=rollLeaders(k).find(o=>o.n===t.name);if(x&&x.c)out.push({k,c:x.c,n:rollName(k),kind:rollKind(k)});}
+  return out.sort((a,b)=>({euro:0,league:1,cup:2}[a.kind]-{euro:0,league:1,cup:2}[b.kind])||b.c-a.c);}
+{const _m=clubModalHTML;clubModalHTML=function(tid){const h=_m.apply(this,arguments),t=G.teams[tid];if(!h||!t)return h;let H=[];try{H=clubHonours(t);}catch(e){}if(!H.length)return h;
+  const strip=`<div class="cb hx-hon"><b>Honours</b><div class="hx-hon-g">${H.map(x=>`<button class="hx-ht k-${x.kind}" data-act="rlgo:${x.k}">${mgrTrophy(x.kind,30)}<span><b>${x.c}</b><small>${esc(x.n)}</small></span></button>`).join('')}</div></div>`;
+  const i=h.indexOf('<div class="tw"><table>');return i<0?h:h.slice(0,i)+strip+h.slice(i);};}
+ACT.rlgo=k=>{UI.modal=null;UI.view='main';UI.tab='comp';UI.comp=k;UI.rlv=true;render();window.scrollTo(0,0);};
+(function(){const st=document.createElement('style');st.textContent=`
+.hx-seg{margin:0 0 14px}.rl{display:grid;gap:16px}
+.hx-hero{display:flex;align-items:center;gap:18px;padding:20px 22px;border-radius:3px;color:#fff;background:linear-gradient(120deg,#15181c 0%,#15181c 60%,#3a2a0c 140%);position:relative;overflow:hidden}
+.hx-hero.k-euro{background:linear-gradient(120deg,#15181c 0%,#15181c 60%,#5a2a00 140%)}.hx-hero svg{flex:none}
+.hx-hi{flex:1;min-width:0}.hx-hi small{font:700 12px var(--fd);letter-spacing:.18em;text-transform:uppercase;color:#ffb066}.hx-hi h2{font:900 30px/1.05 var(--fd);text-transform:uppercase;margin:3px 0 5px;overflow-wrap:anywhere}.hx-hi span{font-size:14px;color:#c9cfd6}
+.hx-hc{flex:none}.hx-hc .crest{width:70px;height:70px}.hx-hc .hx-mono{width:64px;height:64px;font-size:22px}
+.hx-g{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.hx-g>*{min-width:0}
+.hx-mono{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font:800 10px var(--fd);color:var(--mut)}
+.hx-goal{margin:0;padding:12px 16px 0;font-size:14px;color:var(--mut)}.hx-goal b{color:var(--tx)}
+.hx-ld{padding:10px 12px 14px;display:grid;gap:4px}
+.hx-lr{display:grid;grid-template-columns:24px 28px minmax(0,1fr) minmax(50px,30%) 34px;align-items:center;gap:10px;padding:7px 8px;border-radius:8px}.hx-lr .crest{width:28px;height:28px}
+.hx-lr.me{background:#fff4ea;box-shadow:inset 3px 0 0 var(--or)}.hx-rk{font:900 15px var(--fd);color:var(--mut);text-align:center}.hx-lr:nth-child(1) .hx-rk{color:#b98a12}
+.hx-nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hx-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.hx-fill{display:block;height:100%;background:linear-gradient(90deg,#f5c542,#d9a21b)}
+.hx-ct{font:900 20px var(--fd);text-align:right}.hx-more{margin:6px auto 0}
+.hx-pw{padding:8px 12px 14px;display:grid;gap:4px}
+.hx-pr{display:grid;grid-template-columns:62px 28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;border-radius:8px;background:var(--soft)}.hx-pr .crest{width:28px;height:28px}.hx-pr.me{background:#fff4ea;box-shadow:inset 3px 0 0 var(--or)}
+.hx-y{font:800 14px var(--fd);color:var(--mut)}.hx-w{font:800 16px var(--fd);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hx-l{font-size:13px;color:var(--mut);text-align:right}.hx-l em{font-style:normal;font-weight:800;color:var(--tx)}
+.hx-hon>b{display:block;margin-bottom:8px}.hx-hon-g{display:flex;flex-wrap:wrap;gap:8px}
+.hx-ht{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border-radius:10px;background:var(--soft);border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--tx)}
+.hx-ht span b{display:block;font:900 20px/1 var(--fd)}.hx-ht small{font-size:12px;color:var(--mut)}
+@media(max-width:800px){.hx-g{grid-template-columns:1fr}.hx-hero{padding:16px;gap:12px}.hx-hero>svg{width:46px;height:46px}.hx-hi h2{font-size:23px}.hx-hc .crest{width:48px;height:48px}.hx-hc .hx-mono{width:44px;height:44px;font-size:16px}
+  .hx-pr{grid-template-columns:54px 26px minmax(0,1fr)}.hx-l{grid-column:3;text-align:left;margin-top:-6px}}
+`;document.head.appendChild(st);})();

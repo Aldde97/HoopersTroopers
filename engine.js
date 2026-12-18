@@ -7885,7 +7885,7 @@ function posFix(){if(!G||G.posFixV===7)return;G.posFixV=7;let n=0;for(const p of
 /* nationality of NBA players who play for another country (FIBA national team records, Dec 2026); the height must match */
 const NBANAT={"Matas Buzelis":["LTU",203],"Danny Wolf":["ISR",211],"Alpha Diallo":["GUI",201],"Alex Morales":["PUR",198]};
 function natFix(){if(!G||G.natFixV===1)return;G.natFixV=1;for(const p of Object.values(G.players)){if(!p.real)continue;const g=NBANAT[pname(p)];if(g&&Math.abs((p.ht||0)-g[1])<=2)p.nat=g[0];}}
-{const _dd=dedupePlayers;dedupePlayers=function(){const r=_dd.apply(this,arguments);try{posFix()}catch(e){}try{natFix()}catch(e){}try{mcInit()}catch(e){}return r};}
+{const _dd=dedupePlayers;dedupePlayers=function(){const r=_dd.apply(this,arguments);try{posFix()}catch(e){}try{natFix()}catch(e){}try{mcInit()}catch(e){}try{rollBackfill()}catch(e){}return r};}
 
 /* Smaller saves (v450): G.players is stored column by column (all ages together, all heights together...), which gzip packs far
    better than 15,000 separate player objects; long decimals in player data keep 6 significant digits. Everything else in G is saved
@@ -8064,3 +8064,64 @@ function mcStats(){const M=mcInit();if(!M)return null;const R=M.rows,w=R.reduce(
   const ORD=['Champions','Runner-up','Final Four','Quarter-finals','Play-In'],rk=x=>{const k=ORD.indexOf(String(x));return k<0?99:k;};
   const el=G.history.filter(h=>h.obj!=='dom'),pool=el.length?el:G.history,best=pool.map(h=>h.finish).filter(Boolean).sort((a,b)=>rk(a)-rk(b))[0]||null,bestL=el.length?(isNBA(G.teams[G.user])?'Best NBA finish':'Best EuroLeague finish'):'Best league finish';
   return {gp:w+l,w,l,pct:w+l?w/(w+l):null,seasons,clubs:new Set(R.filter(r=>r.c!=null).map(r=>r.c)).size+(R.some(r=>r.c==null)?1:0),titles:M.tr.filter(x=>x[2]!=='award').length,awards:M.tr.filter(x=>x[2]==='award').length,met:G.history.filter(h=>h.met).length,best,bestL};}
+
+/* ===================== Competition history: champion and runner-up of every competition, every season ===================== */
+// G.roll = {v:1, y:<last season recorded>, d:{<comp key>:[[season, champion tid, runner-up tid|null, 'score'|null], ...newest first]}}
+// comp keys match UI.comp: table (EuroLeague), ec, bcl, fec, aba, aba2, kls, bih, nl<code>, nc<country>, nbacup
+function rollInit(){if(!G)return null;if(!G.roll||G.roll.v!==1)G.roll={v:1,y:null,d:{}};return G.roll;}
+function rollSer(o){const P=o&&o.po;if(!P||P.stage!=='fin'||!P.ser||!P.ser[0])return null;const s=P.ser[0],w=s.win;if(w==null)return null;const l=w===s.hi?s.lo:s.hi;let sc=null;
+  if(s.agg)sc=`${Math.max(s.ph,s.pl)}–${Math.min(s.ph,s.pl)} agg.`;
+  else if(s.need>1)sc=`${Math.max(s.wh,s.wl)}–${Math.min(s.wh,s.wl)}`;
+  else{const r=(o.res||[]).slice().reverse().find(x=>(x[0]===w&&x[1]===l)||(x[0]===l&&x[1]===w));if(r)sc=`${Math.max(r[2],r[3])}–${Math.min(r[2],r[3])}`;}
+  return [w,l,sc];}
+function rollRecord(){const R=rollInit();if(!R||R.y===G.season)return;const y=G.season;
+  const put=(k,w,l,sc)=>{if(w==null||!G.teams[w])return;const A=R.d[k]||(R.d[k]=[]);if(A[0]&&A[0][0]===y)return;A.unshift([y,w,l!=null&&G.teams[l]?l:null,sc||null]);};
+  try{if(G.po&&G.po.champ!=null){const f=G.po.fin||{},l=f.h===G.po.champ?f.a:f.h,r=(G.res||[]).slice().reverse().find(x=>x[4]==='fin');put('table',G.po.champ,l,r?`${Math.max(r[2],r[3])}–${Math.min(r[2],r[3])}`:null);}}catch(e){}
+  const one=(k,o)=>{try{if(!o||o.champ==null)return;const f=rollSer(o);put(k,o.champ,f&&f[0]===o.champ?f[1]:null,f&&f[0]===o.champ?f[2]:null);}catch(e){}};
+  one('aba',G.dom);one('aba2',G.dom2);one('kls',G.kls);one('bih',G.bih);one('ec',G.ec);one('bcl',G.bcl);one('fec',G.fec);
+  for(const [c,L] of Object.entries(G.nl||{}))one('nl'+c,L);
+  try{for(const P of ncups()){if(!P||P.champ==null||(P.s!=null&&P.s!==G.season))continue;const rd=P.rounds&&P.rounds[P.rounds.length-1],g=rd&&rd.g&&rd.g[0];
+    put('nc'+P.c,P.champ,g?(g.h===P.champ?g.a:g.h):null,g&&g.hs!=null?`${Math.max(g.hs,g.as)}–${Math.min(g.hs,g.as)}`:null);}}catch(e){}
+  try{if(G.cup&&G.cup.champ!=null){const f=G.cup.fin||[],h=(G.cupHist||[])[0];put('nbacup',G.cup.champ,f.find(x=>x!==G.cup.champ),h&&h.y===seasonStr()&&h.sc?String(h.sc).replace('-','–'):null);}}catch(e){}
+  R.y=y;}
+// old saves: the seasons the club played are in G.history (EuroLeague champion, and the domestic league by name)
+function rollBackfill(){const R=rollInit();if(!R||R.bf)return;R.bf=1;const names={};try{for(const x of rollComps())names[x.name]=x.k;}catch(e){}
+  for(const h of G.history||[]){const y=+String(h.season).slice(0,4);if(!(y<G.season))continue;
+    const add=(k,w)=>{if(k==null||w==null||!G.teams[w])return;const A=R.d[k]||(R.d[k]=[]);if(A.some(x=>x[0]===y))return;A.push([y,w,null,null]);A.sort((a,b)=>b[0]-a[0]);};
+    if(!h.league)add('table',h.champ);if(h.dom&&h.dom.champ!=null)add(names[h.dom.name]||(/ABA/.test(h.dom.name||'')?'aba':null),h.dom.champ);}}
+// every competition of this save: key, name, group (0 Europe, 1 regional, 2 national, 3 cup)
+function rollComps(){const out=[],T=(k,name,g)=>out.push({k,name,g});
+  T('table','EuroLeague',0);if(G.ec)T('ec','EuroCup',0);if(G.bcl)T('bcl','Basketball Champions League',0);if(G.fec)T('fec','FIBA Europe Cup',0);
+  if(G.dom)T('aba','ABA League',1);if(G.dom2)T('aba2','ABA League 2',1);if(G.kls)T('kls','Serbian League',2);if(G.bih)T('bih','Bosnian League',2);
+  for(const c of Object.keys(G.nl||{}))T('nl'+c,(NLCFG[c]&&NLCFG[c].name)||c,c==='NBA'||c==='GL'||c==='NCAA'?2:2);
+  try{for(const P of ncups())if(P&&NCUP[P.c])T('nc'+P.c,NCUP[P.c].name,3);}catch(e){}
+  if(G.cup||(G.roll&&G.roll.d.nbacup))T('nbacup','NBA Cup',3);
+  for(const k of Object.keys((G.roll&&G.roll.d)||{}))if(!out.some(x=>x.k===k)&&k.startsWith('nc')&&NCUP[k.slice(2)])T(k,NCUP[k.slice(2)].name,3);
+  return out;}
+{const _ns=newSeason;newSeason=function(){try{rollRecord();}catch(e){console.error(e);}return _ns.apply(this,arguments);};}
+// real all-time titles up to and including 2025/26 (Wikipedia title tables read row by row, 2026 finals checked in match reports), by in-game club name; clubs not in the game keep their historic names.
+// Spain counts the whole Spanish championship since 1957 (pre-ACB too), Italy, Greece, Germany and France their championships from the start, Serbia the Serbian league since 2006/07,
+// Lithuania the LKL (2020 awarded to Žalgiris), Turkey the Süper Lig since 1966/67, the ABA League since 2001/02.
+const REAL_TITLES={
+  table:{'Real Madrid':11,'CSKA Moscow':8,'Panathinaikos':7,'Maccabi Tel Aviv':6,'Itelyum Varese':5,'Olympiacos':4,'Olimpia Milano':3,'Rīgas ASK':3,'Jugoplastika Split':3,'Barcelona':2,'Virtus Bologna':2,'Fenerbahçe':2,'Anadolu Efes':2,'Cantù':2,'Cibona':2,'Dinamo Tbilisi':1,'Asisa Joventut':1,'Žalgiris':1,'Bosna BH Telecom':1,'Virtus Roma':1,'Partizan':1,'Limoges CSP':1},
+  nlNBA:{'Boston Celtics':18,'Los Angeles Lakers':17,'Golden State Warriors':7,'Chicago Bulls':6,'San Antonio Spurs':5,'New York Knicks':3,'Philadelphia 76ers':3,'Detroit Pistons':3,'Miami Heat':3,'Milwaukee Bucks':2,'Houston Rockets':2,'Oklahoma City Thunder':2,'Atlanta Hawks':1,'Sacramento Kings':1,'Washington Wizards':1,'Portland Trail Blazers':1,'Cleveland Cavaliers':1,'Dallas Mavericks':1,'Toronto Raptors':1,'Denver Nuggets':1,'Baltimore Bullets (1948)':1},
+  nlACB:{'Real Madrid':38,'Barcelona':20,'Baskonia':4,'Asisa Joventut':4,'Valencia Basket':2,'Unicaja':1,'Kids&Us Manresa':1},
+  nlLBA:{'Olimpia Milano':32,'Virtus Bologna':17,'Itelyum Varese':10,'Mens Sana Siena':6,'Treviso Basket':5,'Pallacanestro Trieste':5,'Umana Reyer Venice':4,'Cantù':3,'Fortitudo Bologna':2,'Victoria Libertas Pesaro':2,'JuveCaserta':1,'Virtus Roma':1,'Dinamo Sassari':1,'Assi Milano':6,'Ginnastica Roma':4,'Costanza':1,'Internazionale Milano':1},
+  nlGBL:{'Panathinaikos':40,'Olympiacos':16,'Aris Thessaloniki':10,'AEK BC':8,'Panellinios':6,'Iraklis BC':2,'PAOK Thessaloniki':2,'Near East':1,'University of Athens':1},
+  nlBSL:{'Anadolu Efes':16,'Fenerbahçe':13,'Eczacıbaşı':8,'Galatasaray MCT Technic':5,'İTÜ':5,'Ülker':4,'Beşiktaş':2,'Tofaş':2,'Karşıyaka':2,'Altınordu':1,'Muhafızgücü':1},
+  nlLKL:{'Žalgiris':26,'Rytas Vilnius':7},
+  aba:{'Partizan':8,'Crvena Zvezda':7,'FMP':2,'Cibona':1,'Budućnost VOLI':1,'Maccabi Tel Aviv':1,'Vršac':1,'Cedevita Olimpija':1,'Dubai Basketball':1,'Zadar':1},
+  kls:{'Crvena Zvezda':9,'Partizan':9,'Spartak Office Shoes':1},
+  nlBBL:{'Bayer Leverkusen':14,'ALBA Berlin':12,'USC Heidelberg':9,'Bamberg Baskets':9,'Bayern Munich':7,'Gießen 46ers':5,'Saturn Köln':4,'Turnerbund Heidelberg':4,'ASC Göttingen':3,'MTSV Schwabing':2,'Alemannia Aachen':2,'LSV Spandau':1,'Stuttgart-Degerloch':1,'ATV Düsseldorf':1,'Osnabrück':1,'SSV Hagen':1,'Steiner Bayreuth':1,'RheinStars Köln':1,'FRAPORT SKYLINERS':1,'EWE Baskets Oldenburg':1,'ratiopharm ulm':1},
+  nlLNB:{'LDLC ASVEL':21,'Limoges CSP':11,'Élan Béarnais Pau-Lacq-Orthez':9,'Foyer Alsacien Mulhouse':7,'Le Mans Sarthe':5,'Racing Paris':4,'Alsace de Bagnolet':3,'Olympique Antibes':3,'AS Monaco':3,'Stade Français':2,'CAUFA Reims':2,'CA Mulhouse':2,'SCPO':2,'Métro':2,'Grenoble':2,'Étoile Charleville-Mézières':2,'Paris Université Club':2,'Berck':2,'ASPO Tours':2,'Chorale Roanne':2,'SLUC Nancy':2,'Élan Chalon':2,'ICAM Lille':1,'École Normale Arras':1,'Olympique Lillois':1,'Championnet Sports':1,'ESSMG Lyon':1,'UA Marseille':1,'Denain Voltaire':1,'SIG Strasbourg':1,'Cholet Basket':1,'Nanterre 92':1,'Paris Basketball':1},
+  nlISL:{'Maccabi Tel Aviv':58,'Hapoel Tel Aviv':5,'Hapoel Midtown Jerusalem':2,'Hapoel Maoz Daniel Holon':2,'Maccabi Haifa':1,'Hapoel Galil Elyon':1,'Maccabi Rishon LeZion':1,'Hapoel Gilboa Galil':1},
+  ec:{'Valencia Basket':4,'Rytas Vilnius':2,'Khimki':2,'UNICS Kazan':1,'Gran Canaria':1,'Real Madrid':1,'Lokomotiv Kuban':1,'JL Bourg':1,'Hapoel Midtown Jerusalem':1,'Dynamo Moscow':1,'Asisa Joventut':1,'Galatasaray MCT Technic':1,'Unicaja':1,'Darüşşafaka':1,'AS Monaco':1,'Virtus Bologna':1,'Paris Basketball':1,'Hapoel Tel Aviv':1},
+  bcl:{'La Laguna Tenerife':2,'Unicaja':2,'Recoletas Salud San Pablo Burgos':2,'AEK BC':1,'Virtus Bologna':1,'Telekom Baskets Bonn':1,'Rytas Vilnius':1}};
+// the real 2025/26 finals: [champion, runner-up, score]
+const REAL_LAST={table:['Olympiacos','Real Madrid','92–85'],nlNBA:['New York Knicks','San Antonio Spurs','4–1'],ec:['JL Bourg','Beşiktaş','2–0'],bcl:['Rytas Vilnius','AEK BC','92–86 OT'],
+  nlACB:['Valencia Basket','Barcelona','3–1'],nlLBA:['Olimpia Milano','Umana Reyer Venice','3–1'],nlGBL:['Olympiacos','Panathinaikos','3–2'],nlBSL:['Fenerbahçe','Beşiktaş','3–1'],
+  nlLKL:['Žalgiris','Juventus','3–0'],aba:['Dubai Basketball','Partizan','3–1'],nlBBL:['ALBA Berlin','Bayern Munich','3–2'],nlLNB:['AS Monaco','Paris Basketball','3–2'],nlISL:['Maccabi Tel Aviv','Hapoel Tel Aviv','3–1'],kls:['Spartak Office Shoes','FMP','76–73 OT']};
+// all-time leaders: real titles before the career plus every title won in this save
+function rollLeaders(k){const tot={},R=(G.roll&&G.roll.d[k])||[];for(const [n,c] of Object.entries(REAL_TITLES[k]||{}))tot[n]=(tot[n]||0)+c;
+  for(const [,w] of R){const t=G.teams[w];if(t)tot[t.name]=(tot[t.name]||0)+1;}
+  return Object.entries(tot).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([n,c])=>({n,c,t:G.teams.find(x=>x.name===n)||null}));}
