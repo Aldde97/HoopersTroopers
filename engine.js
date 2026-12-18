@@ -1756,7 +1756,7 @@ function inboxTrim(){const I=G.inbox,isN=m=>m.from==='EuroLeague News',cut=f=>{f
 /* ===================== Match engine ===================== */
 const PACE={slow:3,normal:0,fast:-3};
 // Europe and the rest of the world (not the NBA, G League, CBA or PBA): about 72 possessions a team, the opponent's pace counts less,
-// and in a blowout (gt points ahead in the 4th) the clock runs: longer possessions and the benches come in.
+// and in a blowout (gt points ahead in the 4th) the clock runs: longer possessions. The benches come in in every league, the NBA too.
 const SIMBAL={p:.8,opp:.25,gt:22,gtp:3,gtb:25};
 const ftp=p=>clamp(.55+p.a.sht*.0035,.5,.92);
 const SHOT2=[n=>`${n} scores on the drive`,n=>`${n} hits the mid-range jumper`,n=>`${n} finishes at the rim`,n=>`${n} with the floater`,n=>`${n} scores off the pick and roll`,n=>`${n} hook shot \u2013 good`,n=>`${n} slams it home`];
@@ -1841,8 +1841,8 @@ class Match{
     for(const s of this.s){
       if(s.man&&s.on.length)continue;
       const E=s.ord.filter(p=>!s.out[p.id]);
-      const mg=Math.abs(this.s[0].pts-this.s[1].pts),eu=this.bx&&!this.bx.k&&this.bx!==LGBOX.GL&&this.bx!==LGBOX.CBA&&this.bx!==LGBOX.PBA;
-      if(eu&&st>=6&&st<100&&mg>=(st>=7?SIMBAL.gt:SIMBAL.gtb)&&E.length>=8){const B=E.slice(5);s.on=B.slice(0,5).concat(E.slice(0,5).reverse()).slice(0,5);continue;}
+      const mg=Math.abs(this.s[0].pts-this.s[1].pts);
+      if(st>=6&&st<100&&mg>=(st>=7?SIMBAL.gt:SIMBAL.gtb)&&E.length>=8){const D=s.ord.slice(0,13),B=E.slice(5).filter(p=>D.includes(p)).sort((x,y)=>s.box[x.id].sec-s.box[y.id].sec);s.on=B.slice(0,5).concat(E.slice(0,5).reverse()).slice(0,5);continue;}
       if(st>=7)s.on=E.slice(0,5);
       else s.on=E.sort((x,y)=>(this.trouble(s,x)-this.trouble(s,y))||((s.tgt[y.id]-s.box[y.id].sec)-(s.tgt[x.id]-s.box[x.id].sec))||(s.ord.indexOf(x)-s.ord.indexOf(y))).slice(0,5);
     }
@@ -1858,6 +1858,11 @@ class Match{
   sub(i,outId,inId){const s=this.s[i];if(!s.on.length)this.rotate();const a=s.on.find(p=>p.id===outId),b=s.ord.find(p=>p.id===inId);if(!a||!b||s.on.includes(b))return 'Pick one player on court and one on the bench.';if(s.out[b.id])return `${sname(b)} has fouled out.`;
     s.man=true;s.on[s.on.indexOf(a)]=b;this.add(i,'period',`Substitution \u2013 ${sname(b)} in, ${sname(a)} out`);return null;}
   autoSubs(i){this.s[i].man=false;this.stint=-1;this.rotate();}
+  // garbage time by hand: the five on court go to the bench and the five reserves with the fewest minutes come in (rested players last); auto subs stay off for this game
+  emptyBench(i){const s=this.s[i];if(!s.on.length)this.rotate();const ok=p=>!s.out[p.id]&&!s.on.includes(p),R=this.rested||{};
+    const B=s.ord.slice(0,13).filter(ok).sort((x,y)=>(R[x.id]?1:0)-(R[y.id]?1:0)||s.box[x.id].sec-s.box[y.id].sec).slice(0,5);if(!B.length)return 0;
+    const stay=s.on.slice().sort((x,y)=>s.ord.indexOf(y)-s.ord.indexOf(x)).slice(0,5-B.length);s.man=true;s.on=B.concat(stay);
+    this.add(i,'period',`Substitution \u2013 the bench comes in: ${B.map(sname).join(', ')}`);return B.length;}
   benchBest(i){const s=this.s[i];return s.ord.find(q=>!s.out[q.id]&&!s.on.includes(q));}
   add(side,type,txt,pts){if(!this.log)return;const c=Math.max(0,this.clock);this.ev.push({q:this.q,c,side,type,txt,pts:pts||0,sc:[this.s[0].pts,this.s[1].pts]});}
   step(){
@@ -6008,6 +6013,7 @@ function assistantTips(m,ui){if(m.done||m.gtime()<180)return [];const me=m.s[ui]
   if(oh&&m.dbl[ui]!==oh.id)tips.push({id:'oh'+oh.id,ty:'opp',t:`${name(oh)} is on fire (${op.box[oh.id].pts} points). Double him?`,act:`ldbl:${oh.id}`,l:'Double him'});
   for(const p of me.on.filter(p=>m.trouble(me,p)).slice(0,1))if(!last)tips.push({id:'f'+p.id,ty:'tired',t:`${name(p)} has ${me.pf[p.id]} fouls. One or two more and he is gone.`,act:`lsit:${p.id}`,l:'Take him out'});
   if(m.stint<7)for(const p of me.on.filter(p=>!m.rested[p.id]&&(p.energy<62||me.box[p.id].sec>me.tgt[p.id]+240)).sort((x,y)=>x.energy-y.energy).slice(0,1))tips.push({id:'t'+p.id,ty:'tired',t:p.energy<62?`${name(p)} is tired (energy ${Math.round(p.energy)}%). He shoots worse and could get hurt.`:`${name(p)} has played ${Math.round(me.box[p.id].sec/60)} minutes, more than planned.`,act:`lrest:${p.id}`,l:'Rest him'});
+  if(m.q>=3&&Math.abs(diff)>=20&&!me.man&&me.ord.some(p=>!me.out[p.id]&&!me.on.includes(p))&&me.on.some(p=>me.ord.indexOf(p)<5))tips.unshift({id:'gt',ty:'tired',t:diff>0?`We lead by ${diff}. The game is decided: let's give the reserves minutes.`:`We are ${-diff} down. Rest the starters for the next game?`,act:'lbench',l:'Empty the bench'});
   const mh=me.on.filter(p=>(m.heat[p.id]||0)>=3).sort((x,y)=>(m.heat[y.id]||0)-(m.heat[x.id]||0))[0];
   if(mh&&!(m.feed&&m.feed.id===mh.id))tips.push({id:'h'+mh.id,ty:'hot',t:`${name(mh)} has hit ${m.heat[mh.id]} shots in a row. Keep feeding him!`,act:`lfeed:${mh.id}`,l:'Ball to him'});
   if(!tips.length&&T.def==='zone'&&b.tpa>=8&&pct(b.tpm,b.tpa)<=.25)tips.push({id:'g1',ty:'good',t:`The zone is working: they are ${b.tpm} of ${b.tpa} from three. Stay with it.`});

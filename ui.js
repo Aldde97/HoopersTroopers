@@ -1644,7 +1644,9 @@ function subsHTML(M){const m=M.m,ui=m.manual,s=m.s[ui],T=G.teams[s.tid],hc=lum(T
   const gas=p=>Math.round(clamp(100-(s.fat[p.id]||0)/12,0,100)/10)*10,gc=g=>g>=70?'#3ecb7c':g>=40?'#e0a400':'#ff5a52';
   const row=(p,on)=>{const g=gas(p),o=s.out[p.id],b=s.box[p.id];return `<button class="lu-p${sel===p.id?' sel':''}${o?' out':''}" data-act="${on?'lsubo':'lsubi'}:${p.id}" ${o?'disabled':''}><span class="lu-no">${p.no}</span><span class="lu-n"><b>${esc(sname(p))}</b><small>${p.pos} · ${Math.floor(b.sec/60)} min · OVR ${ovrTxt(p)}</small></span>${o?'<em>Fouled out</em>':`${dots(p)}<span class="lu-g"><i style="width:${g}%;background:${gc(g)}"></i></span>`}</button>`;};
   const bench=s.ord.slice(0,13).filter(p=>!s.on.includes(p));
-  return `<section class="lu" style="--lu1:${hc}"><header><div><b>Line-up</b><small>${s.man?'You pick the line-up':'Auto rotation'} · team fouls ${s.tf}${s.tf>=4?' · next one is free throws':''}</small></div><button class="lu-sw${s.man?'':' on'}" data-act="lautotog" role="switch" aria-checked="${!s.man}" title="${s.man?'Auto subs are off: you make every substitution':'Auto subs are on: the coach rotates by minutes and fatigue'}"><span>Auto subs</span><i></i></button></header>
+  const df=s.pts-m.s[1-ui].pts,gt=!m.done&&m.q>=3&&Math.abs(df)>=20&&s.on.some(p=>s.ord.indexOf(p)<5)&&s.ord.slice(0,13).some(p=>!s.out[p.id]&&!s.on.includes(p));
+  const gtb=gt?`<div class="lu-gt"><span class="lu-gti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M6 17v-4h4v4M14 17v-6h4v6"/><path d="M12 4v5M9.5 6.5L12 9l2.5-2.5"/></svg></span><div><b>${df>0?`Up ${df}`:`Down ${-df}`}</b><small>${df>0?'The game is decided. Give the reserves minutes.':'Rest your starters for the next game.'}</small></div><button class="btn sm p" data-act="lbench">Empty the bench</button></div>`:'';
+  return `<section class="lu" style="--lu1:${hc}"><header><div><b>Line-up</b><small>${s.man?'You pick the line-up':'Auto rotation'} · team fouls ${s.tf}${s.tf>=4?' · next one is free throws':''}</small></div><button class="lu-sw${s.man?'':' on'}" data-act="lautotog" role="switch" aria-checked="${!s.man}" title="${s.man?'Auto subs are off: you make every substitution':'Auto subs are on: the coach rotates by minutes and fatigue'}"><span>Auto subs</span><i></i></button></header>${gtb}
   <div class="lu-l"><small>On court${sel?' · now pick who comes in':' · tap who comes off'}</small>${s.on.map(p=>row(p,true)).join('')}</div>${bench.length?`<div class="lu-l"><small>Bench</small>${bench.map(p=>row(p,false)).join('')}</div>`:''}</section>`;}
 function crunchHTML(M){const m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G.user)?0:1;if(!m.crunch())return '';const me=m.s[ui],opp=m.s[1-ui],diff=me.pts-opp.pts,armed=m.play[ui];
   const who=k=>{const p=m.playPick(me,k);return p?` \u00b7 ${sname(p)}`:'';};
@@ -2051,6 +2053,7 @@ const ACT={
   lsit(id){const M=UI.match,m=M.m,ui=m.manual,b=m.benchBest(ui);M.acH=null;if(!b)return toast('Nobody left on the bench');m.sub(ui,+id,b.id);toast(`${sname(b)} comes in`);updMatch();},
   lsubo(id){const M=UI.match;id=+id;M.subOut=M.subOut===id?null:id;updMatch();},
   lsubi(id){const M=UI.match,m=M.m;if(M.subOut==null)return toast('First tap the player who comes off');const er=m.sub(m.manual,M.subOut,+id);M.subOut=null;if(er)toast(er);updMatch();},
+  lbench(){const M=UI.match;if(!M||!M.m)return;const m=M.m,n=m.emptyBench(m.manual);M.subOut=null;M.acH=null;toast(n?`The bench comes in (${n} players). Auto subs are off until you switch them back on`:'Nobody left on the bench');updMatch();},
   lauto(){const M=UI.match;M.subOut=null;M.m.autoSubs(M.m.manual);toast('Back to the normal rotation');updMatch();},
   lfeed(id){const m=UI.match.m;m.feed={id:+id,left:6};UI.match.acH=null;toast('Next plays go to him');updMatch();},
   lplay(k){const M=UI.match,m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G.user)?0:1;if(m.done||!LIVEPLAY[k])return;m.play[ui]=m.play[ui]===k?null:k;updMatch();},
@@ -3617,7 +3620,10 @@ Object.assign(ACT,{lautotog(){const M=UI.match;if(!M||!M.m)return;const m=M.m,i=
 .lu-sw{flex:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:#ffffff1a;color:#fff;border:0;border-radius:16px;padding:5px 6px 5px 12px;font:800 12px var(--fd);letter-spacing:.05em;text-transform:uppercase}
 .lu-sw i{position:relative;width:34px;height:20px;border-radius:10px;background:#ffffff40;transition:background .15s}
 .lu-sw i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
-.lu-sw.on i{background:#3ecb7c}.lu-sw.on i::after{left:16px}`;document.head.appendChild(st);})();
+.lu-sw.on i{background:#3ecb7c}.lu-sw.on i::after{left:16px}
+.lu-gt{display:flex;align-items:center;gap:10px;margin:0 12px 10px;padding:10px 12px;border-radius:8px;background:#ff6b001f;box-shadow:inset 3px 0 0 #ff6b00}
+.lu-gti{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#ff6b00}.lu-gti svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lu-gt>div{flex:1;min-width:0}.lu-gt b{display:block;font:900 15px var(--fd);text-transform:uppercase}.lu-gt small{display:block;font-size:12px;color:#c9cfd6}.lu-gt .btn{flex:none;white-space:nowrap}`;document.head.appendChild(st);})();
 
 /* Sim to end (player request: pressed it by accident, it sat right under Play/Pause): now on the left, away from Play/Pause (Timeout sits under Play), and needs a second tap within 4 s. */
 {const _se=ACT.simend;ACT.simend=function(){const M=UI.match;if(!M)return;if(M.seArm&&Date.now()<M.seArm){M.seArm=0;return _se.apply(this,arguments);}
