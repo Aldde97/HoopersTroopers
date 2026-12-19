@@ -136,7 +136,7 @@ function momentPaint(){let el=document.getElementById('moment');if(!el){el=docum
   if(x){if(x.k==='cup'||x.k==='up')SFX.crowd(true);else if(x.k==='sign')SFX.crowd(false);const b=el.querySelector('.mx-b');if(b)try{b.focus({preventScroll:true});}catch(e){}}}
 function headerHTML(){const t=G.teams[G.user],room=G.fin.wageBudget-wageBill(G.user),live=UI.view==='match'&&UI.match&&!UI.match.m.done;
   return `<header class="topb">${topbId()}
-  <div class="hmid"><div class="date"><b>${dateStr()}</b><span>${stepLabel()} \u00b7 ${seasonStr()}</span></div>
+  <div class="hmid"><div class="date">${liveHdr()}</div>
   <div class="hstat"><small>${userIsCup()&&cupUser()?`${cupUser().short} \u00b7 Group ${cupUser().grp}`:userIsNL()&&nlUser()?`${NLCFG[nlUser().code].short}${nlUser().groups?` \u00b7 ${t.grp}`:''}`:userIsKls()?(G.kls&&G.kls.po?'KLS \u00b7 Super League':'KLS \u00b7 First League'):userIsBih()?(G.bih&&G.bih.po&&(G.bih.seeds||[]).includes(G.user)?'BiH \u00b7 Play-off':'BiH \u00b7 Liga 14'):userIs2()?`ABA 2 \u00b7 Group ${dom2GroupOf(G.user)}`:userIsDom()?`ABA \u00b7 ${(domTableOf(G.user)||{name:'League'}).name}`:'Euroleague'}</small><b>${ordn(userIsDom()&&G.dom.top8&&!G.dom.top8.includes(G.user)?userRank()-8:userRank())} \u00b7 ${userIsCup()&&cupUser()?cupUser().rec.slice(0,2).join('\u2013'):userIsNL()&&nlUser()?nlRec(nlUser(),G.user).slice(0,2).join('\u2013'):userIsKls()?`${t.kw||0}\u2013${t.kl||0}`:userIsBih()?`${t.bw||0}\u2013${t.bl||0}`:userNotEL()?`${t.dw}\u2013${t.dl}`:`${t.w}\u2013${t.l}`}</b></div>
   ${isCol(G.teams[G.user])?`<div class="hstat" title="Revenue sharing from the athletic department plus the booster collective. College basketball has no transfer fees."><small>NIL pool</small><b class="pos">${eur(G.fin.wageBudget)}</b></div>`:`<div class="hstat"><small>${userNBA()?'Club cash':'Transfer budget'}</small><b class="${G.fin.bal>=0?'pos':'neg'}">${eur(G.fin.bal)}</b></div>`}
   <div class="hstat"><small>${isCol(G.teams[G.user])?'NIL room':'Wage room'}</small><b class="${room>=0?'':'neg'}">${eur(room)}</b></div></div>
@@ -4925,6 +4925,7 @@ function ptGapTxt(w,d){const g=Math.round((w/d-1)*100);return g===0?'Exactly his
 const SLK={};
 function slCtl(o){const P=v=>((clamp(v,o.lo,o.hi)-o.lo)/(o.hi-o.lo)*100).toFixed(1),E=v=>{const p=+P(v);return p<18?' l':p>82?' r':'';},M=x=>eur(x).replace(' ',''),g=o.gap(o.val);SLK[o.k]=o;
   return `<div class="ptw"><div class="ptw-row"><button class="ptw-st" data-act="${o.act}:${-o.fine}" aria-label="Lower">−${M(o.fine).replace(CUR(),'')}</button><div class="ptw-amt"><b id="slA-${o.k}">${M(o.val)}</b><em id="slG-${o.k}" class="${g[1]}">${g[0]}</em></div><button class="ptw-st" data-act="${o.act}:${o.fine}" aria-label="Raise">+${M(o.fine).replace(CUR(),'')}</button></div>
+  M.hdr=hdrDate();
   <div class="ngb-sl ptw-sl" style="--p:${P(o.val)}%"><div class="ngb-tr"><i class="f"></i></div><i class="ptw-ask${E(o.ref)}" style="left:${P(o.ref)}%"><span>${o.refLbl} ${M(o.ref)}</span></i>${(o.marks||[]).map(([v,l])=>`<i class="ptw-ask b${E(v)}" style="left:${P(v)}%"><span>${l} ${M(v)}</span></i>`).join('')}<input type="range" data-sl="${o.k}" min="${o.lo}" max="${o.hi}" step="${o.step}" value="${clamp(o.val,o.lo,o.hi)}" aria-label="${o.aria}"></div>
   <div class="ptw-ends"><span>${M(o.lo)}</span><span>${o.unit||''}</span><span>${M(o.hi)}</span></div></div>`;}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.sl,o=k&&SLK[k];if(!o)return;let v=+e.target.value;if(o.minV!=null&&v<o.minV){v=o.minV;e.target.value=v;}o.set(v);
@@ -5201,3 +5202,7 @@ ACT.rlgo=k=>{UI.modal=null;UI.view='main';UI.tab='comp';UI.comp=k;UI.rlv=true;re
 @media(max-width:800px){.hx-g{grid-template-columns:1fr}.hx-hero{padding:16px;gap:12px}.hx-hero>svg{width:46px;height:46px}.hx-hi h2{font-size:23px}.hx-hc .crest{width:48px;height:48px}.hx-hc .hx-mono{width:44px;height:44px;font-size:16px}
   .hx-pr{grid-template-columns:54px 26px minmax(0,1fr)}.hx-l{grid-column:3;text-align:left;margin-top:-6px}}
 `;document.head.appendChild(st);})();
+
+/* The final whistle screen keeps the date of the game just played; the result is already recorded, so the calendar has moved on. */
+function hdrDate(){return `<b>${dateStr()}</b><span>${stepLabel()} \u00b7 ${seasonStr()}</span>`;}
+function liveHdr(){const M=UI.match;return UI.view==='match'&&M&&M.applied&&M.hdr?M.hdr:hdrDate();}
