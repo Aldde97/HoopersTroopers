@@ -2959,7 +2959,7 @@ function pwLockCard(){const F=pwSeasonFacts(),nx=pwNext();
   const head=F.champ?`Defend the title in ${nx} with Pro`:`Take ${esc(F.T.name)} into ${nx} with Pro`;
   return `<section class="pw-lock" aria-label="Next season"><div class="pw-li">${pwI('lockdot',38,'#ffcf5a')}</div>
     <div class="pw-lt"><span class="pw-k">Your free season is complete</span><h2>${head}</h2><span class="pw-ls">Your career, squad and save stay exactly as they are.</span></div>
-    <div class="pw-la"><button class="pw-cta" data-act="newseason">${pwI('lock',18,'currentColor',2.6)}Start ${nx} season</button><span class="pw-ls2">Unlock the full game · ${PW_PRICE} once</span></div></section>`;}
+    <div class="pw-la"><button class="pw-cta" data-act="newseason">${pwI('lock',18,'currentColor',2.6)}Start ${nx} season</button><span class="pw-ls2">One-time payment of ${PW_PRICE} · no subscription</span></div></section>`;}
 const _seasonHTMLv458=seasonHTML;
 seasonHTML=function(){const h=_seasonHTMLv458.apply(this,arguments);if(gamePaid())return h;
   const b=h.indexOf('<button class="btn p" data-act="newseason">');if(b<0)return h;const e=h.indexOf('</button>',b)+9;
