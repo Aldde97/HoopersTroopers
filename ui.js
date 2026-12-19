@@ -4893,6 +4893,7 @@ function fitHTML(m){const A=m.act,p=G.players[A.pid],cap=s=>s?s[0].toUpperCase()
    closed tab after the buzzer threw the game away and the same fixture came up again. Anything the step opens (a message, the season
    review) waits until Continue, as before. */
 function liveApply(){const M=UI.match;if(!M||M.applied||!M.m||!M.m.done||M.m.ntInfo||UI.view!=='match')return;M.applied=true;
+  M.hdr=hdrDate();
   const md=UI.modal;try{M.lbl=simStep(M.m);}catch(e){console.error('live result',e);M.lbl=M.lbl||'Game';}
   if(UI.modal!==md){M.pend=UI.modal;UI.modal=md;}UI.view='match';try{save();}catch(e){}}
 {const _r=render;render=function(){liveApply();return _r.apply(this,arguments);};}
@@ -4925,7 +4926,6 @@ function ptGapTxt(w,d){const g=Math.round((w/d-1)*100);return g===0?'Exactly his
 const SLK={};
 function slCtl(o){const P=v=>((clamp(v,o.lo,o.hi)-o.lo)/(o.hi-o.lo)*100).toFixed(1),E=v=>{const p=+P(v);return p<18?' l':p>82?' r':'';},M=x=>eur(x).replace(' ',''),g=o.gap(o.val);SLK[o.k]=o;
   return `<div class="ptw"><div class="ptw-row"><button class="ptw-st" data-act="${o.act}:${-o.fine}" aria-label="Lower">−${M(o.fine).replace(CUR(),'')}</button><div class="ptw-amt"><b id="slA-${o.k}">${M(o.val)}</b><em id="slG-${o.k}" class="${g[1]}">${g[0]}</em></div><button class="ptw-st" data-act="${o.act}:${o.fine}" aria-label="Raise">+${M(o.fine).replace(CUR(),'')}</button></div>
-  M.hdr=hdrDate();
   <div class="ngb-sl ptw-sl" style="--p:${P(o.val)}%"><div class="ngb-tr"><i class="f"></i></div><i class="ptw-ask${E(o.ref)}" style="left:${P(o.ref)}%"><span>${o.refLbl} ${M(o.ref)}</span></i>${(o.marks||[]).map(([v,l])=>`<i class="ptw-ask b${E(v)}" style="left:${P(v)}%"><span>${l} ${M(v)}</span></i>`).join('')}<input type="range" data-sl="${o.k}" min="${o.lo}" max="${o.hi}" step="${o.step}" value="${clamp(o.val,o.lo,o.hi)}" aria-label="${o.aria}"></div>
   <div class="ptw-ends"><span>${M(o.lo)}</span><span>${o.unit||''}</span><span>${M(o.hi)}</span></div></div>`;}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.sl,o=k&&SLK[k];if(!o)return;let v=+e.target.value;if(o.minV!=null&&v<o.minV){v=o.minV;e.target.value=v;}o.set(v);
