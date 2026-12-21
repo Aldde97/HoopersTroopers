@@ -6838,7 +6838,7 @@ function waivTick(){if(!G||!G.nl||!G.nl.NBA)return;G.wsteps=(G.wsteps||0)+1;cons
 
 function releaseCost(p){if(p&&p.tid!=null&&isCol(G.teams[p.tid]))return 0;return r5k(p.sal*.5*p.yrs);}
 function releasePlayer(pid){if(userNBA())return userWaive(pid,false);const p=G.players[pid],c=releaseCost(p);if(p.loan)return 'He is only here on loan. Send him back instead.';if(G.teams[G.user].order.length<=10)return 'You need at least 10 players.';G.fin.bal-=c;G.fin.season.rel+=c;noteExit(p,'Released');toFA(p);p.sal=salaryFor(p);try{agReleased(p);}catch(err){}msg('Sporting Director',`${pname(p)} released`,`${pname(p)} was released. The buyout cost ${eur(c)}.${agentOf(p)?` His agent ${agentOf(p)[0]} will remember this.`:''}`,'fin');save();return null;}
-function extendPlayer(pid,y){if(userNBA()&&typeof nbaExtTerms==='function'&&nbaExtTerms(G.players[pid]))return nbaExtend(pid,y);const p=G.players[pid],d=demand(p);if(p.retAt===G.season)return `${pname(p)} has decided to retire at the end of the season.`;p.extS=G.season;if(moodOf(p)<(agTrait(p)==='loyal'?15:agTrait(p)==='greedy'?32:25)&&persOf(p)!=='pro')return `${pname(p)} is too unhappy to talk about a new deal${agTrait(p)==='greedy'?`, and his agent ${agentOf(p)[0]} wants to test the market`:''}. Speak to him first.`;if(!userNBA()&&wageBill(G.user)-p.sal+d>G.fin.wageBudget)return `His new wage of ${eur(d)} would exceed your wage budget.`;p.sal=d;p.yrs+=2;msg('Sporting Director',`${pname(p)} extended`,`${pname(p)} signed a two-year extension at ${eur(d)} per season.`,'fin');save();return null;}
+function extendPlayer(pid,y,cl){if(userNBA()&&typeof nbaExtTerms==='function'&&nbaExtTerms(G.players[pid]))return nbaExtend(pid,y);const p=G.players[pid],d=demand(p);if(p.retAt===G.season)return `${pname(p)} has decided to retire at the end of the season.`;p.extS=G.season;if(moodOf(p)<(agTrait(p)==='loyal'?15:agTrait(p)==='greedy'?32:25)&&persOf(p)!=='pro')return `${pname(p)} is too unhappy to talk about a new deal${agTrait(p)==='greedy'?`, and his agent ${agentOf(p)[0]} wants to test the market`:''}. Speak to him first.`;const E=extTerms(p,cl),w=E.wage;if(!userNBA()&&wageBill(G.user)-p.sal+w>G.fin.wageBudget)return `His new wage of ${eur(w)} would exceed your wage budget.`;p.sal=w;p.yrs+=2;if(!userNBA())p.clause=E.clause;msg('Sporting Director',`${pname(p)} extended`,`${pname(p)} signed a two-year extension at ${eur(w)} per season. ${userNBA()?'':E.clause?`His release clause is ${eur(E.clause)}.`:'His contract has no release clause.'}`,'fin');save();return null;}
 
 
 
@@ -7257,11 +7257,19 @@ const clauseFree=t=>!t||isNBA(t)||t.dom==='GL'||t.dom==='NCAA';
 function clauseOf(p){if(!p||p.tid==null||p.loan||p.prospect)return null;const t=G.teams[p.tid];if(clauseFree(t))return null;
   if(p.clause===undefined&&p.tid!==G.user){const h=strHash(pname(p));p.clause=h%4===0?r10k(Math.max(100000,askPrice0(p)*(1.2+(h%5)*.1))):null;}return p.clause||null;}
 const clauseFor=p=>r10k(Math.max(100000,value(p)*1.5));
+// a clause far below what the player is now worth: clubs can pay it (clauseTick); the squad and profile warn about it
+const clauseRisk=p=>!!(p&&p.clause&&p.tid===G.user&&!p.loan&&value(p)>=p.clause*.7);
+// contract extension terms (player request: an extension was one click and silently kept an old, cheap clause)
+// keep the clause: 7% lower wage, as when signing with a clause; raise it to 1.5x his value: 4% lower; remove it: full wage
+function extTerms(p,cl){const d=demand(p),has=!!p.clause&&!userNBA();if(userNBA())cl='none';cl=cl||(has?'keep':'none');
+  const k={keep:.93,raise:.96,drop:1,none:1,add:.93}[cl]||1,clause=cl==='keep'?p.clause:cl==='raise'||cl==='add'?clauseFor(p):null;
+  return {cl,wage:k===1?d:r5k(d*k),clause};}
 function ptOpenAt(pid,fee,line){const n=ptStart(pid),p=G.players[pid];n.over=false;n.log=[{sys:1,t:line}];n.club.agreed=fee;n.club.fee=fee;n.club.untouchable=false;ptPlayerStage(n);return n;}
 function clauseTick(){if(G.phase!=='reg'||userNBA())return;const me=G.teams[G.user];
-  for(const p of roster(G.user)){if(!p.clause||p.loan||me.order.length<=10||p.newAt===G.season)continue;if(value(p)<p.clause*.7||Math.random()>.006)continue;
+  for(const p of roster(G.user)){if(p.clause&&clauseRisk(p)&&p.clW!==G.season){p.clW=G.season;msg('Sporting Director',`${pname(p)}'s release clause is too low`,`${pname(p)}'s release clause of ${eur(p.clause)} is now too low for his value (about ${eur(value(p))}). Any club can pay it and we cannot stop the move. Offer him a contract extension to raise or remove the clause.`,'fin');}
+    if(!p.clause||p.loan||me.order.length<=10||p.newAt===G.season)continue;if(value(p)<p.clause*.7||Math.random()>.006)continue;
     const b=shuffle(G.teams.filter(t=>t.id!==G.user&&!clauseFree(t)&&t.dom!=='GONE'&&t.dom!=='FOUND'&&!t.bankrupt&&t.order.length<18&&t.rep>=me.rep-3&&teamFinState(t.id)==='ok'&&p.o>=teamLevel(t)-3))[0];if(!b)continue;
-    const fee=p.clause;p.clause=null;noteExit(p,`Release clause · ${eur(fee)}`);leave(p);join(p,b);markNew(p,b);b.order=autoOrder(b.order);me.order=autoOrder(me.order);G.fin.bal+=fee;G.fin.season.tin+=fee;if(b.fin)b.fin.bal-=fee;
+    const fee=p.clause,five=me.order.slice(0,5),st=five.includes(p.id);p.clause=null;noteExit(p,`Release clause · ${eur(fee)}`);leave(p);join(p,b);markNew(p,b);b.order=autoOrder(b.order);me.order=autoOrder(me.order);(G.clGone=G.clGone||[]).push({pid:p.id,tid:b.id,fee,st,rep:st?me.order.slice(0,5).find(i=>!five.includes(i))||null:null});G.fin.bal+=fee;G.fin.season.tin+=fee;if(b.fin)b.fin.bal-=fee;
     msg('Sporting Director',`${b.name} trigger the clause of ${pname(p)}`,`${b.name} paid the release clause of ${eur(fee)} for ${pname(p)}. We cannot stop the move.`,'fin');news(`${pname(p)} joins ${b.name}`,`${b.name} triggered the ${eur(fee)} release clause of ${pname(p)}.`);}}
 // sell-on: when the user sells a player up to 24 he can give up 10% of the fee for 20% of the next transfer. Such talents move on over the
 // summer when they have outgrown their club.
