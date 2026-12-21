@@ -7403,7 +7403,7 @@ function shortTick(){if(!G||!G.teams)return;
   const T=G.trial;if(T)T.n=(T.n||0)+1;if(T&&(G.day>T.day||T.n>=1)){G.trial=null;const p=G.players[T.pid];if(!p)return;
     if(p.tid!=null){msg('Assistant Coach',`${pname(p)} has signed elsewhere`,`${pname(p)} signed for ${G.teams[p.tid].name} before his trial with us was over.`,'staff');return;}
     const me=G.teams[G.user],role=loanRole(me,p),liked=role!=='Reserve'&&Math.random()<.75,fit=p.energy>=80?'in good shape':'not fully fit';
-    if(liked)p.tdisc={s:G.season,t:G.user};
+    if(liked)p.tdisc={s:G.season,t:G.user};p.tres={s:G.season,r:liked?'liked':'no'};
     msg('Assistant Coach',`Trial report: ${pname(p)}`,`${pname(p)} (${p.pos}, ${p.age}) is ${fit}. Current level OVR ${p.o}, potential ${p.pot}; with us he would be a ${role.toLowerCase()} player. ${liked?`He enjoyed the week and would sign for about 10% less (${eur(demand(p))} per season).`:'He was not convinced by the role we could offer him.'}`,'staff');}}
 
 /* ===================== Save ===================== */

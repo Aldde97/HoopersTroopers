@@ -650,6 +650,15 @@ function toBlk(p){if(p.tid!==G.user||!(p.opts||[]).some(o=>o[1]==='TO'&&o[0]===G
 // Compare sits with the other profile actions (added in the action row below, for every player)
 function profileHTML(p){return profileHTML0(p);}
 const eeBanner=p=>p.prospect&&p.ee?`<p style="margin:0"><span class="pill k">NBA Draft</span> ${p.eeAuto?'Automatically eligible for':'Declared for'} the ${p.prospect} NBA Draft${p.eeAuto?'':' \u00b7 can withdraw until mid June'}</p>`:p.nbaR&&G.teams[p.nbaR.tid]?`<p style="margin:0"><span class="pill k">NBA rights</span> ${esc(G.teams[p.nbaR.tid].name)} \u00b7 #${p.nbaR.slot} in the ${p.nbaR.y} draft</p>`:'';
+// why the trial button is grey, and what the trial showed (player request: "trials are broken" - the button greyed out without a reason)
+function trialNote(p){if(p.tid!=null||p.ntOnly||userNBA()||G.phase!=='reg')return '';
+  if(G.trial&&G.trial.pid===p.id)return `<p class="trn"><span class="pill b">On trial</span>Trains with us until the next game day. The Assistant Coach reports back after it.</p>`;
+  if(p.trial===G.season){const r=p.tres&&p.tres.s===G.season?p.tres.r:null;
+    if(r==='liked')return `<p class="trn"><span class="pill g">Trial: liked it</span>Would sign for about 10% less: ${eur(demand(p))} per season.</p>`;
+    if(r==='no')return `<p class="trn"><span class="pill r">Trial: not convinced</span>He did not like the role we could offer him.</p>`;
+    return `<p class="trn"><span class="pill y">Trial done</span>He already had a trial with us this season.</p>`;}
+  if(G.trial){const q=G.players[G.trial.pid];return `<p class="trn"><span class="pill y">One at a time</span>${esc(q?pname(q):'Another player')} is on trial until the next game day.</p>`;}
+  return '';}
 function profileHTML0(p){
   const mine=p.tid===G.user,t=p.tid!=null?G.teams[p.tid]:null,SS=statsShown(p),s=SS.s;
   const bar=k=>{const v=attrEst(p,k);return `<div class="att"><span>${ATTRN[k]}</span><div class="ab"><i style="width:${v}%;background:${v>=80?'var(--g)':v>=65?'var(--or)':'#b8bec6'}"></i></div><b>${know(p)>=75?v:'~'+v}</b></div>`;};
@@ -663,7 +672,7 @@ function profileHTML0(p){
   else if(justJoined(p))acts=`<p class="mut" style="margin-top:10px">${esc(JUST_TXT(p))}</p>`;
   else if(userNBA()&&p.tid!=null&&isNBA(G.teams[p.tid])&&p.tid!==G.user)acts=`<div class="btns"><button class="btn sm p" data-act="trade:${p.id}">Propose trade</button></div>`;
   else if(p.yth!=null&&p.yth!==G.user)acts=`<p class='mut' style='font-size:13px'>An academy prospect of ${esc(G.teams[p.yth].name)}: he cannot sign for another club before he turns 18.</p>`;
-  else if(G.phase==='reg')acts=`${p.tid==null?faInfo(p):''}<div class="btns">${p.ntOnly?`<span class="pill">Plays for ${esc(p.ntClub||'')} \u00b7 league not in the game, not available</span>`:`<button class="btn sm p" data-act="offer:${p.id}">${p.tid==null?'Offer contract':'Make transfer offer'}</button>`}${p.tid!=null&&loanEntry(p.id)?`<button class="btn sm" data-act="loanin:${p.id}">Request loan</button>`:''}${p.tid==null&&!p.ntOnly&&!userNBA()?`<button class="btn sm" data-act="trial:${p.id}" ${G.trial||p.trial===G.season?'disabled':''}>${G.trial&&G.trial.pid===p.id?'On trial':'Invite to trial'}</button>`:''}</div>`;
+  else if(G.phase==='reg')acts=`${p.tid==null?faInfo(p):''}<div class="btns">${p.ntOnly?`<span class="pill">Plays for ${esc(p.ntClub||'')} \u00b7 league not in the game, not available</span>`:`<button class="btn sm p" data-act="offer:${p.id}">${p.tid==null?'Offer contract':'Make transfer offer'}</button>`}${p.tid!=null&&loanEntry(p.id)?`<button class="btn sm" data-act="loanin:${p.id}">Request loan</button>`:''}${p.tid==null&&!p.ntOnly&&!userNBA()?`<button class="btn sm" data-act="trial:${p.id}" ${G.trial||p.trial===G.season?'disabled':''}>${G.trial&&G.trial.pid===p.id?'On trial':'Invite to trial'}</button>`:''}</div>${trialNote(p)}`;
   const collegeAndDraft = ncBanner(p) + eeBanner(p);
   return `<section class="card"><div class="prof-h"><div class="avatar ph">${avatarIn(p,p.tid!=null?p.no:'\u2013')}</div><div style="min-width:0;flex:1"><h3>${esc(pname(p))}</h3><p>${POSN[p.pos]} \u00b7 ${p.age} years \u00b7 ${ht(p.ht)} \u00b7 ${p.nat}</p><p>${t?esc(t.name)+' \u00b7 #'+p.no:p.loan&&p.loan.dev&&G.teams[p.loan.from]?esc(G.teams[p.loan.from].name)+' \u00b7 #'+p.loan.no+(p.loan.gl?' \u00b7 G League':' \u00b7 on loan'):p.ntOnly?esc(p.ntClub||'')+' \u00b7 national team only':'Free agent'}</p>${photoCredit(p)}</div><div class="big">${ovrTxt(p)}<small>OVR \u00b7 POT ${potTxt(p)}</small></div></div>
   ${collegeAndDraft ? `<div class="sec">${collegeAndDraft}</div>` : ''}
