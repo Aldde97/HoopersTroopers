@@ -3050,6 +3050,12 @@ const isBihK=k=>k==='bih'||k==='bihpo';
 const isNlK=k=>k==='nl'||k==='nlpo';
 const isNatK=k=>isKlsK(k)||isBihK(k)||isNlK(k);
 
+// game log (player request): every game of the season for the user's players and his players out on loan, one compact row
+// each: [day, competition tag, opponent, home, our score, their score, min, pts, reb, ast, stl, blk, to, fgm, fga, tpm, tpa, ftm, fta].
+// Only these players, so saves stay small; last season's log is dropped at the next season's first game.
+const gmTag=f=>f.kind==='pok'||f.cup?'Cup':isFecK(f.kind)?'FEC':isBclK(f.kind)?'BCL':isEcK(f.kind)?'EC':isNlK(f.kind)?(f.lg||'League'):isBihK(f.kind)?'BIH':isKlsK(f.kind)?'KLS':isD2K(f.kind)?'ABA2':isDomK(f.kind)?'ABA':'EL';
+function gmLog(p,m,s,b,f){const o=m.s[0]===s?m.s[1]:m.s[0];if(!p.gm||p.gm.s!==G.season)p.gm={s:G.season,r:[]};
+  p.gm.r.push([G.day,gmTag(f),o.tid,s.home&&!m.neutral?1:0,s.pts,o.pts,Math.round(b.sec/60),b.pts,b.reb,b.ast,b.stl,b.blk,b.to,b.fgm,b.fga,b.tpm,b.tpa,b.ftm,b.fta]);}
 function applyResult(m,f){
   const [h,a]=m.s,hw=h.pts>a.pts,th=G.teams[h.tid],ta=G.teams[a.tid];
   if(m.kind!=='pre'){aiRoom(th,hw);aiRoom(ta,!hw);th.vd=m.s[0].vday!=null?m.s[0].vday:G.day;ta.vd=m.s[1].vday!=null?m.s[1].vday:G.day;injTickTeam(th);injTickTeam(ta);}
@@ -3067,6 +3073,7 @@ function applyResult(m,f){
   if(m.kind!=='pre')for(const s of m.s)for(const id of G.teams[s.tid].order){const q=G.players[id];if(!q)continue;q.dvt=(q.dvt||0)+1;const bx=s.box[id];if(bx&&bx.sec>0){q.dvm=(q.dvm||0)+bx.sec/60;if(G.teams[s.tid].dom==='NCAA')q.cgp=(q.cgp||0)+1;}}
   for(const s of m.s)for(const p of s.ord){const b=s.box[p.id];if(b.sec<=0)continue;
     const st=f.kind==='pok'?(p.pst||(p.pst=blank())):(isEcK(f.kind)||isBclK(f.kind)||isFecK(f.kind))?(p.est||(p.est=blank())):isNatK(f.kind)?(p.kst||(p.kst=blank())):isDomK(f.kind)?(p.dst||(p.dst=blank())):p.st;for(const k in b)st[k]+=b[k];st.gp++;
+    if(p.tid===G.user||(p.loan&&p.loan.from===G.user))try{gmLog(p,m,s,b,f);}catch(e){}
     // a player loaned out by the user: his games at the other club, whatever competition they are in
     if(p.loan&&p.loan.from===G.user&&!p.loan.dev){const l=p.lst||(p.lst=blank());for(const k in b)l[k]+=b[k];l.gp++;}
     const e0=p.energy,mn=b.sec/60;p.energy=clamp(p.energy-mn*.6*(s.fk||1),25,100);p.ld=p.ld==null?mn:p.ld*.75+mn*.25;
