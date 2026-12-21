@@ -695,7 +695,7 @@ const NUMS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,19,20,21,22,23,24,25,30,31,
 function join(p,t){if(t&&t.ntTemp){p.tid=null;if(G.fa&&!G.fa.includes(p.id))G.fa.push(p.id);return;}if(t.dom==='NCAA'&&p.portal){if(p.elig)p.yrs=p.elig;delete p.elig;delete p.portal;}p.tid=t.id;const used=new Set(t.order.map(id=>G.players[id].no));const free=NUMS.filter(n=>!used.has(n));p.no=free.length?pick(free):rnd(50,99);t.order.push(p.id);p.energy=Math.max(p.energy,80);}
 function leave(p){if(p.tid==null)return;try{carSplit(p,p.tid);}catch(e){}const t=G.teams[p.tid];t.order=t.order.filter(i=>i!==p.id);p.tid=null;G.listed=G.listed.filter(i=>i!==p.id);}
 // players who left the user's club, newest first: where they went is read live from the player (shown in the Squad tab)
-function noteExit(p,how,season){if(!G)return;G.exp=(G.exp||[]).filter(e=>e.id!==p.id);G.exp.unshift({id:p.id,name:pname(p),pos:p.pos,season:season||seasonStr(),how,club:G.teams[G.user]?G.teams[G.user].name:''});if(G.exp.length>60)G.exp.length=60;}
+function noteExit(p,how,season){if(!G)return;try{follow(p,'former');}catch(e){}G.exp=(G.exp||[]).filter(e=>e.id!==p.id);G.exp.unshift({id:p.id,name:pname(p),pos:p.pos,season:season||seasonStr(),how,club:G.teams[G.user]?G.teams[G.user].name:''});if(G.exp.length>60)G.exp.length=60;}
 // a player who just joined a club cannot be bought from it until next season
 const nbaLocked=p=>(p&&p.tid!=null&&isNBA(G.teams[p.tid])&&!isNBA(G.teams[G.user]))||!!colLock(p);
 const NBA_TXT=p=>colLock(p)||`${pname(p)} is under an NBA contract with the ${G.teams[p.tid].name}. NBA teams do not sell players to European clubs; you can only sign him when he becomes a free agent.`;
@@ -2727,7 +2727,7 @@ function pTopicLine(p,topic,good,ctx){
     :(T.focus==='perimeter'&&p.a.sht<68?`You shoot a lot of threes, that's not really my game.`:T.focus==='inside'&&p.a.ins<68?`You play through the post. I'm not sure that suits me.`:`I don't really see how I'd fit into your system.`);
 }
 function sellerMood(t,p){const top=roster(t.id).slice().sort((a,b)=>b.o-a.o);return {best:top[0]&&top[0].id===p.id,top3:top.slice(0,3).includes(p),fin:teamFinState(t.id)};}
-function ptStart(pid){
+function ptStart(pid){try{follow(G.players[pid],'talks');}catch(e){}
   const p=G.players[pid],me=G.teams[G.user];
   const n={pid,stage:p.tid==null?'player':'club',log:[],over:false,deal:null,yrs:2,used:[],rival:null,cred:0};
   if(userNBA()&&p.nfa){const b=nbaBestOffer(p);if(b){n.rival={tid:b.tid,wage:b.sal};n.log.push({sys:1,t:`${p.nfa.rfa&&p.nfa.from!==G.user?'Restricted free agent: the '+G.teams[p.nfa.from].name+' can match any offer sheet. ':''}The ${G.teams[b.tid].name} have offered ${eur(b.sal)} a season. Beat it or he signs there.`});}}
@@ -3121,7 +3121,7 @@ function nbaCal(d0){if(!G||!userNBA()||!G.nl||!G.nl.NBA||preOn())return;const L=
   else if(L.phase==='done')d=263;
   if(d!=null)G.day=Math.max(d0+1,d);}
 
-function simStep(um){if(typeof pwOpen==='function'&&pwOpen()){while(pwOpen())pwDay();}if(G&&!G.sacked&&G.teams[G.user]&&!seasonOver()&&G.teams[G.user].order.length<5&&typeof fillRoster==='function')fillRoster();const d0=G?G.day:0;const r=simStep0(um);try{if(G&&G.nid-(G.ddN||0)>150)dedupePlayers();}catch(e){}try{apTick();}catch(e){console.error('AP poll',e);}try{if(seasonOver())dpEnsure();}catch(e){console.error('draft return',e);}try{rcTick();}catch(e){console.error('recruiting',e);}try{nbaCal(d0);}catch(e){}try{nlCoachTick();boardMidTick();awExp();scoutWork();if(G.day>=92&&!preOn())retPlan();}catch(e){}if(G&&G.teams[G.user])recoverTo(G.teams[G.user],G.day);shortTick();faTick();faBidTick();clauseTick();ddTick();watchTick();moodTick();roleDev();derbyTick();hypeTick();tenTick();pdTick();eeTick();fanTick();scoutTick();contractTick();midJobTick();try{staffPoachTick();}catch(err){console.error(err);}try{treqTick();}catch(err){console.error(err);}try{rumourTick();}catch(err){console.error(err);}try{feedTick();}catch(err){console.error(err);}pokTick();try{ntTick();}catch(e){}try{nbaAllStarTick();}catch(e){}try{waivTick();}catch(e){}try{nbaHomeTick();nbaAIExtTick();}catch(e){}return r;}
+function simStep(um){if(typeof pwOpen==='function'&&pwOpen()){while(pwOpen())pwDay();}if(G&&!G.sacked&&G.teams[G.user]&&!seasonOver()&&G.teams[G.user].order.length<5&&typeof fillRoster==='function')fillRoster();const d0=G?G.day:0;const r=simStep0(um);try{if(G&&G.nid-(G.ddN||0)>150)dedupePlayers();}catch(e){}try{apTick();}catch(e){console.error('AP poll',e);}try{if(seasonOver())dpEnsure();}catch(e){console.error('draft return',e);}try{rcTick();}catch(e){console.error('recruiting',e);}try{nbaCal(d0);}catch(e){}try{nlCoachTick();boardMidTick();awExp();scoutWork();if(G.day>=92&&!preOn())retPlan();}catch(e){}if(G&&G.teams[G.user])recoverTo(G.teams[G.user],G.day);shortTick();faTick();faBidTick();clauseTick();ddTick();watchTick();try{followTick();}catch(e){}moodTick();roleDev();derbyTick();hypeTick();tenTick();pdTick();eeTick();fanTick();scoutTick();contractTick();midJobTick();try{staffPoachTick();}catch(err){console.error(err);}try{treqTick();}catch(err){console.error(err);}try{rumourTick();}catch(err){console.error(err);}try{feedTick();}catch(err){console.error(err);}pokTick();try{ntTick();}catch(e){}try{nbaAllStarTick();}catch(e){}try{waivTick();}catch(e){}try{nbaHomeTick();nbaAIExtTick();}catch(e){}return r;}
 function simStep0(um){
   if(preOn())return preStep(um);
   if(pokUserDue())return pokStep(um);
@@ -7298,6 +7298,18 @@ function ddTick(){if(userNBA()||isCol(G.teams[G.user]))return;
     msg(b.name,`Last-minute bid for ${pname(p)}`,`${b.name} want ${pname(p)} before the window closes and offer ${eur(fee)}.`,'offer',{pid:p.id,tid:b.id,fee});});}
 // watchlist
 function watchToggle(pid){G.watch=G.watch||{};const p=G.players[pid];if(!p)return;if(G.watch[pid])delete G.watch[pid];else G.watch[pid]={tid:p.tid,dem:p.tid==null?demand(p):0};save();}
+// players the user showed interest in (contract talks, a trial, former players): the Chief Scout reports when they sign
+// somewhere, NBA included (player request: a player was gone to the NBA without any message). Kept for two seasons; the
+// watchlist has its own messages. t '?' = he is still leaving our club, his next club is taken in silently.
+function follow(p,k){if(!G||!p||(p.tid===G.user&&k!=='former'))return;const F=G.flw||(G.flw={}),o=F[p.id];
+  F[p.id]={t:k==='former'?'?':o?o.t:p.tid,s:G.season,k:o&&o.k==='former'?'former':k};}
+function followTick(){const F=G.flw;if(!F)return;for(const id of Object.keys(F)){const e=F[id],p=G.players[id];
+  if(!p||G.season-e.s>1||(p.tid===G.user&&e.t!=='?')){delete F[id];continue;}
+  if(e.t==='?'){if(p.tid!==G.user)e.t=p.tid;continue;}
+  if(p.tid===e.t)continue;e.t=p.tid;if(G.watch&&G.watch[id])continue;
+  const why={talks:'whom we talked to about a contract',trial:'who had a trial with us',former:'who played for us'}[e.k]||'whom we followed';
+  if(p.tid==null)msg('Chief Scout',`${pname(p)} is a free agent`,`${pname(p)}, ${why}, is now without a club. He asks for ${eur(demand(p))} per season.`,'fin');
+  else{const t=G.teams[p.tid];msg('Chief Scout',`${pname(p)} signed for ${t.name}`,`${pname(p)}, ${why}, has joined ${t.name}${isNBA(t)?' in the NBA':''}.`,'fin');}}}
 function watchTick(){if(!G.watch)return;for(const id of Object.keys(G.watch)){const w=G.watch[id],p=G.players[id];if(!p||p.tid===G.user){delete G.watch[id];continue;}
   if(p.tid!==w.tid){if(p.tid==null)msg('Chief Scout',`${pname(p)} is a free agent`,`${pname(p)} from your watchlist is now without a club and asks for ${eur(demand(p))} per season.`,'fin');else msg('Chief Scout',`${pname(p)} signed for ${G.teams[p.tid].name}`,`${pname(p)} from your watchlist has joined ${G.teams[p.tid].name}.`,'fin');w.tid=p.tid;w.dem=p.tid==null?demand(p):0;continue;}
   if(p.tid==null&&!p.nfa){const d=demand(p);if(d<=w.dem*.93){msg('Chief Scout',`${pname(p)} asks for less`,`${pname(p)} from your watchlist has lowered his demand to ${eur(d)} per season.`,'fin');w.dem=d;}else if(d>w.dem)w.dem=d;}}}
@@ -7407,7 +7419,7 @@ function shortKeep(pid,yrs){const p=G.players[pid];if(!p||!p.short||p.tid!==G.us
 // Other clubs can still sign him in the meantime.
 function startTrial(pid){const p=G.players[pid];if(!p||p.tid!=null)return 'Only free agents can come for a trial.';if(userNBA())return 'NBA teams hold workouts during the draft and free agency.';
   if(G.trial)return `${pname(G.players[G.trial.pid])} is already on trial with us.`;if(p.trial===G.season)return `${pname(p)} already had a trial with us this season.`;
-  G.trial={pid,day:G.day};p.trial=G.season;msg('Assistant Coach',`${pname(p)} on trial`,`${pname(p)} trains with us until the next game day. We will report back after that.`,'staff');save();return null;}
+  G.trial={pid,day:G.day};p.trial=G.season;follow(p,'trial');msg('Assistant Coach',`${pname(p)} on trial`,`${pname(p)} trains with us until the next game day. We will report back after that.`,'staff');save();return null;}
 function shortTick(){if(!G||!G.teams)return;
   for(const p of roster(G.user)){const s=p.short;if(!s)continue;let why=null;
     if(s.k==='mo'&&G.day>=s.until)why='His one-month contract has ended.';

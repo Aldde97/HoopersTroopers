@@ -71,7 +71,7 @@ function topbId(){const nt=typeof ntMode==='function'&&ntMode();let mark,name,su
 function topbTools(){const nt=typeof ntMode==='function'&&ntMode(),J=G&&G.nt&&G.nt.job;let sw='';
   if(nt)sw=`<button class="topb-b topb-sw" data-act="ntmode" title="Back to club">${crest(G.teams[G.user])}<span>Club</span></button>`;
   else if(J)sw=`<button class="topb-b topb-sw" data-act="ntmode" title="National team">${ntFlag(J.c,30)}<span>Nat. team</span></button>`;
-  return `<div class="topb-tl">${sw}<button class="topb-b" data-act="settings" title="Settings" aria-label="Settings">${iIc('gear')}</button><button class="topb-b" data-act="savegame" title="Saved automatically" aria-label="Saved automatically, open your careers">${IC.save}</button></div>`;}
+  return `<div class="topb-tl">${sw}<button class="topb-b" data-act="gsopen" title="Search players and clubs" aria-label="Search players and clubs">${iIc('find')}</button><button class="topb-b" data-act="settings" title="Settings" aria-label="Settings">${iIc('gear')}</button><button class="topb-b" data-act="savegame" title="Saved automatically" aria-label="Saved automatically, open your careers">${IC.save}</button></div>`;}
 /* ---------- settings (kept in this browser, apart from the saved career) ---------- */
 var BMSET=(()=>{const d={txt:1,speed:1,snd:0,cur:'',autoRot:1};try{const s=JSON.parse(localStorage.getItem('bm-settings-v1')||'{}');for(const k in d)if(s[k]!=null)d[k]=s[k];}catch(e){}return d;})();
 function setSave(){try{localStorage.setItem('bm-settings-v1',JSON.stringify(BMSET));}catch(e){}}
@@ -416,6 +416,7 @@ function standingsCard(){const U=G.user,f=userFx(),k=f?f.kind:null;
 const myInbox=()=>ntMode()?G.inbox.filter(m=>m.type==='nt'):G.inbox.filter(m=>!ibWorld(m));
 function inboxCard(){const ms=myInbox().slice(0,window.innerWidth<=700?3:5);return card('Inbox',ms.map(msgRow).join('')||`<div class="empty"><p class="mut">${ntMode()?'No national team messages yet.':'No messages.'}</p></div>`,lnk('tab:inbox',`${myInbox().filter(m=>!m.read).length} new`));}
 const II={
+  find:'<circle cx="10.5" cy="10.5" r="6.3"/><path d="M15.2 15.2L20.5 20.5"/>',
   swap:'<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',
   coin:'<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.6-.9-1.6-1.4-2.8-1.4-1.7 0-2.9.9-2.9 2.1 0 2.9 5.9 1.4 5.9 4.2 0 1.2-1.3 2.1-3 2.1-1.300 0-2.400-.5-3-1.400M12 6v1.800M12 16.200V18"/>',
   doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
@@ -5227,3 +5228,24 @@ ACT.rlgo=k=>{UI.modal=null;UI.view='main';UI.tab='comp';UI.comp=k;UI.rlv=true;re
 /* The final whistle screen keeps the date of the game just played; the result is already recorded, so the calendar has moved on. */
 function hdrDate(){return `<b>${dateStr()}</b><span>${stepLabel()} \u00b7 ${seasonStr()}</span>`;}
 function liveHdr(){const M=UI.match;return UI.view==='match'&&M&&M.applied&&M.hdr?M.hdr:hdrDate();}
+
+// search from every screen (player request: no way to find a player by name once he had moved, e.g. to the NBA)
+function gsHits(q){const nz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),n=nz(q).trim();if(n.length<2)return {ps:[],ts:[]};
+  const ps=Object.values(G.players).filter(p=>p.yth==null&&!p.ntOnly&&nz(pname(p)).includes(n)).sort((a,b)=>b.o-a.o).slice(0,15);
+  const ts=G.teams.filter(t=>t.dom!=='GONE'&&t.dom!=='FOUND'&&(nz(t.name).includes(n)||nz(t.short)===n)).slice(0,5);return {ps,ts};}
+function gsModalHTML(){const q=UI.gsQ||'',H=gsHits(q),short=q.trim().length<2;
+  const pr=p=>{const t=p.tid!=null?G.teams[p.tid]:null;return `<button class="gs-r" data-act="prof:${p.id}"><span class="avatar ph gs-av">${avatarIn(p,p.no)}</span><span class="gs-n"><b>${esc(pname(p))}</b><small>${p.pos} \u00b7 ${p.age} yrs</small></span><span class="gs-c">${t?`<span class="gs-cr s">${crest(t)}</span><span class="gs-cn">${esc(t.short||t.name)}</span>${isNBA(t)?'<i class="gs-nba">NBA</i>':''}`:'<span class="mut">Free agent</span>'}</span>${ovb(ovrEst(p))}</button>`;};
+  const tr=t=>`<button class="gs-r" data-act="club:${t.id}"><span class="gs-cr">${crest(t)}</span><span class="gs-n"><b>${esc(t.name)}</b><small>${roster(t.id).length} players</small></span>${isNBA(t)?'<i class="gs-nba">NBA</i>':''}</button>`;
+  return `<div class="ovl" data-act="ovl"><div class="modal gs" role="dialog" aria-modal="true" aria-label="Search"><div class="ch"><h3>Search</h3><button class="lnk" data-act="close">Close \u2715</button></div>
+  <div class="gs-q">${iIc('find')}<input id="gsQ" type="search" placeholder="Player or club name" value="${esc(q)}" autocomplete="off" spellcheck="false"></div>
+  ${short?'<p class="gs-e">Type at least two letters. Every player in the game: clubs, free agents and the NBA.</p>':!H.ps.length&&!H.ts.length?'<p class="gs-e">No player or club found.</p>':''}
+  ${H.ts.length?`<div class="gs-h">Clubs</div>${H.ts.map(tr).join('')}`:''}${H.ps.length?`<div class="gs-h">Players</div>${H.ps.map(pr).join('')}`:''}</div></div>`;}
+{const _mh=modalHTML;modalHTML=function(){const M=UI.modal;if(M&&M.kind==='gs')return gsModalHTML();return _mh.apply(this,arguments);};}
+ACT.gsopen=function(){UI.gsQ='';UI.modal={kind:'gs'};render();setTimeout(()=>{const f=document.getElementById('gsQ');if(f)f.focus();},30);};
+{let T=null;document.addEventListener('input',e=>{if(e.target.id!=='gsQ')return;UI.gsQ=e.target.value;clearTimeout(T);T=setTimeout(()=>{const pos=e.target.selectionStart;render();const f=document.getElementById('gsQ');if(f){f.focus();try{f.setSelectionRange(pos,pos);}catch(x){}}},140);});}
+(()=>{const st=document.createElement('style');st.textContent=`.gs-q{display:flex;align-items:center;gap:10px;margin:12px 16px 6px;padding:0 12px;border:2px solid var(--line);border-radius:6px;background:var(--card)}.gs-q:focus-within{border-color:var(--or)}.gs-q svg{width:20px;height:20px;flex:none;color:var(--mut)}.gs-q input{flex:1;min-width:0;border:0;outline:0;background:none;color:inherit;font:600 16px var(--fb);padding:12px 0}
+.gs-e{padding:6px 16px 16px;color:var(--mut);font-size:13px;margin:0}.gs-h{font:800 11px var(--fd);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);padding:12px 16px 4px}
+.gs-r{display:flex;align-items:center;gap:10px;width:100%;padding:8px 16px;background:none;border:0;border-top:1px solid var(--line);text-align:left;cursor:pointer;color:inherit;font:inherit}.gs-r:hover{background:var(--orS)}
+.gs-av{width:40px!important;height:40px!important;flex:none;box-shadow:none!important}.gs-n{flex:1;min-width:0}.gs-n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gs-n small{color:var(--mut);font-size:12px}
+.gs-c{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;max-width:42%;min-width:0}.gs-cn{overflow:hidden;text-overflow:ellipsis}.gs-cr{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:none}.gs-cr.s{width:20px;height:20px}.gs-cr img,.gs-cr svg,.gs-cr .crest{width:100%!important;height:100%!important;object-fit:contain}
+.gs-nba{font:800 9.5px var(--fd);font-style:normal;letter-spacing:.06em;background:#1d428a;color:#fff;padding:2px 5px;border-radius:3px;flex:none}`;document.head.appendChild(st);})();
