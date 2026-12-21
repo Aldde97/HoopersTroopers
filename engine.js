@@ -693,7 +693,7 @@ function genPlayer(level,pos,nat,age){
 }
 const NUMS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,19,20,21,22,23,24,25,30,31,32,33,35,41,44,45,55,77];
 function join(p,t){if(t&&t.ntTemp){p.tid=null;if(G.fa&&!G.fa.includes(p.id))G.fa.push(p.id);return;}if(t.dom==='NCAA'&&p.portal){if(p.elig)p.yrs=p.elig;delete p.elig;delete p.portal;}p.tid=t.id;const used=new Set(t.order.map(id=>G.players[id].no));const free=NUMS.filter(n=>!used.has(n));p.no=free.length?pick(free):rnd(50,99);t.order.push(p.id);p.energy=Math.max(p.energy,80);}
-function leave(p){if(p.tid==null)return;const t=G.teams[p.tid];t.order=t.order.filter(i=>i!==p.id);p.tid=null;G.listed=G.listed.filter(i=>i!==p.id);}
+function leave(p){if(p.tid==null)return;try{carSplit(p,p.tid);}catch(e){}const t=G.teams[p.tid];t.order=t.order.filter(i=>i!==p.id);p.tid=null;G.listed=G.listed.filter(i=>i!==p.id);}
 // players who left the user's club, newest first: where they went is read live from the player (shown in the Squad tab)
 function noteExit(p,how,season){if(!G)return;G.exp=(G.exp||[]).filter(e=>e.id!==p.id);G.exp.unshift({id:p.id,name:pname(p),pos:p.pos,season:season||seasonStr(),how,club:G.teams[G.user]?G.teams[G.user].name:''});if(G.exp.length>60)G.exp.length=60;}
 // a player who just joined a club cannot be bought from it until next season
@@ -3234,7 +3234,13 @@ function lcap(t){if(!G.lref)lrefEnsure();const c=t.dom||'EL';if(c==='NBA'||c==='
 // career history: one compact row per finished season for every player who played club games:
 // [season, club id (-1 none), games, points, rebounds, assists]; national team games are not included.
 const carSum=p=>{const o={gp:0,pts:0,reb:0,ast:0};for(const k of ['st','dst','est','pst']){const x=p[k];if(x&&x.gp){o.gp+=x.gp;o.pts+=x.pts;o.reb+=x.reb;o.ast+=x.ast;}}return o;};
-function carKeep(p){const c=carSum(p);if(!c.gp)return;const h=p.h||(p.h=[]),S=G.season-1;if(h.length&&h[h.length-1][0]===S)return;h.push([S,p.tid!=null?p.tid:-1,c.gp,c.pts,c.reb,c.ast]);if(h.length>25)h.splice(0,h.length-25);}
+// a player who changes club during the season keeps one row per club (player request: 17 games for us were shown under his new club)
+// p.hs: the finished stints of the season in progress, same row format; the last club gets the rest of the season totals
+const carDone=p=>{const o={gp:0,pts:0,reb:0,ast:0};for(const x of p.hs||[])if(x[0]===G.season){o.gp+=x[2];o.pts+=x[3];o.reb+=x[4];o.ast+=x[5];}return o;};
+function carSplit(p,tid){if(p.hs&&p.hs.some(x=>x[0]!==G.season))p.hs=p.hs.filter(x=>x[0]===G.season);const c=carSum(p),d=carDone(p);if(c.gp-d.gp>0)(p.hs=p.hs||[]).push([G.season,tid,c.gp-d.gp,c.pts-d.pts,c.reb-d.reb,c.ast-d.ast]);}
+function carKeep(p){const c=carSum(p),S=G.season-1,hs=(p.hs||[]).filter(x=>x[0]===S);delete p.hs;if(!c.gp)return;const h=p.h||(p.h=[]);if(h.some(x=>x[0]===S))return;
+  const d={gp:0,pts:0,reb:0,ast:0};for(const x of hs){h.push(x);d.gp+=x[2];d.pts+=x[3];d.reb+=x[4];d.ast+=x[5];}
+  if(c.gp-d.gp>0)h.push([S,p.tid!=null?p.tid:-1,c.gp-d.gp,c.pts-d.pts,c.reb-d.reb,c.ast-d.ast]);if(h.length>25)h.splice(0,h.length-25);}
 function slimPlayers(){for(const p of Object.values(G.players)){for(const k of ['dst','est','kst'])if(p[k]&&!p[k].gp)delete p[k];for(const k of ['fragile','rm','ld','dvm','dvt'])if(p[k]==null||p[k]===0)delete p[k];}}
 
 /* ===================== Finances of domestic AI clubs ===================== */

@@ -4931,7 +4931,8 @@ function exstModalHTML(M){const t=M.tid>=0?G.teams[M.tid]:null,x=t?(t.staff||[])
 
 // career table in the player profile: past seasons (p.h) plus the season in progress, club crest and per-game numbers
 function careerSec(p){const H=(p.h||[]).slice(),c=carSum(p);const rows=H.map(r=>({s:r[0],tid:r[1],gp:r[2],pts:r[3],reb:r[4],ast:r[5]}));
-  if(c.gp)rows.push({s:G.season,tid:p.tid!=null?p.tid:-1,...c,now:1});if(!rows.length)return '';rows.reverse();
+  for(const x of p.hs||[])if(x[0]===G.season)rows.push({s:x[0],tid:x[1],gp:x[2],pts:x[3],reb:x[4],ast:x[5]});
+  {const d=carDone(p),n={gp:c.gp-d.gp,pts:c.pts-d.pts,reb:c.reb-d.reb,ast:c.ast-d.ast};if(n.gp>0)rows.push({s:G.season,tid:p.tid!=null?p.tid:-1,...n,now:1});}if(!rows.length)return '';rows.reverse();
   const f=(v,g)=>(v/g).toFixed(1),lbl=s=>`${s}/${String(s+1).slice(2)}`;
   return `<div class="sec car"><div class="lbl">Career</div><div class="tw"><table class="car-t"><thead><tr><th>Season</th><th>Club</th><th class="n">GP</th><th class="n">PTS</th><th class="n">REB</th><th class="n">AST</th></tr></thead><tbody>${rows.slice(0,15).map(r=>{const t=r.tid>=0?G.teams[r.tid]:null;
     return `<tr${r.now?' class="car-now"':''}><td>${lbl(r.s)}${r.now?' <span class="pill o">Now</span>':''}</td><td><span class="car-c">${t?`<span class="car-cr">${crest(t)}</span><span>${esc(t.short||t.name)}</span>`:'<span class="mut">Free agent</span>'}</span></td><td class="n">${r.gp}</td><td class="n"><b>${f(r.pts,r.gp)}</b></td><td class="n">${f(r.reb,r.gp)}</td><td class="n">${f(r.ast,r.gp)}</td></tr>`;}).join('')}</tbody></table></div><p class="mut" style="margin:6px 0 0;font-size:12px">Per game, club games only${(p.h||[]).length?'':' · past seasons are recorded from now on'}</p></div>`;}
