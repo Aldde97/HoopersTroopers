@@ -2215,6 +2215,8 @@ const BUYTXT=b=>b?(b.type==='ob'?`obligation to buy for ${eur(b.fee)}`:`option t
 // the loan becomes a permanent transfer: the buying club pays the fee and takes over the contract (at least two more years)
 function loanConvert(p){const L=p.loan,b=L&&L.buy;if(!b)return;const buyer=L.in?G.user:L.to,seller=L.in?L.from:G.user,S=G.teams[seller],B=G.teams[buyer];
   delete p.loan;p.yrs=Math.max(2,p.yrs||1);delete p.lst;
+  // the old club's release clause does not come with him (player report): a clause only exists if the user agrees one
+  if(buyer===G.user)p.clause=null;
   if(buyer===G.user){G.fin.bal-=b.fee;G.fin.season.tout+=b.fee;if(S&&S.fin)S.fin.bal+=b.fee;}else{G.fin.bal+=b.fee;G.fin.season.tin+=b.fee;if(B&&B.fin)B.fin.bal-=b.fee;noteExit(p,`Sold \u00b7 ${eur(b.fee)}`);markNew(p,B);}
   if(p.tid!==buyer){leave(p);join(p,B);}B.order=autoOrder(B.order);}
 function exerciseOption(pid){const p=G.players[pid],L=p&&p.loan;if(!L||!L.in||!L.buy||L.buy.type!=='opt')return 'There is no option to buy for him.';
