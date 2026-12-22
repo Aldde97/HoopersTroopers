@@ -692,7 +692,10 @@ function genPlayer(level,pos,nat,age){
   G.players[p.id]=p;return p;
 }
 const NUMS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,19,20,21,22,23,24,25,30,31,32,33,35,41,44,45,55,77];
-function join(p,t){if(t&&t.ntTemp){p.tid=null;if(G.fa&&!G.fa.includes(p.id))G.fa.push(p.id);return;}if(t.dom==='NCAA'&&p.portal){if(p.elig)p.yrs=p.elig;delete p.elig;delete p.portal;}p.tid=t.id;const used=new Set(t.order.map(id=>G.players[id].no));const free=NUMS.filter(n=>!used.has(n));p.no=free.length?pick(free):rnd(50,99);t.order.push(p.id);p.energy=Math.max(p.energy,80);}
+function join(p,t){if(t&&t.ntTemp){p.tid=null;if(G.fa&&!G.fa.includes(p.id))G.fa.push(p.id);return;}
+  // a player is only ever in one squad list (player report: a signed player stayed in the user's squad after moving on)
+  if(p.tid!=null&&p.tid!==t.id&&G.teams[p.tid])G.teams[p.tid].order=G.teams[p.tid].order.filter(i=>i!==p.id);if(G.fa)G.fa=G.fa.filter(i=>i!==p.id);if(t.dom==='NCAA'&&p.portal){if(p.elig)p.yrs=p.elig;delete p.elig;delete p.portal;}p.tid=t.id;const used=new Set(t.order.map(id=>G.players[id].no));const free=NUMS.filter(n=>!used.has(n));p.no=free.length?pick(free):rnd(50,99);t.order.push(p.id);p.energy=Math.max(p.energy,80);}
+function rosterHeal(){if(!G||!G.teams)return 0;let n=0;for(const t of G.teams){if(!t||!t.order)continue;const seen=new Set(),o=t.order.filter(i=>{const p=G.players[i];if(!p||p.tid!==t.id||seen.has(i))return false;seen.add(i);return true;});if(o.length!==t.order.length){n+=t.order.length-o.length;t.order=o;}}return n;}
 function leave(p){if(p.tid==null)return;try{carSplit(p,p.tid);}catch(e){}const t=G.teams[p.tid];t.order=t.order.filter(i=>i!==p.id);p.tid=null;G.listed=G.listed.filter(i=>i!==p.id);}
 // players who left the user's club, newest first: where they went is read live from the player (shown in the Squad tab)
 function noteExit(p,how,season){if(!G)return;try{follow(p,'former');}catch(e){}G.exp=(G.exp||[]).filter(e=>e.id!==p.id);G.exp.unshift({id:p.id,name:pname(p),pos:p.pos,season:season||seasonStr(),how,club:G.teams[G.user]?G.teams[G.user].name:''});if(G.exp.length>60)G.exp.length=60;}
@@ -2296,7 +2299,7 @@ function nwSnap(subj,body){const r=/^(.+?) (?:signs for|joins|transfers to) (.+)
 // summer moves come as one round-up instead of a hundred messages
 function newsFlush(){const L=G.ndg;G.ndg=null;if(!L||!L.length)return;msg('EuroLeague News',`Summer round-up \u00b7 ${L.length} moves`,`${L.slice(0,80).join('. ')}${L.length>80?`. And ${L.length-80} more.`:'.'}`,'board');}
 function ensureFinance(){
-  if(!G.teams.length)return;
+  if(!G.teams.length)return;rosterHeal();
   for(const t of ELT()){
     if(t.owner==null)t.owner=OWNER[t.short]??.5;
     if(t.state==null)t.state=!!STATEBACK[t.short];
@@ -3130,7 +3133,7 @@ function nbaCal(d0){if(!G||!userNBA()||!G.nl||!G.nl.NBA||preOn())return;const L=
   else if(L.phase==='done')d=263;
   if(d!=null)G.day=Math.max(d0+1,d);}
 
-function simStep(um){if(typeof pwOpen==='function'&&pwOpen()){while(pwOpen())pwDay();}if(G&&!G.sacked&&G.teams[G.user]&&!seasonOver()&&G.teams[G.user].order.length<5&&typeof fillRoster==='function')fillRoster();const d0=G?G.day:0;const r=simStep0(um);try{if(G&&G.nid-(G.ddN||0)>150)dedupePlayers();}catch(e){}try{apTick();}catch(e){console.error('AP poll',e);}try{if(seasonOver())dpEnsure();}catch(e){console.error('draft return',e);}try{rcTick();}catch(e){console.error('recruiting',e);}try{nbaCal(d0);}catch(e){}try{nlCoachTick();boardMidTick();awExp();scoutWork();if(G.day>=92&&!preOn())retPlan();}catch(e){}if(G&&G.teams[G.user])recoverTo(G.teams[G.user],G.day);shortTick();faTick();faBidTick();clauseTick();ddTick();watchTick();try{followTick();}catch(e){}moodTick();roleDev();derbyTick();hypeTick();tenTick();pdTick();eeTick();fanTick();scoutTick();contractTick();midJobTick();try{staffPoachTick();}catch(err){console.error(err);}try{treqTick();}catch(err){console.error(err);}try{rumourTick();}catch(err){console.error(err);}try{feedTick();}catch(err){console.error(err);}pokTick();try{ntTick();}catch(e){}try{nbaAllStarTick();}catch(e){}try{waivTick();}catch(e){}try{nbaHomeTick();nbaAIExtTick();}catch(e){}return r;}
+function simStep(um){rosterHeal();if(typeof pwOpen==='function'&&pwOpen()){while(pwOpen())pwDay();}if(G&&!G.sacked&&G.teams[G.user]&&!seasonOver()&&G.teams[G.user].order.length<5&&typeof fillRoster==='function')fillRoster();const d0=G?G.day:0;const r=simStep0(um);try{if(G&&G.nid-(G.ddN||0)>150)dedupePlayers();}catch(e){}try{apTick();}catch(e){console.error('AP poll',e);}try{if(seasonOver())dpEnsure();}catch(e){console.error('draft return',e);}try{rcTick();}catch(e){console.error('recruiting',e);}try{nbaCal(d0);}catch(e){}try{nlCoachTick();boardMidTick();awExp();scoutWork();if(G.day>=92&&!preOn())retPlan();}catch(e){}if(G&&G.teams[G.user])recoverTo(G.teams[G.user],G.day);shortTick();faTick();faBidTick();clauseTick();ddTick();watchTick();try{followTick();}catch(e){}moodTick();roleDev();derbyTick();hypeTick();tenTick();pdTick();eeTick();fanTick();scoutTick();contractTick();midJobTick();try{staffPoachTick();}catch(err){console.error(err);}try{treqTick();}catch(err){console.error(err);}try{rumourTick();}catch(err){console.error(err);}try{feedTick();}catch(err){console.error(err);}pokTick();try{ntTick();}catch(e){}try{nbaAllStarTick();}catch(e){}try{waivTick();}catch(e){}try{nbaHomeTick();nbaAIExtTick();}catch(e){}return r;}
 function simStep0(um){
   if(preOn())return preStep(um);
   if(pokUserDue())return pokStep(um);
@@ -3317,7 +3320,7 @@ function retPlan(){if(!G||G.retV===G.season)return;G.retV=G.season;const mine=[]
   if(last.length)msg('Sporting Director','Farewell season',`As agreed a year ago, this is the last season of ${last.join(', ')}.`,'fin');}
 function aiFASign(rate){if(!G||!G.fa.length)return 0;let n=0;
   const clubs=G.teams.filter(t=>t.id!==G.user&&!t.ntTemp&&t.dom!=='NCAA'&&t.dom!=='GONE'&&t.dom!=='FOUND'&&!t.bankrupt&&!(t.dfin&&(t.dfin.st==='crisis'||t.dfin.st==='admin')&&t.order.length>=12)).map(t=>{const ps=roster(t.id).slice().sort((a,b)=>b.o-a.o);return {t,lv:teamLevel(t),tenth:ps[9]?ps[9].o:0,n:ps.length,R:ruleOfTeam(t),cap:lcap(t)};});
-  const fas=G.fa.map(i=>G.players[i]).filter(p=>p&&!p.nfa&&!p.portal&&p.o>=58&&p.yth==null&&!(p.loan&&p.loan.dev)&&!(G.faBid&&G.faBid[p.id])).sort((a,b)=>b.o-a.o);
+  const fas=G.fa.map(i=>G.players[i]).filter(p=>p&&p.tid==null&&!p.nfa&&!p.portal&&p.o>=58&&p.yth==null&&!(p.loan&&p.loan.dev)&&!(G.faBid&&G.faBid[p.id])).sort((a,b)=>b.o-a.o);
   for(const p of fas){if(Math.random()>rate)continue;
     // he prefers clubs near his level, but a step or two down (for less money) is also on the table
     // how far down he goes: stars and players in their prime stay near their level, veterans and long-unsigned players go further
