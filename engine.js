@@ -1833,6 +1833,7 @@ class Match{
     if(this.log)this.add(-1,'period','Tip-off');
   }
   side(tid,home){
+    if(tid===G.user&&!this.ntU)try{sheetUse(sheetFor(this.kind));}catch(e){}
     const t=G.teams[tid];let ord=forDress(t.order.map(id=>G.players[id]).filter(p=>p.inj<=0&&p.rsS!==G.season&&!(p.rest&&tid===G.user)),t,kindRule(t,this.kind));
     if(ord.length<5)ord=ord.concat(t.order.map(id=>G.players[id]).filter(p=>p.inj>0)).slice(0,Math.max(5,ord.length));
     const box={},tgt={},k=this.ql/600;ord.forEach((p,i)=>{box[p.id]=blank();tgt[p.id]=minTgt(p,i,tid,k,this.kind);});
@@ -7386,8 +7387,24 @@ function forDress(ord,t,R){if(!R)return ord;const old=p=>p.homeOK===t.short;let 
   if(R.floor){out=out.slice();let h=out.slice(0,5).filter(p=>!isForeign(p,R)).length;for(let i=4;i>=0&&h<R.floor;i--){if(!isForeign(out[i],R))continue;const j=out.findIndex((p,k)=>k>=5&&!isForeign(p,R));if(j<0)break;[out[i],out[j]]=[out[j],out[i]];h++;}}
   return out;}
 const kindRule=(t,k)=>k==='nl'||k==='nlpo'||k==='pok'?ruleOfTeam(t):k==='kls'||k==='klspo'?FORRULE.KLS:null;
-function forBenched(tid){const t=G.teams[tid],R=ruleOfTeam(t);if(!R||R.floor)return [];const all=t.order.map(i=>G.players[i]),d=forDress(all,t,R);return all.filter(p=>!d.includes(p));}
+function forBenched(tid){const t=G.teams[tid],R=tid===G.user?userRule():ruleOfTeam(t);if(!R||R.floor)return [];const all=t.order.map(i=>G.players[i]),d=forDress(all,t,R);return all.filter(p=>!d.includes(p));}
 const forCount=(tid,R)=>roster(tid).filter(p=>isForeign(p,R)).length;
+// team sheets (player request): a club in more than one competition keeps one line-up per competition (starting five,
+// rotation, who dresses), e.g. Partizan: EuroLeague, ABA League and KLS. t.order is always the sheet in use; the match
+// switches to its competition's sheet. National cup and friendlies use the home league's sheet.
+const SH_EU=['el','ec','bcl','fec'];
+function sheetList(){if(!G||G.user==null)return [];const t=G.teams[G.user];if(!t||isNBA(t)||(typeof ntMode==='function'&&ntMode()))return [];
+  const has=X=>X&&X.ids&&X.ids.includes(G.user),o=[];if(!t.dom)o.push('el');if(has(G.ec))o.push('ec');if(has(G.bcl))o.push('bcl');if(has(G.fec))o.push('fec');
+  if(has(G.dom))o.push('aba');if(has(G.dom2))o.push('aba2');if(has(G.kls))o.push('kls');if(has(G.bih))o.push('bih');if(Object.values(G.nl||{}).some(L=>has(L)))o.push('nl');return o;}
+const sheetHome=L=>['nl','kls','bih','aba','aba2'].find(k=>L.includes(k))||L[0];
+function sheetFor(kind){const L=sheetList();if(L.length<2)return null;
+  const k=isFecK(kind)?'fec':isBclK(kind)?'bcl':isEcK(kind)?'ec':isNlK(kind)?'nl':isBihK(kind)?'bih':isKlsK(kind)?'kls':isD2K(kind)?'aba2':isDomK(kind)?'aba':(kind==='pre'||kind==='pok')?null:'el';
+  return k&&L.includes(k)?k:sheetHome(L);}
+function sheetUse(key){if(!key)return;const t=G.teams[G.user],S=G.sheets||(G.sheets={cur:null,o:{}});if(!S.cur){S.cur=key;return;}if(S.cur===key)return;
+  S.o[S.cur]=t.order.slice();const ids=new Set(t.order);let o=(S.o[key]||t.order).filter(i=>ids.has(i));for(const i of t.order)if(!o.includes(i))o.push(i);t.order=o;S.cur=key;}
+function sheetRule(key){const t=G.teams[G.user];return key==='kls'?FORRULE.KLS:key==='nl'?ruleOfTeam(t):null;}
+function userRule(){const S=G.sheets;if(S&&S.cur&&sheetList().length>1)return sheetRule(S.cur);return ruleOfTeam(G.teams[G.user]);}
+function sheetOrder(key){const S=G.sheets,t=G.teams[G.user];return !S||!S.cur||S.cur===key?t.order:(S.o[key]||t.order).filter(i=>t.order.includes(i));}
 const forRoom=(t,p,R)=>!R||R.floor||!isForeign(p,R)||forCount(t.id,R)<R.cap;
 
 /* ===================== Competition for free agents ===================== */
