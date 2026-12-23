@@ -1656,12 +1656,12 @@ function coachHTML(m){const ui=m.s[0].tid===(m.ntU!=null?m.ntU:G.user)?0:1,I=ass
 function subsHTML(M){const m=M.m,ui=m.manual,s=m.s[ui],T=G.teams[s.tid],hc=lum(T.c1)>.85?T.c2:T.c1,lim=m.foulLimit(),sel=M.subOut;
   const dots=p=>{const n=s.pf[p.id]||0;return `<span class="lu-f" title="${n} of ${lim} fouls">${Array.from({length:lim},(_,k)=>`<i class="${k<n?(n>=lim-1?'r':'y'):''}"></i>`).join('')}</span>`;};
   const gas=p=>Math.round(clamp(100-(s.fat[p.id]||0)/12,0,100)/10)*10,gc=g=>g>=70?'#3ecb7c':g>=40?'#e0a400':'#ff5a52';
-  const row=(p,on)=>{const g=gas(p),o=s.out[p.id],b=s.box[p.id];return `<button class="lu-p${sel===p.id?' sel':''}${o?' out':''}" data-act="${on?'lsubo':'lsubi'}:${p.id}" ${o?'disabled':''}><span class="lu-no">${p.no}</span><span class="lu-n"><b>${esc(sname(p))}</b><small>${p.pos} · ${Math.floor(b.sec/60)} min · OVR ${ovrTxt(p)}</small></span>${o?'<em>Fouled out</em>':`${dots(p)}<span class="lu-g"><i style="width:${g}%;background:${gc(g)}"></i></span>`}</button>`;};
-  const bench=s.ord.slice(0,13).filter(p=>!s.on.includes(p));
+  const row=(p,on,r)=>{const g=gas(p),o=s.out[p.id],b=s.box[p.id];return `<button class="lu-p${sel===p.id?' sel':''}${o?' out':''}" data-act="${on?'lsubo':'lsubi'}:${p.id}" ${o?'disabled':''}><span class="lu-no">${p.no}</span><span class="lu-n"><b>${esc(sname(p))}</b><small>${r?`<i class="lu-r">${r}</i>${r!==p.pos?` (${p.pos})`:''}`:p.pos} · ${Math.floor(b.sec/60)} min · OVR ${ovrTxt(p)}</small></span>${o?'<em>Fouled out</em>':`${dots(p)}<span class="lu-g"><i style="width:${g}%;background:${gc(g)}"></i></span>`}</button>`;};
+  const bench=benchSort(s,s.ord.slice(0,13).filter(p=>!s.on.includes(p)));
   const df=s.pts-m.s[1-ui].pts,gt=!m.done&&m.q>=3&&Math.abs(df)>=20&&s.on.some(p=>s.ord.indexOf(p)<5)&&s.ord.slice(0,13).some(p=>!s.out[p.id]&&!s.on.includes(p));
   const gtb=gt?`<div class="lu-gt"><span class="lu-gti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M6 17v-4h4v4M14 17v-6h4v6"/><path d="M12 4v5M9.5 6.5L12 9l2.5-2.5"/></svg></span><div><b>${df>0?`Up ${df}`:`Down ${-df}`}</b><small>${df>0?'The game is decided. Give the reserves minutes.':'Rest your starters for the next game.'}</small></div><button class="btn sm p" data-act="lbench">Empty the bench</button></div>`:'';
   return `<section class="lu" style="--lu1:${hc}"><header><div><b>Line-up</b><small>${s.man?'You pick the line-up':'Auto rotation'} · team fouls ${s.tf}${s.tf>=4?' · next one is free throws':''}</small></div><button class="lu-sw${s.man?'':' on'}" data-act="lautotog" role="switch" aria-checked="${!s.man}" title="${s.man?'Auto subs are off: you make every substitution':'Auto subs are on: the coach rotates by minutes and fatigue'}"><span>Auto subs</span><i></i></button></header>${gtb}
-  <div class="lu-l"><small>On court${sel?' · now pick who comes in':' · tap who comes off'}</small>${s.on.map(p=>row(p,true)).join('')}</div>${bench.length?`<div class="lu-l"><small>Bench</small>${bench.map(p=>row(p,false)).join('')}</div>`:''}</section>`;}
+  <div class="lu-l"><small>On court${sel?' · now pick who comes in':' · tap who comes off'}</small>${posFit(s.on).map(x=>row(x.p,true,x.r)).join('')}</div>${bench.length?`<div class="lu-l"><small>Bench</small>${bench.map(p=>row(p,false)).join('')}</div>`:''}</section>`;}
 function crunchHTML(M){const m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G.user)?0:1;if(!m.crunch())return '';const me=m.s[ui],opp=m.s[1-ui],diff=me.pts-opp.pts,armed=m.play[ui];
   const who=k=>{const p=m.playPick(me,k);return p?` \u00b7 ${sname(p)}`:'';};
   const hot=m.run_[1-ui]>=6?`<p style="font-size:13.5px"><span class="pill r">${esc(G.teams[opp.tid].short)} on a ${m.run_[1-ui]}-0 run</span> A timeout now helps most.</p>`:'';
@@ -2494,10 +2494,19 @@ function matchHTML(){const M=UI.match,m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G
       <div class="gm3-side">${card('Team stats','<div class="cb" id="tst"></div>')}${card('Game flow','<div class="cb" id="flow"></div>')}${m.done?'':'<div class="mo-ac gm3-ac" id="acoach"></div>'}</div></div>
     ${card('Box score','<div id="box"></div>',`<div class="seg">${m.s.map((s,i)=>`<button class="${UI.boxSide===i?'on':''}" data-act="boxside:${i}">${G.teams[s.tid].short}</button>`).join('')}</div>`)}
   </div>${rail}</div>`;}
-// the five on court with an energy ring around each portrait (fouls as small dots)
-function onCourtHTML(M){const m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G.user)?0:1,s=m.s[ui];if(!s.on||!s.on.length)return '';const lim=m.foulLimit();
-  const gas=p=>Math.round(clamp(100-(s.fat[p.id]||0)/12,0,100)),gc=g=>g>=70?'#3ecb7c':g>=40?'#e0a400':'#ff5a52';
-  return `<small>On court · energy</small><div class="br-five">${s.on.map(p=>{const g=gas(p),f=s.pf[p.id]||0;return `<button class="br-pl" data-act="mtab:lineup" title="${esc(pname(p))}: energy ${g}%, ${f} foul${f===1?'':'s'}"><span class="br-rg" style="background:conic-gradient(${gc(g)} 0 ${g}%,#2b3038 0)"><span class="avatar ph">${avatarIn(p,p.no)}</span></span><b>${esc(p.l||sname(p))}</b>${f?`<i class="br-f${f>=lim-1?' r':''}">${f}</i>`:''}</button>`;}).join('')}</div>`;}
+// the five on court, matched to the five positions (PG SG SF PF C) as closely as their listed positions allow:
+// a PF who replaces the center plays C. Display only; the match engine still uses the listed position.
+const POS5=['PG','SG','SF','PF','C'];
+function posFit(on){const pi=p=>Math.max(0,POS5.indexOf(p.pos));const a=on.slice().sort((x,y)=>pi(x)-pi(y)||String(x.id).localeCompare(String(y.id)));let best=a.slice(),bc=1e9;
+  const perm=l=>{if(l===a.length){let c=0;for(let i=0;i<a.length;i++){const d=pi(a[i])-i;c+=d*d;}if(c<bc){bc=c;best=a.slice();}return;}for(let i=l;i<a.length;i++){[a[l],a[i]]=[a[i],a[l]];perm(l+1);[a[l],a[i]]=[a[i],a[l]];}};
+  if(a.length<=5)perm(0);return best.map((p,i)=>({p,r:POS5[i]||p.pos}));}
+const benchSort=(s,list)=>list.slice().sort((x,y)=>Math.max(0,POS5.indexOf(x.pos))-Math.max(0,POS5.indexOf(y.pos))||s.ord.indexOf(x)-s.ord.indexOf(y));
+// the five on court with an energy ring around each portrait (fouls as small dots), then the opponent's five
+function onCourtHTML(M){const m=M.m,ui=m.s[0].tid===(m.ntU!=null?m.ntU:G.user)?0:1,s=m.s[ui],o=m.s[1-ui];if(!s.on||!s.on.length)return '';const lim=m.foulLimit();
+  const gas=(t,p)=>Math.round(clamp(100-(t.fat[p.id]||0)/12,0,100)),gc=g=>g>=70?'#3ecb7c':g>=40?'#e0a400':'#ff5a52';
+  const pl=(t,{p,r},me)=>{const g=gas(t,p),f=t.pf[p.id]||0,tag=me?'button':'div';return `<${tag} class="br-pl"${me?' data-act="mtab:lineup"':''} title="${esc(pname(p))}: plays ${r}${r!==p.pos?` (listed ${p.pos})`:''}, energy ${g}%, ${f} foul${f===1?'':'s'}"><span class="br-rg" style="background:conic-gradient(${gc(g)} 0 ${g}%,#2b3038 0)"><span class="avatar ph">${avatarIn(p,p.no)}</span></span><i class="br-ps${r!==p.pos?' sw':''}">${r}</i><b>${esc(p.l||sname(p))}</b>${f?`<i class="br-f${f>=lim-1?' r':''}">${f}</i>`:''}</${tag}>`;};
+  const OT=G.teams[o.tid],oc=lum(OT.c1)>.85?OT.c2:OT.c1;
+  return `<small>On court · energy</small><div class="br-five">${posFit(s.on).map(x=>pl(s,x,true)).join('')}</div>${o.on&&o.on.length?`<small class="br-op" style="--opc:${oc}"><i></i>${esc(OT.short||OT.name)} on court</small><div class="br-five br-five-o">${posFit(o.on).map(x=>pl(o,x,false)).join('')}</div>`:''}`;}
 Object.assign(ACT,{
   mtab(k){UI.mTab=k;if(UI.match)UI.mTabCr=UI.match;UI.mSheet=true;render();},
   msheet(){UI.mSheet=!UI.mSheet;render();},
