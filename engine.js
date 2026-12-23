@@ -1768,6 +1768,14 @@ const PACE={slow:3,normal:0,fast:-3};
 const SIMBAL={p:.8,opp:.25,gt:22,gtp:3,gtb:25};
 const ftp=p=>clamp(.55+p.a.sht*.0035,.5,.92);
 const SHOT2=[n=>`${n} scores on the drive`,n=>`${n} hits the mid-range jumper`,n=>`${n} finishes at the rim`,n=>`${n} with the floater`,n=>`${n} scores off the pick and roll`,n=>`${n} hook shot \u2013 good`,n=>`${n} slams it home`];
+// Shot chart (live games only): a court spot in feet from the left sideline (x 0-50) and the baseline (y), basket at (25,5.25).
+// The zone also picks the commentary line, so the chart and the play-by-play agree.
+function shotZone(sh,three){const r=Math.random();if(three)return r<.25?'cor':r<.62?'wing':'top';const big=sh.pos==='C'||sh.pos==='PF';return big?(r<.5?'rim':r<.82?'pnt':'mid'):(r<.36?'rim':r<.6?'pnt':'mid');}
+function shotXY(z){const R=(a,b)=>a+Math.random()*(b-a),side=Math.random()<.5?-1:1;
+  if(z==='cor')return [25+side*R(22.2,23.6),R(1.5,12)];
+  const [r0,r1,a0,a1]={rim:[.5,4],pnt:[4.5,12],mid:[12,20.5],wing:[23.5,26.5],top:[23.8,27.5]}[z].concat({rim:[0,180],pnt:[10,170],mid:[0,180],wing:[22,55],top:[58,90]}[z]);
+  const rr=R(r0,r1),a=R(a0,a1)*Math.PI/180,x=Math.cos(a)*rr*(z==='wing'||z==='top'?side:1);return [Math.max(1,Math.min(49,25+x)),Math.max(1,5.25+Math.sin(a)*rr)];}
+const SHOT2Z={rim:[0,2,4,6],pnt:[3,5],mid:[1]};
 // Crunch-time plays for the user's next possession. The same play twice in a row is easier to read for the defense.
 const LIVEPLAY={iso:{n:'Isolation',d:'Your best player goes one on one',pm:p=>.02+(p.o-75)*.002},pnr:{n:'Pick and roll',d:'Best chance of a two, fewer turnovers',pm:()=>.035},
   three:{n:'Three for the shooter',d:'Your best shooter takes a three',pm:()=>.03},post:{n:'Post up',d:'Inside, draws more fouls',pm:()=>.025},
@@ -1938,15 +1946,15 @@ class Match{
       let m=0;for(let i=0;i<val;i++){B.fta++;if(Math.random()<ftp(sh)){B.ftm++;m++;}}
       B.pts+=m;o.pts+=m;this.add(oi,m?'score':'miss',`${N} fouled on the ${three?'three':'shot'} \u2013 ${m} of ${val} from the line`,m);return false;
     }
-    B.fga++;if(three)B.tpa++;this.heat[sh.id]=made?(this.heat[sh.id]||0)+1:0;
+    B.fga++;if(three)B.tpa++;this.heat[sh.id]=made?(this.heat[sh.id]||0)+1:0;const sz=shotZone(sh,three);if(this.log){const sp=shotXY(sz);(o.shots||(o.shots={}))[sh.id]=(o.shots[sh.id]||[]).concat([[+sp[0].toFixed(1),+sp[1].toFixed(1),made?1:0,three?1:0]]);}
     if(made){
       B.fgm++;if(three)B.tpm++;B.pts+=val;o.pts+=val;
-      let txt=three?pick([`${N} buries the three`,`${N} hits from downtown`,`Corner three by ${N}`,`${N} pulls up from deep \u2013 good`]):pick(SHOT2)(N);
+      let txt=three?(sz==='cor'?`Corner three by ${N}`:pick([`${N} buries the three`,`${N} hits from downtown`,`${N} pulls up from deep \u2013 good`])):SHOT2[pick(SHOT2Z[sz])](N);
       if(Math.random()<(three?.8:.55)){const mates=o.on.filter(p=>p!==sh);const as=mates.length?wpick(mates,p=>p.a.pas**2):null;if(as){o.box[as.id].ast++;txt+=` (assist ${sname(as)})`;}}
       if(fouled){B.fta++;if(Math.random()<ftp(sh)){B.ftm++;B.pts++;o.pts++;txt+=' \u2013 and one!';}else txt+=' \u2013 misses the and-one';}
       this.add(oi,'score',txt,val);return false;
     }
-    let txt=three?`${N} misses from three`:`${N} misses the ${pick(['jumper','layup','floater','hook shot'])}`;
+    let txt=three?(sz==='cor'?`${N} misses from the corner`:`${N} misses from three`):`${N} misses the ${sz==='rim'?'layup':sz==='pnt'?pick(['floater','hook shot']):'jumper'}`;
     if(!three&&Math.random()<.08){const bl=wpick(d.on,p=>p.a.def*(p.pos==='C'||p.pos==='PF'?3:1));d.box[bl.id].blk++;txt=`${sname(bl)} blocks ${N}!`;}
     const oR=avg(o.on.map(p=>p.a.reb)),dR=avg(d.on.map(p=>p.a.reb));
     const orb=Math.random()<clamp(.27+(oR-dR)*.006+(this.gp[oi]==='boards'?.055:0)+(dblP&&(dblP.pos==='C'||dblP.pos==='PF')?.05:0),.12,.47);
