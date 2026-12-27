@@ -1860,7 +1860,7 @@ class Match{
       const E=s.ord.filter(p=>!s.out[p.id]);
       const mg=Math.abs(this.s[0].pts-this.s[1].pts);
       if(st>=6&&st<100&&mg>=(st>=7?SIMBAL.gt:SIMBAL.gtb)&&E.length>=8){const D=s.ord.slice(0,13),B=E.slice(5).filter(p=>D.includes(p)).sort((x,y)=>s.box[x.id].sec-s.box[y.id].sec);s.on=B.slice(0,5).concat(E.slice(0,5).reverse()).slice(0,5);continue;}
-      if(st>=7)s.on=E.slice(0,5);
+      if(st>=7||st===0)s.on=E.slice(0,5); // tip-off: the chosen starting five, even when a bench player has more planned minutes
       else s.on=E.sort((x,y)=>(this.trouble(s,x)-this.trouble(s,y))||((s.tgt[y.id]-s.box[y.id].sec)-(s.tgt[x.id]-s.box[x.id].sec))||(s.ord.indexOf(x)-s.ord.indexOf(y))).slice(0,5);
     }
   }
