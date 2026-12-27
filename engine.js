@@ -3040,7 +3040,7 @@ function getFixtures(){
   if(G.leg==='ec')return ecFixtures();
   if(G.leg==='bcl')return bclFixtures();
   if(G.leg==='fec')return fecFixtures();
-  if(G.leg==='nl')return nlFixtures(nlUser());
+  if(G.leg==='nl'&&nlUser())return nlFixtures(nlUser());
   if(G.leg==='bih')return bihFixtures();
   if(G.leg==='kls')return klsFixtures();
   if(G.leg==='dom2')return dom2Fixtures();
@@ -3156,6 +3156,7 @@ function simStep0(um){
   if(userIsKls())G.leg='kls';
   if(userIsBih())G.leg='bih';
   if(userIsNL())G.leg='nl';
+  if(G.leg==='nl'&&!nlUser())G.leg=userIs2()?'dom2':userIsDom()?'dom':'el'; // no national league for this club (e.g. after a job change): back to its own calendar
   const natLeg=G.leg==='kls'||G.leg==='bih'||(G.leg==='nl'&&(userIs2()||(userIsDom()&&!userIsNL())));
   if(userIsDom()&&!natLeg)G.leg='dom';
   if(userIs2()&&!natLeg)G.leg='dom2';
