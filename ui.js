@@ -2413,7 +2413,7 @@ function slOpen(msg){UI.modal={kind:'saves'};UI.slMsg=msg||null;render();}
 async function slDoLoad(id){try{const g=await slotLoad(id);G=g;ensureStaff();ensureFinance();ensureSponsors();ensureDomestic();normSquads();UI.modal=null;UI.slDel=null;UI.match=null;UI.view='main';UI.tab='home';render();window.scrollTo(0,0);toast(`Loaded: ${G.teams[G.user].name}`);}
   catch(e){slOpen({t:e.message||'This save could not be read.',bad:1});}}
 async function slDoExport(id){let dl=null;try{dl=await window.claude?.use?.('downloads');}catch(e){}
-  if(!dl){toast('Exporting files is not available in this view.');return;}
+  if(!dl)dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}};
   try{let f;if(id==='single'){const g=loadSave();if(!g)throw new Error('No saved game found.');const txt=JSON.stringify(g);f={filename:'career.json',text:JSON.stringify({app:'basketball-manager',kind:'career',v:1,exported:new Date().toISOString(),...(ZOK?{gz:b64(await gz(txt))}:{game:g})})};}
     else f=await slotExportData(id);
     await dl.save({filename:f.filename,data:new Blob([f.text],{type:'application/json'})});toast('Career exported');}
